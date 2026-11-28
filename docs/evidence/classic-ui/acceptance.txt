@@ -39,6 +39,8 @@ PASSED
 - Console kill ledger: repeated/fragmented/localized notices, duplication,
   spoof/ambiguity rejection, match reset and inactive callbacks.
 - Native release build and upstream source boundary verification.
+- Extracted non-test runtime ZIP launched from a clean temporary profile and
+  closed normally. Packaged binary hash and clean source manifest verified.
 
 DELIVERY CHECKS
 The packaging script checks the non-test binary hash, original asset bytes,

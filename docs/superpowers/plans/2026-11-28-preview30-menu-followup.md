@@ -18,7 +18,7 @@ into LegacyMainMenu or multiple-player setup. Work is explicitly authorized.
 - [x] Verify menu graph and controls in a native match before implementing presets.
 - [x] Inspect league camera/wall source data and implement a matching preset browser after the menu fixes.
 - [x] Test presets, imports, persistence, source/asset boundary and final native build; inspect screenshots.
-- [ ] Publish a new current ZIP/source/branch commit and report every item.
+- [x] Publish a new current ZIP/source/branch commit and report every item.
 
 Ownership: root owns generic menu casing, display/mute, native tests and integration;
 menu agent owns gGame/gMenus; import agent owns import helper/UI and gCamera.h;
