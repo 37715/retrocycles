@@ -16,6 +16,7 @@ namespace {
 using Path = std::wstring;
 const size_t maxEntries = 5000;
 const size_t maxFileBytes = 1024 * 1024;
+const std::set<Path> textureNames={L"dir_wall.png",L"rim_wall.png",L"floor.png",L"floor_a.png",L"floor_b.png",L"sky.png"};
 
 Path wide(const std::string& s) {
     if(s.empty()) return {};
@@ -114,7 +115,7 @@ struct Index {
             const Path path=join(relative,name),key=lower(name);
             if(item.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY) {
                 if(depth<5 && !ignored(key)) children.push_back(path);
-            } else if(ends(key,L".cfg") || key==L"dir_wall.png") {
+            } else if(ends(key,L".cfg") || textureNames.count(key)) {
                 files.emplace(lower(path),join(root,path));
             }
         } while(count<maxEntries && FindNextFileW(search,&item));
@@ -169,8 +170,85 @@ bool cameraKey(const std::string& key) {
     if(key.size()==13 && key.compare(0,10,"ALLOW_CAM_")==0)
         return key[10]>='1' && key[10]<='4' && key[11]=='_' && key[12]>='0' && key[12]<='6';
     if(key.empty() || key.back()<'1' || key.back()>'4') return false;
-    static const std::set<std::string> personal={"CAMCENTER_","CAMWOBBLE_","START_CAM_","START_FOV_","SMART_GLANCE_CUSTOM_"};
+    static const std::set<std::string> personal={"CAMCENTER_","CAMWOBBLE_","START_CAM_","START_FOV_","SMART_GLANCE_CUSTOM_","AUTO_INCAM_"};
     return personal.count(key.substr(0,key.size()-1))!=0;
+}
+struct Range {double low,high;bool integral;};
+// Local controls registered by rScreen, gMenus, gFloor, gCycle, ePlayer,
+// eSound and the HUD. In particular none of the network rule commands
+// (CYCLE_*, WALLS_*, CYCLE_SPEED, etc.) are inferred from their prefixes.
+const std::map<std::string,Range>& preferenceRanges() {
+    static const std::map<std::string,Range> ranges=[] {
+        std::map<std::string,Range> result;
+        auto add=[&](Range range,std::initializer_list<const char*> keys) {for(auto key:keys)result[key]=range;};
+        add({0,1,true},{"AXES_INDICATOR","PREDICT_OBJECTS","PREDICT_WALLS","ALPHA_BLEND","SMOOTH_SHADING","TEXT_OUT","SHOW_FPS",
+            "SHOW_RECORDING_TIME","HIGH_RIM","DITHER","UPPER_SKY","LOWER_SKY","SKY_WOBBLE","INFINITY_PLANE","LAG_O_METER","LAG_O_METER_USE_OLD",
+            "TEXTURES_HI","KEEP_WINDOW_ACTIVE","SIMPLE_TRAIL","MOVIEPACK","EXPLOSION","SPARKS","WHITE_SPARKS","MOUSE_GRAB","PNG_SCREENSHOT",
+            "SHOW_HUD","SHOW_FASTEST","SHOW_SCORE","SHOW_ALIVE","SHOW_PING","SHOW_SPEED","SHOW_BRAKE","SHOW_RUBBER","SHOW_TIME","SHOW_TIME_24",
+            "FULLSCREEN","WRAP_MENU","FILTER_COLOR_STRINGS","FILTER_DARK_COLOR_STRINGS","RETROCYCLES_LEGACY_UI","RETROCYCLES_MUTE","SHOW_OWN_NAME"});
+        add({0,3,true},{"FLOOR_DETAIL","ARMAGETRON_VSYNC","SOUND_QUALITY"});
+        add({0,2,true},{"COLORDEPTH","ZDEPTH","USE_DISPLAYLISTS","SWAP_MODE"});
+        add({-1,14,true},{"ARMAGETRON_SCREENMODE","ARMAGETRON_WINDOWSIZE"});
+        add({0,16384,true},{"ARMAGETRON_SCREENMODE_W","ARMAGETRON_SCREENMODE_H","ARMAGETRON_WINDOWSIZE_W","ARMAGETRON_WINDOWSIZE_H"});
+        add({1,16384,true},{"CUSTOM_SCREEN_WIDTH","CUSTOM_SCREEN_HEIGHT"});
+        add({0.01,100,false},{"CUSTOM_SCREEN_ASPECT","HUD_MAX_WIDTH"});
+        add({0,5,true},{"VIEWPORT_CONF"});
+        add({0,10000,true},{"MAX_FPS","MAX_IN_RATE","MAX_OUT_RATE","PING_CHARITY"});
+        add({-2,4,true},{"SOUND_BUFFER_SHIFT"});add({1,128,true},{"SOUND_SOURCES"});
+        add({0,1,false},{"FLOOR_RED","FLOOR_GREEN","FLOOR_BLUE","MOVIEPACK_FLOOR_RED","MOVIEPACK_FLOOR_GREEN","MOVIEPACK_FLOOR_BLUE","FLOOR_MIRROR_INT"});
+        add({0.001,10000,false},{"GRID_SIZE","GRID_SIZE_MOVIEPACK"});
+        add({0,10000,false},{"LAG_O_METER_SCALE","LAG_O_METER_THRESHOLD","LAG_O_METER_BLEND","ARENA_WALL_SHADOW_SIZE","ARENA_WALL_SHADOW_SIDEDIST",
+            "ARENA_WALL_SHADOW_NEAR","ARENA_WALL_SHADOW_DIST","FADEOUT_NAME_DELAY","CYCLE_BLINK_FREQUENCY"});
+        add({0.1,8,false},{"RETROCYCLES_HUD_SCALE"});
+        add({1,500,true},{"CONSOLE_COLUMNS","CONSOLE_ROWS","CONSOLE_ROWS_MAX"});add({0,100,true},{"CONSOLE_INDENT"});
+        add({-2,2,false},{"CM_LOCY"});
+        for(auto prefix:{"SPEED_GAUGE","BRAKE_GAUGE","RUBBER_GAUGE","SCORE","FASTEST","ALIVE","PING"}) {
+            result[std::string(prefix)+"_SIZE"]={0,5,false};
+            result[std::string(prefix)+"_LOCX"]={-2,2,false};result[std::string(prefix)+"_LOCY"]={-2,2,false};
+        }
+        for(int p=1;p<=4;++p) {
+            const auto n=std::to_string(p);
+            for(auto prefix:{"COLOR_R_","COLOR_G_","COLOR_B_"})result[prefix+n]={0,15,true};
+            for(auto prefix:{"NAME_TEAM_AFTER_PLAYER_","SPECTATOR_MODE_","HIDE_IDENTITY_"})result[prefix+n]={0,1,true};
+            result["FAV_NUM_PER_TEAM_PLAYER_"+n]={1,16,true};
+        }
+        return result;
+    }();return ranges;
+}
+bool textPreference(const std::string& name) {
+    if(name=="LANGUAGE_FIRST" || name=="LANGUAGE_SECOND")return true;
+    for(int player=1;player<=4;++player) {
+        const auto n=std::to_string(player);
+        if(name=="PLAYER_"+n)return true;
+        const auto prefix="INSTANT_CHAT_STRING_"+n+"_";
+        if(name.compare(0,prefix.size(),prefix)==0) {
+            int number;return integer(name.substr(prefix.size()),number) && number>=1 && number<=25 && name==prefix+std::to_string(number);
+        }
+    }
+    return false;
+}
+bool preference(const std::string& name,const std::string& value) {
+    if(textPreference(name)) {
+        if(value.size()>512)return false;
+        for(size_t i=0;i<value.size();++i) {
+            const unsigned char c=value[i];
+            if(c<32 || c==127)return false;
+            // tString decodes a backslash-n into a literal newline, which
+            // would be a second config line when stock SaveAll writes it.
+            if(c=='\\' && (++i==value.size() || std::string("\\ \"'").find(value[i])==std::string::npos))return false;
+        }
+        return true;
+    }
+    int valueInt=0;
+    if(name=="FLOOR_MIRROR")return integer(value,valueInt) && (valueInt==0 || valueInt==1 || valueInt==2 || valueInt==10);
+    if(name.size()==14 && name.compare(0,13,"TEXTURE_MODE_")==0 && name.back()>='0' && name.back()<='3')
+        return integer(value,valueInt) && (valueInt==-1 || valueInt==9728 || valueInt==9729 || (valueInt>=9984 && valueInt<=9987));
+    const auto& ranges=preferenceRanges();auto entry=ranges.find(name);
+    if(entry==ranges.end() || !numeric(value))return false;
+    double number;
+    std::istringstream input(value);input.imbue(std::locale::classic());input>>number;
+    const auto range=entry->second;
+    return (!range.integral || integer(value,valueInt)) && number>=range.low && number<=range.high;
 }
 // Resolve includes only to files already enumerated beneath the selected directory.
 Path relativeFile(Path dir,Path value) {
@@ -204,7 +282,7 @@ struct Reader {
         auto found=index.files.find(key);
         if(found==index.files.end() || active.count(key)) return;
         if(depth>8 || reads>=128 || bytes>=8*maxFileBytes) {
-            note(settings,"Reached the configuration include limit.");return;
+            note(settings,"reached the configuration include limit.");return;
         }
         ++reads;
         auto content=readFile(found->second,maxFileBytes);
@@ -218,12 +296,15 @@ struct Reader {
         std::string line;
         while(std::getline(lines,line)) {
             if(line.size()>8192 || line.find('\0')!=std::string::npos) continue;
-            auto hash=line.find('#');
-            if(hash!=std::string::npos) line.resize(hash);
             std::istringstream words(line);
             std::string command,value,extra;
             if(!(words>>command)) continue;
             command=upper(command);
+            if(command.front()=='#')continue;
+            if(!textPreference(command)) {
+                auto hash=line.find('#');
+                if(hash!=std::string::npos) {words.str(line.substr(0,hash));words.clear();words>>value;}
+            }
             if(command=="INCLUDE" || command=="SINCLUDE") {
                 std::getline(words,value);value=trimmed(value);
                 if(value.size()>=2 && value.front()=='"' && value.back()=='"') value=value.substr(1,value.size()-2);
@@ -239,7 +320,7 @@ struct Reader {
                 int keycode,player;
                 if(!(words>>value)) continue;
                 if(!integer(value,keycode)) {
-                    note(settings,"Skipped named or scancode bindings; this client uses numeric SDL 1.2 keys.");
+                    ++settings.skipped;note(settings,"skipped named or scancode bindings. this client uses numeric sdl 1.2 keys.");
                     continue;
                 }
                 if(!(words>>kind>>action>>slot) || words>>extra || upper(kind)!="PLAYER_BIND" ||
@@ -247,8 +328,15 @@ struct Reader {
                 action=upper(action);
                 if(action.size()>80 || action.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")!=std::string::npos) continue;
                 bindings[keycode]={keycode,action,player};
-            } else if(cameraKey(command) && words>>value && !(words>>extra) && numeric(value)) {
-                settings.camera[command]=value;
+            } else if(cameraKey(command)) {
+                if(words>>value && !(words>>extra) && validCameraSetting(command,value))settings.camera[command]=value;
+                else ++settings.skipped;
+            } else {
+                std::getline(words,value);value=trimmed(value);
+                if(command=="DETACHED_MUTE" || command=="LINE_MUTE")command="RETROCYCLES_MUTE";
+                if(command=="DETACHED_HUD_SCALE" || command=="LINE_HUD_SCALE")command="RETROCYCLES_HUD_SCALE";
+                if(preference(command,value))settings.preferences[command]=value;
+                else ++settings.skipped;
             }
         }
         active.erase(key);
@@ -267,10 +355,10 @@ Settings inspect(const std::string& input) {
     Index index;
     index.root=absolute(wide(input));
     if(index.root.empty() || !directory(index.root)) {
-        note(result,"The selected folder could not be opened.");return result;
+        note(result,"the selected folder could not be opened.");return result;
     }
     index.scan({},0);
-    if(index.count>=maxEntries) note(result,"Reached the folder scan limit. Select a more specific game or profile folder if needed.");
+    if(index.count>=maxEntries) note(result,"reached the folder scan limit. select a more specific game or profile folder if needed.");
     std::set<Path> groups;
     for(const auto& f:index.files) {
         Path name=base(f.first);
@@ -280,7 +368,7 @@ Settings inspect(const std::string& input) {
     if(groups.count(L"profile")) profile=L"profile";
     else if(!groups.count(L"") && groups.size()==1) profile=*groups.begin();
     else if(!groups.count(L"") && groups.size()>1) {
-        note(result,"Multiple player profiles were found. Select the folder for one profile.");return result;
+        note(result,"multiple player profiles were found. select the folder for one profile.");return result;
     }
     Reader reader{index,result,profile};
     std::vector<Path> roots;
@@ -303,14 +391,39 @@ Settings inspect(const std::string& input) {
     }
     if(result.wallPath.empty()) {
         std::vector<Path> walls;
-        for(const auto& f:index.files) if(base(f.first)==L"dir_wall.png" && under(f.first,profile)) {
+        for(const auto& f:index.files) if(base(f.first)==L"dir_wall.png" && base(parent(f.first))!=L"moviepack" && under(f.first,profile)) {
             bool anotherProfile=false;
             for(const auto& group:groups) if(!group.empty() && group!=profile && under(f.first,group)) anotherProfile=true;
             if(!anotherProfile) walls.push_back(f.second);
         }
         if(walls.size()==1) result.wallPath=utf8(walls.front());
-        else if(walls.size()>1) note(result,"Multiple wall textures were found. Select the folder containing the intended texture.");
+        else if(walls.size()>1) note(result,"multiple wall textures were found. select the folder containing the intended texture.");
     }
+    for(const auto& root:roots) for(const auto& name:textureNames) {
+        for(const auto& dir:{Path(),Path(L"textures"),Path(L"moviepack")}) {
+            auto texture=index.files.find(join(join(root,dir),name));
+            if(texture==index.files.end() || (name==L"dir_wall.png" && dir!=L"moviepack"))continue;
+            result.textures[std::string(dir==L"moviepack"?"moviepack/":"textures/")+utf8(name)]=utf8(texture->second);
+        }
+    }
+    return result;
+}
+Settings inspect(const Candidate& game) {
+    Settings result=inspect(game.root);
+    if(game.profile.empty()) return result;
+    const Settings saved=inspect(game.profile);
+    for(const auto& entry:saved.camera) result.camera[entry.first]=entry.second;
+    for(const auto& entry:saved.preferences)result.preferences[entry.first]=entry.second;
+    for(const auto& entry:saved.textures)result.textures[entry.first]=entry.second;
+    result.skipped+=saved.skipped;
+    std::map<int,Binding> byKey;
+    for(const auto& bind:result.bindings) byKey[bind.key]=bind;
+    for(const auto& bind:saved.bindings) byKey[bind.key]=bind;
+    result.bindings.clear();
+    for(const auto& entry:byKey) result.bindings.push_back(entry.second);
+    if(!saved.wallPath.empty()) result.wallPath=saved.wallPath;
+    result.sources.insert(result.sources.end(),saved.sources.begin(),saved.sources.end());
+    for(const auto& message:saved.notes) note(result,message);
     return result;
 }
 namespace {
@@ -369,15 +482,54 @@ bool steamName(const std::string& value) {
 bool libraryNumber(const std::string& key) {
     return !key.empty() && key.find_first_not_of("0123456789")==std::string::npos;
 }
+bool regular(const Path& file) {
+    DWORD attr=GetFileAttributesW(file.c_str());
+    return attr!=INVALID_FILE_ATTRIBUTES && !(attr&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT));
+}
+Path savedProfile(const Candidate& game,bool hasArmagetronInstall) {
+    bool retro=upper(game.name)=="RETROCYCLES";
+    std::vector<Path> names;
+    if(retro) names.push_back(L"Retrocycles");
+    // The stock Windows client uses Roaming\Armagetron. Both releases can
+    // share that legacy name. When both are installed keep it with Armagetron.
+    if(!retro || !hasArmagetronInstall) {
+        names.push_back(L"Armagetron");
+        names.push_back(L"Armagetron Advanced");
+        names.push_back(L"ArmagetronAd");
+    }
+    Path textureOnly;
+    for(const auto& name:names) for(const auto& var:{L"APPDATA",L"LOCALAPPDATA"}) {
+        auto base=env(var);
+        if(base.empty()) continue;
+        auto path=join(base,name);
+        if(!directory(path)) continue;
+        for(const auto& dir:{L"",L"config",L"var",L"profile",L"profile\\var",L"profile\\config"})
+            for(const auto& file:{L"user.cfg",L"autoexec.cfg"})
+                if(regular(join(join(path,dir),file))) return path;
+        if(textureOnly.empty()) for(const auto& dir:{L"",L"textures",L"profile\\textures"})
+            if(regular(join(join(path,dir),L"dir_wall.png"))) textureOnly=path;
+    }
+    return textureOnly;
+}
 }
 
 bool isCameraSetting(const std::string& name) {return cameraKey(name);}
+bool validCameraSetting(const std::string& name,const std::string& value) {
+    if(!cameraKey(name)) return false;
+    int number;
+    if(name.compare(0,10,"START_FOV_")==0)return integer(value,number) && number>=30 && number<=160;
+    if(name.compare(0,10,"START_CAM_")==0)return integer(value,number) && number>=0 && number<=6;
+    if(name.compare(0,7,"CAMERA_")!=0 || name=="CAMERA_VISIBILITY_LOWER_WALL" || name=="CAMERA_VISIBILITY_LOWER_WALL_SMART")
+        return value=="0" || value=="1";
+    return numeric(value);
+}
+bool validPreference(const std::string& name,const std::string& value) {return preference(name,value);}
 std::vector<Candidate> steamGames() {
     std::vector<Candidate> games;
     std::set<Path> seen,steamRoots,libraries;
     const auto add=[&](const std::string& name,const Path& path) {
         Path root=absolute(path);
-        if(!root.empty() && directory(root) && seen.insert(lower(root)).second) games.push_back({name,utf8(root)});
+        if(!root.empty() && directory(root) && seen.insert(lower(root)).second) games.push_back({name,utf8(root),{}});
     };
     const auto steamRoot=[&](const Path& path) {
         auto root=absolute(path);
@@ -420,16 +572,12 @@ std::vector<Candidate> steamGames() {
                 if(p.key=="INSTALLDIR") install=wide(p.value);
             }
             if(steamName(title) && !install.empty() && install!=L"." && install!=L".." &&
-               install.find_first_of(L"\\/:")==Path::npos) add(title+" (Steam)",join(join(apps,L"common"),install));
+               install.find_first_of(L"\\/:")==Path::npos) add(title,join(join(apps,L"common"),install));
         } while(++count<5000 && FindNextFileW(search,&entry));
         FindClose(search);
     }
-    for(auto var:{L"APPDATA",L"LOCALAPPDATA"}) {
-        const Path appdata=env(var);
-        if(appdata.empty()) continue;
-        for(auto name:{L"Armagetron",L"Armagetron Advanced",L"ArmagetronAd",L"Retrocycles"})
-            add(utf8(name)+" ("+(var==std::wstring(L"APPDATA")?"roaming":"local")+" profile)",join(appdata,name));
-    }
+    bool hasArmagetron=std::any_of(games.begin(),games.end(),[](const Candidate& game){return upper(game.name)!="RETROCYCLES";});
+    for(auto& game:games) game.profile=utf8(savedProfile(game,hasArmagetron));
     return games;
 }
 }

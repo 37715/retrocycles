@@ -1,1 +1,1 @@
-PASS: pointer settings/display, stock graphics menu, play/practice, original game with HUD, scoreboard, pause/match-options/resume, leave match and normal quit; GL=0
+PASS: pointer navigation, single-player controls, colours, camera, mute, display apply, import route, practice, HUD, live FOV, scoreboard, pause settings, team menu, resume, leave and normal quit; GL=0

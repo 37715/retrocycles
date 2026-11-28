@@ -338,6 +338,18 @@ static void display_legacy_resource_meters(const gCycle& cycle,rViewport& viewpo
     viewport.Select();
 }
 
+// Remaining resources retain their identity at full charge and fade to red.
+static void display_resource_bar(float x,float y,float width,float height,float remaining,
+                                 float red,float green,float blue)
+{
+    const float amount=aaLightFraction(remaining);
+    const float healthy=amount*amount*(3.f-2.f*amount);
+    aaLightRect(x,y,x+width*amount,y+height,
+        .98f+(red-.98f)*healthy,
+        .24f+(green-.24f)*healthy,
+        .28f+(blue-.28f)*healthy);
+}
+
 static void display_classic_riders(const ePlayerNetID* watched)
 {
     static REAL fastestSpeed=0;
@@ -435,7 +447,7 @@ static void display_hud_subby( ePlayer* player,rViewport& playerViewport ){
         {
             const float rubber=cycle && sg_rubberCycle>0 ? aaLightFraction(1-cycle->GetRubber()/sg_rubberCycle) : 0;
             aaLightRect(meterX,barY,meterX+meterWidth,barY+.008f*scale,.15f,.19f,.25f);
-            aaLightRect(meterX,barY,meterX+meterWidth*rubber,barY+.008f*scale,.42f,.57f,1.f);
+            display_resource_bar(meterX,barY,meterWidth,.008f*scale,rubber,.28f,.82f,.52f);
             aaLightText(meterX,baseline,.028f*scale,tString("rubber"),-1);
         }
         if(subby_ShowBrakeMeter)
@@ -444,7 +456,7 @@ static void display_hud_subby( ePlayer* player,rViewport& playerViewport ){
             const float brakeX=scale>1.f?meterX:.06f;
             const float brakeY=scale>1.f?barY+.095f*scale:barY;
             aaLightRect(brakeX,brakeY,brakeX+meterWidth,brakeY+.008f*scale,.15f,.19f,.25f);
-            aaLightRect(brakeX,brakeY,brakeX+meterWidth*brake,brakeY+.008f*scale,.28f,.82f,.66f);
+            display_resource_bar(brakeX,brakeY,meterWidth,.008f*scale,brake,.42f,.57f,1.f);
             aaLightText(brakeX,brakeY-.043f*scale,.028f*scale,tString("brake"),-1);
         }
     }

@@ -33,9 +33,15 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rConsole.h"
 #include "uMenu.h"
 #include "tSysTime.h"
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+#include <memory>
+#include <string>
+#include <vector>
+#endif
 #if defined(AA_TEST_DRIVER) && defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
 #include <cstdio>
 #include <cstdlib>
+#include <set>
 #endif
 
 bool su_mouseGrab = false;
@@ -513,17 +519,21 @@ public:
 };
 
 #if defined(AA_TEST_DRIVER) && defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+static void aaTestClassicBindingMenu();
+
 void aaTestClassicBindings()
 {
+    aaTestClassicBindingMenu();
     class TestMenu : public uMenu {
     public:
         TestMenu() : uMenu(tOutput("mouse bindings"), false) {}
         using uMenu::HandleEvent;
     } menu;
 
-    if (!s_playerActions) std::abort();
+    uAction* turnLeft=uAction::Find("CYCLE_TURN_LEFT");
+    if (!turnLeft) std::abort();
     const int player = 2;
-    uMenuItemInput binding(&menu, s_playerActions, player);
+    uMenuItemInput binding(&menu, turnLeft, player);
     menu.SetSelected(0);
     const auto check = [&](SDL_Event event, int symbol) {
         tJUST_CONTROLLED_PTR<uBind> previous = keymap[symbol];
@@ -531,7 +541,7 @@ void aaTestClassicBindings()
         // There are no rendered hit boxes. An armed row must still capture this event.
         binding.Enter();
         menu.HandleEvent(event);
-        const bool bound = keymap[symbol] && keymap[symbol]->act == s_playerActions &&
+        const bool bound = keymap[symbol] && keymap[symbol]->act == turnLeft &&
                            keymap[symbol]->CheckPlayer(player) && !binding.CapturesPointer();
         keymap[symbol] = previous;
         if (!bound) {
@@ -575,7 +585,56 @@ public:
         return tString::CompareAlphaNumerical( a->internalName, b->internalName );
     }
 };
+
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+bool su_ShowClassicBinding(const std::string& id, bool global) {
+    if (id=="LOOK_LEFT" || id=="LOOK_RIGHT" || id=="BANK_UP" || id=="BANK_DOWN" ||
+        id.compare(0,13,"INSTANT_CHAT_")==0 || id.compare(0,5,"MOVE_")==0 || id=="TOGGLE_SPECTATOR") return false;
+
+    return !global || id=="INGAME_MENU" || id=="SCORE" || id=="TOGGLE_FULLSCREEN" ||
+        id=="PAUSE_GAME" || id=="CONSOLE_INPUT" || id=="SCREENSHOT" || id=="MESS_UP" ||
+        id=="MESS_DOWN" || id=="MESS_END";
 }
+
+struct ClassicBinding {uAction* action;int player;};
+
+std::vector<ClassicBinding> su_ClassicBindings(int player) {
+    std::vector<ClassicBinding> bindings;
+    const auto append = [&](uAction*& actions, int slot) {
+        uAction::Sort<Input_Comparator>(actions);
+        for (uAction* action=actions; action; action=action->Next()) {
+            if (su_ShowClassicBinding(static_cast<const char*>(action->internalName),slot==0))
+                bindings.push_back({action,slot});
+        }
+    };
+    append(s_playerActions,player);
+    append(s_cameraActions,player);
+    append(s_globalActions,0);
+    return bindings;
+}
+#endif
+}
+
+#if defined(AA_TEST_DRIVER) && defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+static void aaTestClassicBindingMenu() {
+    std::set<std::string> names,globals;
+    const auto check=[](bool ok,const char* issue) {
+        if(!ok) {std::fprintf(stderr,"Combined binds menu: %s\n",issue);std::abort();}
+    };
+    for(const auto& binding:su_ClassicBindings(1)) {
+        const char* id=binding.action->internalName;
+        check(names.insert(id).second,"duplicate action");
+        check(binding.player==0 || binding.player==1,"unexpected local player slot");
+        if(binding.player==0)globals.insert(id);
+    }
+    for(const char* id:{"CYCLE_TURN_LEFT","GLANCE_LEFT","GLANCE_RIGHT","GLANCE_BACK","ZOOM_IN","ZOOM_OUT","SWITCH_VIEW"})
+        check(names.count(id) && !globals.count(id),id);
+    for(const char* id:{"LOOK_LEFT","LOOK_RIGHT","BANK_UP","BANK_DOWN"})
+        check(!names.count(id) && uAction::Find(id),id);
+    check(globals==std::set<std::string>{"INGAME_MENU","SCORE","TOGGLE_FULLSCREEN","PAUSE_GAME","CONSOLE_INPUT",
+        "SCREENSHOT","MESS_UP","MESS_DOWN","MESS_END"},"unexpected global actions");
+}
+#endif
 
 static void s_InputConfigGeneric(int ePlayer, uAction *&actions,const tOutput &title){
     uMenuItemInput **input;
@@ -606,6 +665,19 @@ static void s_InputConfigGeneric(int ePlayer, uAction *&actions,const tOutput &t
 }
 
 void su_InputConfig(int ePlayer){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    uMenu menu(tOutput("binds"),false);
+    menu.SetPlainBackground();
+    menu.SetCenter(-.42f);
+    uActionTooltip::Disable(ePlayer+1);
+    std::vector<std::unique_ptr<uMenuItemInput>> rows;
+
+    for(const auto& binding:su_ClassicBindings(ePlayer+1))
+        rows.emplace_back(new uMenuItemInput(&menu,binding.action,binding.player));
+    uMenuItemExit back(&menu,tOutput("back"),tOutput("return to player & controls."));
+    menu.ReverseItems();
+    menu.Enter();
+#else
 
     tOutput name;
     name.SetTemplateParameter(1, ePlayer+1);
@@ -613,6 +685,7 @@ void su_InputConfig(int ePlayer){
     name << "$input_for_player";
 
     s_InputConfigGeneric(ePlayer,s_playerActions,name);
+#endif
 }
 
 void su_InputConfigCamera(int player){

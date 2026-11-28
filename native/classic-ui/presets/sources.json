@@ -1,0 +1,146 @@
+{
+  "league_source_bundle": "https://retrocyclesleague.com/_next/static/chunks/app/(hub)/resources/page-660570b2110fbfd9.js",
+  "assets": [
+    {
+      "author": "Koala",
+      "kind": "camera preview",
+      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
+      "url": "https://retrocyclesleague.com/assets/campreviews/koala.png",
+      "local": "camera-previews/koala.png",
+      "format": "PNG",
+      "width": 1919,
+      "height": 1079,
+      "mode": "RGBA",
+      "bytes": 1186492,
+      "sha256": "8862bb52687f260a152783cece43d02bd398ef6462ba56d934ca7af7ccaa551a",
+      "rights_metadata": {}
+    },
+    {
+      "author": "Ellis",
+      "kind": "camera preview",
+      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
+      "url": "https://retrocyclesleague.com/assets/campreviews/ellis.png",
+      "local": "camera-previews/ellis.png",
+      "format": "PNG",
+      "width": 1593,
+      "height": 816,
+      "mode": "RGBA",
+      "bytes": 470750,
+      "sha256": "d0da5c37190842846d2bbffa49c5392a8ef7873038935506138773e4235ae86e",
+      "rights_metadata": {}
+    },
+    {
+      "author": "Olive",
+      "kind": "camera preview",
+      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
+      "url": "https://retrocyclesleague.com/assets/campreviews/olive.jpg",
+      "local": "camera-previews/olive.jpg",
+      "format": "JPEG",
+      "width": 1920,
+      "height": 1080,
+      "mode": "RGB",
+      "bytes": 196484,
+      "sha256": "4cbd76e63b32008803a549550f0c855ff4fa049b14fb3caad83a12146b15c355",
+      "rights_metadata": {}
+    },
+    {
+      "author": "Kronkleberry",
+      "kind": "camera preview",
+      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
+      "url": "https://retrocyclesleague.com/assets/campreviews/kronkleberry.png",
+      "local": "camera-previews/kronkleberry.png",
+      "format": "PNG",
+      "width": 2030,
+      "height": 1522,
+      "mode": "RGB",
+      "bytes": 1268703,
+      "sha256": "3f78f8f730d9ff01dc06756512b9e4b4d98923d3dc1fade945c29606e8edf334",
+      "rights_metadata": {}
+    },
+    {
+      "author": "Ellis",
+      "kind": "wall preview",
+      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-walls",
+      "url": "https://retrocyclesleague.com/assets/campreviews/elliswall.png",
+      "local": "wall-previews/elliswall.png",
+      "format": "PNG",
+      "width": 711,
+      "height": 659,
+      "mode": "RGBA",
+      "bytes": 219080,
+      "sha256": "c618984e7f53d41af34765516a08546f25dba06e115c946e35a602e98a520d95",
+      "rights_metadata": {}
+    },
+    {
+      "author": "Ellis",
+      "kind": "wall texture",
+      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-walls",
+      "url": "https://retrocyclesleague.com/assets/walltextures/ellis/dir_wall.png",
+      "local": "wall-textures/ellis/dir_wall.png",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 856,
+      "sha256": "b7f78c73b95c5c3f0e38b1bcd6838f8360a81baa0fc435ec6904e2a7161154d2",
+      "rights_metadata": {}
+    },
+    {
+      "author": "Koala",
+      "kind": "wall preview",
+      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-walls",
+      "url": "https://retrocyclesleague.com/assets/campreviews/koalawall.png",
+      "local": "wall-previews/koalawall.png",
+      "format": "PNG",
+      "width": 690,
+      "height": 632,
+      "mode": "RGBA",
+      "bytes": 355234,
+      "sha256": "9d4fe0f972e2a16540851d7fbce3dd864e24cfc1f597c46b045e0ab982532314",
+      "rights_metadata": {}
+    },
+    {
+      "author": "Koala",
+      "kind": "wall texture",
+      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-walls",
+      "url": "https://retrocyclesleague.com/assets/walltextures/koala/dir_wall.png",
+      "local": "wall-textures/koala/dir_wall.png",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 11866,
+      "sha256": "c64426d88f2709dff07ac40c6d728961f5bf7f51466c7cc084ed7c274a611d5c",
+      "rights_metadata": {}
+    },
+    {
+      "author": "Syn",
+      "kind": "wall preview",
+      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-walls",
+      "url": "https://retrocyclesleague.com/assets/campreviews/synwall.png",
+      "local": "wall-previews/synwall.png",
+      "format": "PNG",
+      "width": 554,
+      "height": 526,
+      "mode": "RGBA",
+      "bytes": 208233,
+      "sha256": "638b78eedeab6a06f3d8618b5092c70d51b3387928a211c52f30f16b640e7937",
+      "rights_metadata": {}
+    }
+  ],
+  "original_wall": {
+    "local": "wall-textures/original/dir_wall.png",
+    "source": "pinned Armagetron Advanced v0.2.9.3.1 textures/dir_wall.png",
+    "sha256": "99166c0f5a29c0098303a4b7096edbbb339662e80d2892660c1bd4497bc0dfe9"
+  },
+  "original_camera_preview": {
+    "local": "camera-previews/original.png",
+    "source": "native preview 02 menu smoke gameplay capture"
+  },
+  "original_camera_settings": {
+    "source": "effective startup defaults in pinned Armagetron Advanced v0.2.9.3.1",
+    "commit": "a59ab0cda54b8eb06fddbcd567824555812ca252",
+    "camera": "config/settings_visual.cfg (included by config/settings.cfg)",
+    "start_fov_1": "src/engine/ePlayer.cpp"
+  }
+}

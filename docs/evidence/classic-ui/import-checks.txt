@@ -1,1 +1,1 @@
-PASS: discovery, camera override, live keybinds, wall texture, merged persistence, backup, rollback, source overlap rejection and preservation.
+PASS: camera, binds, floor, wall, graphics, axes, prediction, player, live display resize and restore, backups, rollback and source preservation.

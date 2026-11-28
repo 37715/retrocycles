@@ -1,0 +1,1 @@
+PASS: unmuted PCM unchanged, muted PCM silent, saved preference applies immediately.

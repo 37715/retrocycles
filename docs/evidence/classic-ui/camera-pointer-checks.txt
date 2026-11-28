@@ -1,0 +1,1 @@
+PASS: FOV pointer click=1 drag=1 release and one-degree step=1

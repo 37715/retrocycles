@@ -21,11 +21,12 @@ if(!$Reuse) {
  Set-Content -LiteralPath (Join-Path $dest 'user.cfg') -Value $config
  Set-Content -LiteralPath (Join-Path $dest 'var/user.cfg') -Value $config
 }
+Get-ChildItem -LiteralPath $stage -File | Where-Object {$_.Name -like '*-checks.txt' -or $_.Name -in 'flow-trace.txt','menu-labels.txt','smoke-failure.txt' -or $_.Extension -eq '.ppm'} | ForEach-Object {Remove-Item -LiteralPath $_.FullName}
 $started=Get-Date
 $env:RETROCYCLES_SMOKE=$Mode
 $p=Start-Process -FilePath (Join-Path $stage 'retrocycles.exe') -WorkingDirectory $stage -ArgumentList "--datadir . --userdatadir $dest --userconfigdir $dest" -WindowStyle Hidden -PassThru -RedirectStandardError (Join-Path $dest 'stderr.txt') -RedirectStandardOutput (Join-Path $dest 'stdout.txt')
 Remove-Item -LiteralPath Env:RETROCYCLES_SMOKE
-if(!$p.WaitForExit(50000)){Stop-Process -Id $p.Id;throw "$Name exceeded 50 seconds"}
+if(!$p.WaitForExit(80000)){Stop-Process -Id $p.Id;throw "$Name exceeded 80 seconds"}
 Get-ChildItem -LiteralPath $stage -File | Where-Object {$_.LastWriteTime -ge $started -and $_.Extension -in '.txt','.ppm'} | Copy-Item -Destination $dest
 "$Name exit=$($p.ExitCode)"
 if($p.ExitCode -ne 0){Get-Content (Join-Path $dest 'stderr.txt') -Tail 15;throw "$Name failed"}

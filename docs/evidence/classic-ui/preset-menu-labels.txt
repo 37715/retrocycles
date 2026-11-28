@@ -1,0 +1,52 @@
+retrocycles | 3 | play
+retrocycles | 2 | settings
+retrocycles | 1 | how to play
+retrocycles | 0 | quit
+settings | 3 | player & controls
+settings | 2 | display
+settings | 1 | mute sound
+settings | 0 | back
+player & controls | 5 | name
+player & controls | 4 | colours
+player & controls | 3 | predict objects
+player & controls | 2 | binds
+player & controls | 1 | camera setup
+player & controls | 0 | back
+camera setup | 7 | camera presets
+camera setup | 6 | height
+camera setup | 5 | distance
+camera setup | 4 | angle
+camera setup | 3 | turn smoothing
+camera setup | 2 | field of view
+camera setup | 1 | initial camera
+camera setup | 0 | back
+camera presets | 6 | legacy
+camera presets | 5 | balanced
+camera presets | 4 | elevated
+camera presets | 3 | steady
+camera presets | 2 | close
+camera presets | 1 | apply legacy
+camera presets | 0 | back
+camera presets | 1 | apply balanced
+camera presets | 1 | apply elevated
+camera presets | 1 | apply steady
+camera presets | 1 | apply close
+display | 9 | wall presets
+display | 8 | import your settings
+display | 7 | window mode
+display | 6 | resolution
+display | 5 | v-sync
+display | 4 | frame rate limit
+display | 3 | legacy ui
+display | 2 | hud meter size
+display | 1 | apply display changes
+display | 0 | back
+wall presets | 5 | legacy
+wall presets | 4 | glossy
+wall presets | 3 | smooth
+wall presets | 2 | neon
+wall presets | 1 | apply legacy
+wall presets | 0 | back
+wall presets | 1 | apply glossy
+wall presets | 1 | apply smooth
+wall presets | 1 | apply neon

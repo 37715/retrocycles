@@ -1,60 +1,58 @@
-retrocycles competitive - classic UI preview 01
+retrocycles competitive - classic UI preview 02
 Verified 2026-11-28 on Windows, native x86 SDL 1.2/OpenGL build.
 
 BASELINE
-Official Armagetron Advanced v0.2.9.3.1
-Commit a59ab0cda54b8eb06fddbcd567824555812ca252.
-366 source/asset files match raw upstream SHA256; 15 original files have
-explicit presentation integration. Added files are confined to font, menus,
-HUD and settings import. The verifier rejects unlisted source/asset additions.
-The Windows build sets TRUE_ARMAGETRONAD_VERSION to the pinned release instead
-of the IDE template's default CVS label. Both comparison builds use that flag.
-Original camera, physics, network, arena renderer, textures, models, sound,
-configuration and locale inputs are preserved. Staging expands program-name
-placeholders and installs maps according to upstream XML metadata.
+Official Armagetron Advanced v0.2.9.3.1, commit
+a59ab0cda54b8eb06fddbcd567824555812ca252.
+364 source/asset files match raw upstream SHA256. 17 original files have
+explicit presentation integration. The verifier rejects unexpected additions.
+Seven movement, AI, collision and networking objects also match the stock build
+byte-for-byte with identical compiler flags and normalized source paths.
+Original world assets and gameplay defaults remain unchanged. Optional user
+imports and presets modify only this client's profile after selection.
 
 PASSED
-- Native menus: pointer settings/display, original graphics, import entry,
-  practice, gameplay HUD, scoreboard, pause, original match options, resume,
-  leaving a match and normal application quit. All GL checkpoints returned 0.
-- HUD pixel checks for original visibility controls and observed/local rider.
-  Legacy brake/rubber differ from modern bars; other HUD pixels remain equal.
-- All original viewport configurations; black clear; fullscreen cursor restore;
-  original mouse axis, middle/right button and wheel binding capture.
-- Server browser search, filtering, pointer input, all four sorts, +/- score
-  bias, and returning to the top when sorting.
-- Native console kill ledger: repeated/duplicate/fragmented notices, spoof and
-  ambiguity rejection, server-trimmed names, resets and inactive callbacks.
-- Standalone localized kill grammar, existing ledger and generated pattern checks.
-- Standalone importer: UTF-8/spaced paths, includes, precedence, malformed and
-  unsupported bindings, profile isolation, wall selection, both Steam library
-  schemas, game-only manifests and separate saved-profile choices.
-- Native import: camera/bind/wall copying, partial import merging, destination
-  backups, write-failure rollback, source overlap rejection and preservation.
-  Actual second-process startup confirmed persisted camera values and bindings.
-- Actual Windows folder picker opened and canceled without changing settings.
-- Missing Manrope font falls back to the original bitmap font; native browser
-  fixture completed. The release contains the Manrope font and its licence.
-- Pinned native release build. The package script checks the non-test binary
-  hash, original runtime asset bytes, empty profile and recursive DLL closure.
+- Preview 30 navigation: play/online/practice, direct player controls, display,
+  one mute control; lowercase labels, consistent back actions, menu pause title,
+  one team menu, resume and leave-match-last; no host/LAN or legacy menu loops.
+- Actual native practice: HUD, scoreboard, pause settings/team/resume/leave and
+  normal quit. All GL checkpoints returned zero.
+- Live FOV import and slider mouse click/drag/release plus one-degree keyboard
+  steps. Imported and subsequently edited FOV survives a new process.
+- HUD visibility and watched/local rider pixel checks; optional original gauges.
+  Brake is blue and rubber green, fading toward red with lower remaining charge.
+- Unmuted audio samples unchanged; mute zeroes output and updates immediately.
+- Display Apply preserves unedited defaults and separate per-mode resolutions.
+- Combined bind menu includes glance, zoom, camera switch and curated globals,
+  hides look/bank, avoids duplicates; real mouse axis/button/wheel capture.
+- Both preset browsers and all reference images; Apply changes settings while
+  browsing does not. Values/omissions, true stock startup defaults, wall bytes,
+  no-texture mode and unrelated controls verified. Preset preferences persist.
+- Expanded importer parser/Steam fixtures: deduplicated actual installations,
+  matching saved profiles, includes, text, numeric limits, floor/wall/sky assets,
+  unsupported settings, profile isolation, invalid FOV and CRLF regression.
+- Native importer/restart: player, graphics, floor, wall, axes, prediction,
+  camera, rebinding and unbinding, later menu edits, safe live window resize and
+  restoration; backups, rollback, source overlap rejection and preservation.
+- Native Windows folder picker opens and cancels cleanly.
+- Browser filtering, refresh, pointer and all sorts returning to the top.
+- Console kill ledger: repeated/fragmented/localized notices, duplication,
+  spoof/ambiguity rejection, match reset and inactive callbacks.
+- Native release build and upstream source boundary verification.
 
-BOUNDARIES
-The executable differs because it includes the new interface and font. The
-upstream-byte guarantee applies outside the documented UI integration list.
-Seven unchanged movement/AI/collision/network translation units were also
-compared as compiled objects with the same compiler and normalized source paths;
-see core-objects.json for both SHA256 values.
-The settings importer intentionally applies user-selected custom camera/bind
-settings and wall texture after installation. Default packages remain stock.
+DELIVERY CHECKS
+The packaging script checks the non-test binary hash, original asset bytes,
+empty initial profile and recursive DLL closure. Source and dependency inputs
+are included. The full executable differs because the UI, font, importer and
+HUD are modified; the byte guarantee applies to the documented source boundary
+and compared objects. Asset source/author metadata accompanies optional presets.
 
 LIMITATIONS
-No live online-server session or the user's personal Steam setup was modified
-or tested. Steam discovery used synthetic manifests; folder import and restart
-were exercised in isolated test profiles. Current server-provided messages and
-player names retain case. Some original localized menu text also retains case.
-Bindings using modern named/scancode formats are reported and skipped because
-this version retains the original SDL 1.2 input engine. Copy supported numeric
-bindings or configure those remaining controls manually.
+No live online-server session or the user's personal Steam setup was modified.
+Tests used isolated profiles, synthetic Steam manifests and native practice.
+Only supported client settings import; server rules and unknown commands do not.
+Named/scancode bindings unsupported by the original SDL 1.2 engine are reported
+as skipped. Server messages and player names retain their original case.
 
-The original light preview is preserved on GitHub main and detached-preview-30.
-New source branch: https://github.com/37715/retrocycles/tree/og-0.2.9-ui
+Source: https://github.com/37715/retrocycles/tree/og-0.2.9-ui
+The earlier client remains on main and detached-preview-30.

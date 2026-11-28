@@ -1,0 +1,51 @@
+retrocycles | 3 | play
+retrocycles | 2 | settings
+retrocycles | 1 | how to play
+retrocycles | 0 | quit
+settings | 3 | player & controls
+settings | 2 | display
+settings | 1 | mute sound
+settings | 0 | back
+player & controls | 5 | name
+player & controls | 4 | colours
+player & controls | 3 | predict objects
+player & controls | 2 | binds
+player & controls | 1 | camera setup
+player & controls | 0 | back
+colours | 3 | red
+colours | 2 | green
+colours | 1 | blue
+colours | 0 | back
+camera setup | 7 | camera presets
+camera setup | 6 | height
+camera setup | 5 | distance
+camera setup | 4 | angle
+camera setup | 3 | turn smoothing
+camera setup | 2 | field of view
+camera setup | 1 | initial camera
+camera setup | 0 | back
+display | 9 | wall presets
+display | 8 | import your settings
+display | 7 | window mode
+display | 6 | resolution
+display | 5 | v-sync
+display | 4 | frame rate limit
+display | 3 | legacy ui
+display | 2 | hud meter size
+display | 1 | apply display changes
+display | 0 | back
+import your settings | 2 | import from steam
+import your settings | 1 | find my game
+import your settings | 0 | back
+play | 2 | online
+play | 1 | practice
+play | 0 | back
+camera slider test | 0 | field of view
+menu | 4 | resume
+menu | 3 | settings
+menu | 2 | team menu
+menu | 1 | restart match
+menu | 0 | leave match
+choose team for detach | 2 | join ai team
+choose team for detach | 1 | spectate
+choose team for detach | 0 | back

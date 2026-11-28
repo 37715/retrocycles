@@ -1,1 +1,1 @@
-PASS: camera values and keybinds persisted across an actual process restart.
+PASS: globals, edited camera mode/FOV, rebound and unbound imported keys, and chosen wall mode survived process restart.

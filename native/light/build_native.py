@@ -47,6 +47,8 @@ def build_project(name, variant, debug=False, smoke=False):
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rLightUI.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rLightSettings.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicImport.cpp'))
+            ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicCamera.cpp'))
+            ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicPresets.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/ui/uLegacyImport.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/tron/gLightHUD.cpp'))
         if smoke and name == 'Armagetron':
@@ -158,6 +160,7 @@ def stage(output, variant):
     if variant == 'Light':
         # Only the new font is overlaid. World assets and defaults are stock.
         shutil.copytree(ROOT / 'native/light/assets/fonts', output / 'fonts', dirs_exist_ok=True)
+        shutil.copytree(ROOT / 'native/classic-ui/presets', output / 'presets', dirs_exist_ok=True)
     (output / 'profile').mkdir(exist_ok=True)
     program='retrocycles.exe' if variant=='Light' else 'armagetronad.exe'
     (output / 'Launch.cmd').write_text('@echo off\ncd /d "%~dp0"\nstart "" '+program+' --datadir . --userdatadir profile --userconfigdir profile\n')

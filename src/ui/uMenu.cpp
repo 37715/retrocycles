@@ -47,6 +47,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #endif
 
 #include <vector>
+#ifdef AA_TEST_DRIVER
+#include <fstream>
+#include <set>
+#endif
 #include "rLightTheme.h"
 #include "rLightFont.h"
 #include "rLightUI.h"
@@ -172,6 +176,7 @@ bool uMenu::BackgroundHasArtwork() {return !su_currentMenu || (!su_currentMenu->
 #endif
 #ifdef AA_TEST_DRIVER
 uMenu* aa_testMenu=0;
+void aaTestRestoreMenuActive(bool active){su_inMenu=active;}
 #endif
 bool uMenu::MenuActive()
 {
@@ -419,7 +424,7 @@ void uMenu::OnEnter(){
 #ifdef AA_LIGHT_EDITION
             rTextField::SetDefaultColor(tColor(.88f,.91f,.97f,1));
             rTextField::SetBlendColor(tColor(1,1,1,1));
-            const tString menuTitle(title);
+            const tString menuTitle(sr_LightLower(tString(title)).c_str());
             const bool home=menuTitle==su_productName;
             const float entrance=sr_LightMenuMotion()?std::exp(-float(tRealSysTimeFloat()-presentationStart)*9):0;
             const float titleX = center + .025f * entrance;
@@ -784,7 +789,7 @@ void uMenuItem::SetColor( bool selected, REAL alpha )
 
 void uMenuItem::DisplayText(REAL x,REAL y,const char *text,
                             bool selected,REAL alpha,
-                            int center,int c,int cp, rTextField::ColorMode colorMode, bool ){
+                            int center,int c,int cp, rTextField::ColorMode colorMode, bool preserveCase ){
 #ifndef DEDICATED
     if (sr_glOut){
         SetColor( selected, alpha );
@@ -827,6 +832,15 @@ void uMenuItem::DisplayText(REAL x,REAL y,const char *text,
             SetColor(selected,alpha*(1-.75f*remaining));
         }
         center=-1;
+        const std::string label=preserveCase?std::string(text):sr_LightLower(text);
+        text=label.c_str();
+#ifdef AA_TEST_DRIVER
+        if(menu && (!paired || !value)) {
+            static std::set<std::string> seen;
+            const std::string row=sr_LightLower(tString(menu->title))+" | "+std::to_string(GetID())+" | "+label;
+            if(seen.insert(row).second) std::ofstream("menu-labels.txt",std::ios::app)<<row<<"\n";
+        }
+#endif
         const REAL available=paired && !value ? column-.04f : .9f-x;
         sr_LightFitText(text,th,available,colorMode==rTextField::COLOR_USE);
         const REAL width=sr_LightTextWidth(text,th,colorMode==rTextField::COLOR_USE);
@@ -857,7 +871,11 @@ void uMenuItem::DisplayTextSpecial(REAL x,REAL y,const char *text,
 
 const tOutput& uMenuItemExit::ExitText()
 {
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    static tOutput exitText("back");
+#else
     static tOutput exitText("$menuitem_exit_text");
+#endif
 
     return exitText;
 }

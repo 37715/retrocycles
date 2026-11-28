@@ -15,14 +15,16 @@
 #include "uMenu.h"
 #include "uInput.h"
 #include "uLegacyImport.h"
+#include "ePlayer.h"
+#include "../tron/gCamera.h"
 #include "tDirectories.h"
 #include "tConfiguration.h"
 #include "rTexture.h"
+#include "rScreen.h"
+#include "eSound.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
-#include <cmath>
-#include <locale>
 #include <functional>
 #include <fstream>
 #include <memory>
@@ -30,6 +32,17 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+void sr_ClassicApplyLiveCamera(int playerSlot) {
+    if(playerSlot<0 || playerSlot>=uMAX_PLAYERS) return;
+    auto player=ePlayer::PlayerConfig(playerSlot);
+    eCamera* camera=player ? static_cast<eCamera*>(player->cam) : nullptr;
+    if(auto active=dynamic_cast<gCamera*>(camera)) active->SetFieldOfView(player->startFOV);
+}
+
+void sr_ClassicApplyLiveCamera() {
+    for(int slot=0;slot<uMAX_PLAYERS;++slot) sr_ClassicApplyLiveCamera(slot);
+}
 
 namespace {
 std::wstring wide(const std::string& text) {
@@ -100,91 +113,180 @@ void commit(std::vector<Change>& changes,const std::string& backup) {
         throw;
     }
 }
-struct Choice {bool camera=true,bindings=true,wall=true;};
-struct Result {size_t camera=0,bindings=0;bool wall=false;std::string backup;};
-Result apply(const legacyimport::Settings& settings,const Choice& choice) {
+struct Choice {bool camera=true,bindings=true,wall=true,preferences=true;};
+struct Result {size_t camera=0,bindings=0,preferences=0,textures=0;bool wall=false;std::string backup;};
+const std::string importBegin="# retrocycles imported setup: begin";
+const std::string importEnd="# retrocycles imported setup: end";
+// Match complete marker lines, including files saved by a Windows editor.
+size_t findMarker(const std::string& contents,const std::string& marker,size_t from=0) {
+    size_t pos=from;
+    while((pos=contents.find(marker,pos))!=std::string::npos) {
+        size_t after=pos+marker.size();
+        if((pos==0 || contents[pos-1]=='\n' || contents[pos-1]=='\r') &&
+           (after==contents.size() || contents[after]=='\n' || contents[after]=='\r'))return pos;
+        pos=after;
+    }
+    return std::string::npos;
+}
+constexpr int unchangedWallMode=-2;
+bool validWallMode(int value) {
+    return value==-1 || value==GL_NEAREST || value==GL_LINEAR || value==GL_NEAREST_MIPMAP_NEAREST ||
+           value==GL_LINEAR_MIPMAP_NEAREST || value==GL_NEAREST_MIPMAP_LINEAR || value==GL_LINEAR_MIPMAP_LINEAR;
+}
+// Stock user.cfg omits empty keys, so a later autoexec binding needs an
+// explicit clear to keep a user's unbinding effective across restarts.
+const char* const unbindCommand="RETROCYCLES_UNBIND";
+void clearBinding(std::istream& input) {
+    int key;
+    if(input>>key && key>=0 && key<SDLK_NEWLAST) keymap[key]=nullptr;
+}
+tConfItemFunc unbindConfig(unbindCommand,clearBinding);
+bool readManagedBinding(const std::string& command,std::istream& input,legacyimport::Binding& binding) {
+    std::string extra;
+    if(command==unbindCommand) {
+        binding.action.clear();binding.player=0;
+        return bool(input>>binding.key) && binding.key>=0 && binding.key<SDLK_NEWLAST && !(input>>extra);
+    }
+    std::string type;
+    return command=="KEYBOARD" && bool(input>>binding.key>>type>>binding.action>>binding.player) && !(input>>extra) &&
+           type=="PLAYER_BIND" && binding.key>=0 && binding.key<SDLK_NEWLAST && binding.player>=0 &&
+           binding.player<=uMAX_PLAYERS && uAction::Find(binding.action.c_str());
+}
+std::string bindingLine(const legacyimport::Binding& binding) {
+    if(binding.action.empty()) return unbindCommand+std::string(" ")+std::to_string(binding.key);
+    return "KEYBOARD "+std::to_string(binding.key)+" PLAYER_BIND "+binding.action+" "+std::to_string(binding.player);
+}
+std::string checkedImage(const std::string& file) {
+    auto image=read(file);
+    const unsigned char signature[]={137,80,78,71,13,10,26,10};
+    if(image.size()<33 || !std::equal(signature,signature+8,reinterpret_cast<const unsigned char*>(image.data())) || image.substr(12,4)!="IHDR")
+        throw std::runtime_error("invalid PNG texture: "+file);
+    const auto pngInt=[&](size_t at){const auto* b=reinterpret_cast<const unsigned char*>(image.data()+at);return (unsigned(b[0])<<24)|(unsigned(b[1])<<16)|(unsigned(b[2])<<8)|b[3];};
+    if(pngInt(8)!=13 || !pngInt(16) || !pngInt(20) || pngInt(16)>8192 || pngInt(20)>8192)throw std::runtime_error("unsupported texture dimensions: "+file);
+    SDL_Surface* texture=IMG_Load_RW(SDL_RWFromConstMem(image.data(),int(image.size())),1);
+    if(!texture)throw std::runtime_error("the texture could not be decoded: "+file);
+    SDL_FreeSurface(texture);return image;
+}
+bool displaySetting(const std::string& name) {
+    return name=="FULLSCREEN" || name=="COLORDEPTH" || name=="ZDEPTH" || name.compare(0,11,"ARMAGETRON_")==0 || name.compare(0,14,"CUSTOM_SCREEN_")==0;
+}
+Result apply(const legacyimport::Settings& settings,const Choice& choice,int wallMode=unchangedWallMode) {
+    if(wallMode!=unchangedWallMode && !validWallMode(wallMode)) throw std::runtime_error("unsupported wall texture filter");
     Result result;std::vector<std::pair<tConfItemBase*,std::string>> oldValues;
-    const auto userTarget=path(tDirectories::Var(),"user.cfg"),execTarget=path(tDirectories::Var(),"autoexec.cfg"),wallTarget=path(tDirectories::Data(),"textures/dir_wall.png");
-    std::vector<std::string> sources=settings.sources;if(!settings.wallPath.empty())sources.push_back(settings.wallPath);
-    for(const auto& source:sources)for(const auto& target:{userTarget,execTarget,wallTarget})
+    const auto userTarget=path(tDirectories::Var(),"user.cfg"),execTarget=path(tDirectories::Var(),"autoexec.cfg");
+    auto assets=settings.textures;
+    if(!settings.wallPath.empty())assets["textures/dir_wall.png"]=settings.wallPath;
+    std::vector<std::string> sources=settings.sources,targets={userTarget,execTarget};
+    for(const auto& asset:assets) {
+        sources.push_back(asset.second);
+        if(choice.wall)targets.push_back(path(tDirectories::Data(),asset.first));
+    }
+    for(const auto& source:sources)for(const auto& target:targets)
         if(sameFile(source,target))throw std::runtime_error("this is the current profile. choose your other installation or profile to keep the source untouched");
-    std::vector<std::pair<std::string,std::string>> camera;
+    std::vector<std::pair<std::string,std::string>> values;
+    bool resetDisplay=false,resetAudio=false,reloadTextures=false;
     const auto& conf=tConfItemBase::GetConfItemMap();
-    if(choice.camera)for(const auto& entry:settings.camera) {
-        auto item=conf.find(tString(entry.first.c_str()));if(item==conf.end() || !item->second->Writable())continue;
-        if(entry.first.compare(0,10,"START_CAM_")==0) {
-            int value=std::atoi(entry.second.c_str());if(value<0 || value>6)continue;
+    const auto stage=[&](const std::pair<std::string,std::string>& entry) {
+        auto item=conf.find(tString(entry.first.c_str()));
+        if(item==conf.end() || !item->second->Writable())return false;
+        std::ostringstream previous;item->second->WriteVal(previous);
+        if(previous.str()!=entry.second) {
+            resetDisplay=resetDisplay || displaySetting(entry.first);
+            resetAudio=resetAudio || entry.first=="SOUND_QUALITY" || entry.first=="SOUND_BUFFER_SHIFT";
+            reloadTextures=reloadTextures || entry.first.compare(0,13,"TEXTURE_MODE_")==0 || entry.first=="TEXTURES_HI" || entry.first=="MOVIEPACK";
         }
-        std::ostringstream previous;item->second->WriteVal(previous);oldValues.push_back({item->second,previous.str()});camera.push_back(entry);
+        oldValues.push_back({item->second,previous.str()});values.push_back(entry);return true;
+    };
+    if(choice.camera)for(const auto& entry:settings.camera) {
+        if(!legacyimport::validCameraSetting(entry.first,entry.second)) throw std::runtime_error("unsupported camera setting: "+entry.first);
+        if(stage(entry))++result.camera;
+    }
+    if(choice.preferences) {
+        auto preferences=settings.preferences;
+        auto quality=preferences.find("SOUND_QUALITY");
+        if(quality!=preferences.end() && quality->second=="0") {
+            // Preserve silent playback and an immediately usable unmute toggle.
+            quality->second="2";preferences["RETROCYCLES_MUTE"]="1";
+        }
+        for(const auto& entry:preferences)
+            if(legacyimport::validPreference(entry.first,entry.second) && stage(entry))++result.preferences;
     }
     std::vector<legacyimport::Binding> bindings;
     if(choice.bindings)for(const auto& b:settings.bindings)
         if(b.key>=0 && b.key<SDLK_NEWLAST && b.player>=0 && b.player<=4 && uAction::Find(b.action.c_str()))bindings.push_back(b);
-    std::string image;
-    if(choice.wall && !settings.wallPath.empty()) {
-        image=read(settings.wallPath);
-        const unsigned char signature[]={137,80,78,71,13,10,26,10};
-        if(image.size()<33 || !std::equal(signature,signature+8,reinterpret_cast<const unsigned char*>(image.data())) || image.substr(12,4)!="IHDR")throw std::runtime_error("dir_wall.png is not a PNG image");
-        const auto pngInt=[&](size_t at){const auto* b=reinterpret_cast<const unsigned char*>(image.data()+at);return (unsigned(b[0])<<24)|(unsigned(b[1])<<16)|(unsigned(b[2])<<8)|b[3];};
-        if(pngInt(8)!=13 || !pngInt(16) || !pngInt(20) || pngInt(16)>8192 || pngInt(20)>8192)throw std::runtime_error("the wall texture must be at most 8192 pixels per side");
-        SDL_Surface* texture=IMG_Load_RW(SDL_RWFromConstMem(image.data(),int(image.size())),1);
-        if(!texture)throw std::runtime_error("dir_wall.png could not be loaded");
-        const bool valid=texture->w>0 && texture->h>0 && texture->w<=8192 && texture->h<=8192;SDL_FreeSurface(texture);
-        if(!valid)throw std::runtime_error("the wall texture must be at most 8192 pixels per side");
-    }
-    if(camera.empty() && bindings.empty() && image.empty())throw std::runtime_error("no compatible settings were selected");
+    std::vector<Change> images;
+    if(choice.wall)for(const auto& asset:assets)
+        images.push_back({path(tDirectories::Data(),asset.first),checkedImage(asset.second)});
+    if(values.empty() && bindings.empty() && images.empty() && wallMode==unchangedWallMode)throw std::runtime_error("no compatible settings were selected");
+    int& currentWallMode=rTextureGroups::TextureMode[rTextureGroups::TEX_WALL];
+    const int previousWallMode=currentWallMode;
     std::vector<tJUST_CONTROLLED_PTR<uBind>> oldBindings(SDLK_NEWLAST);
     for(int i=0;i<SDLK_NEWLAST;++i)oldBindings[i]=keymap[i];
     std::ostringstream snapshot;tConfItemBase::SaveAll(snapshot);
     SYSTEMTIME now;GetLocalTime(&now);char stamp[96];
-    std::snprintf(stamp,sizeof(stamp),"import-backups/%04u%02u%02u-%02u%02u%02u-%lu",now.wYear,now.wMonth,now.wDay,now.wHour,now.wMinute,now.wSecond,GetTickCount());result.backup=stamp;
+    std::snprintf(stamp,sizeof(stamp),"import-backups/%04u%02u%02u-%02u%02u%02u-%lu",now.wYear,now.wMonth,now.wDay,now.wHour,now.wMinute,now.wSecond,GetTickCount());
+    for(unsigned attempt=0;;++attempt) {
+        result.backup=attempt ? std::string(stamp)+"-"+std::to_string(attempt) : stamp;
+        if(CreateDirectoryW(wide(path(tDirectories::Var(),result.backup)).c_str(),nullptr)) break;
+        if(GetLastError()!=ERROR_ALREADY_EXISTS) throw std::runtime_error("the profile backup folder could not be created");
+    }
     write(path(tDirectories::Var(),result.backup+"/settings-before.cfg"),snapshot.str());
     try {
-        for(size_t i=0;i<camera.size();++i) {
-            std::istringstream value(camera[i].second);oldValues[i].first->ReadVal(value);
-            if(value.fail())throw std::runtime_error("a camera value is incompatible with this version");
+        for(size_t i=0;i<values.size();++i) {
+            std::istringstream value(values[i].second+"\n");oldValues[i].first->ReadVal(value);
+            if(value.fail())throw std::runtime_error("incompatible setting: "+values[i].first);
+            std::ostringstream canonical;oldValues[i].first->WriteVal(canonical);
+            values[i].second=canonical.str();
         }
-        su_ClearKeys();
+        if(!bindings.empty()) su_ClearKeys();
         for(const auto& b:bindings)keymap[b.key]=uBindPlayer::NewBind(uAction::Find(b.action.c_str()),b.player);
+        if(wallMode!=unchangedWallMode) currentWallMode=wallMode;
         std::ostringstream saved;tConfItemBase::SaveAll(saved);
         std::vector<Change> changes;
         changes.push_back({userTarget,saved.str()});
-        if(!camera.empty() || !bindings.empty()) {
+        if(!values.empty() || !bindings.empty() || wallMode!=unchangedWallMode) {
             std::string contents=exists(execTarget)?read(execTarget):std::string();
-            const std::string begin="# retrocycles imported setup: begin",end="# retrocycles imported setup: end";
-            auto a=contents.find(begin),b=a==std::string::npos?std::string::npos:contents.find(end,a);
+            auto a=findMarker(contents,importBegin),b=a==std::string::npos?std::string::npos:findMarker(contents,importEnd,a+importBegin.size());
             std::map<std::string,std::string> storedCamera;std::map<int,legacyimport::Binding> storedBindings;
             if(a!=std::string::npos && b!=std::string::npos) {
-                std::istringstream lines(contents.substr(a+begin.size(),b-a-begin.size()));std::string line;
+                std::istringstream lines(contents.substr(a+importBegin.size(),b-a-importBegin.size()));std::string line;
                 while(std::getline(lines,line)) {
+                    if(!line.empty() && line.back()=='\r')line.pop_back();
                     std::istringstream words(line);std::string key,value,extra;words>>key;
-                    if(key=="KEYBOARD") {
-                        legacyimport::Binding binding;std::string type;
-                        if(words>>binding.key>>type>>binding.action>>binding.player && !(words>>extra) && type=="PLAYER_BIND" && binding.key>=0 && binding.key<SDLK_NEWLAST && binding.player>=0 && binding.player<=4 && uAction::Find(binding.action.c_str()))storedBindings[binding.key]=binding;
-                    } else if(legacyimport::isCameraSetting(key) && words>>value && !(words>>extra)) {
-                        std::istringstream number(value);number.imbue(std::locale::classic());float f;
-                        if(number>>f && number.eof() && std::isfinite(f))storedCamera[key]=value;
+                    if(key=="KEYBOARD" || key==unbindCommand) {
+                        legacyimport::Binding binding;
+                        if(readManagedBinding(key,words,binding))storedBindings[binding.key]=binding;
+                    } else {
+                        std::getline(words>>std::ws,value);
+                        if(legacyimport::validCameraSetting(key,value) || legacyimport::validPreference(key,value))storedCamera[key]=value;
                     }
                 }
-                contents.erase(a,b+end.size()-a);
+                contents.erase(a,b+importEnd.size()-a);
             }
-            for(const auto& item:camera)storedCamera[item.first]=item.second;
+            for(const auto& item:values)storedCamera[item.first]=item.second;
+            if(wallMode!=unchangedWallMode)storedCamera["TEXTURE_MODE_1"]=std::to_string(wallMode);
             for(const auto& binding:bindings)storedBindings[binding.key]=binding;
             std::ostringstream imported;
             for(const auto& item:storedCamera)imported<<item.first<<" "<<item.second<<"\n";
-            for(const auto& item:storedBindings)imported<<"KEYBOARD "<<item.first<<" PLAYER_BIND "<<item.second.action<<" "<<item.second.player<<"\n";
-            contents+="\n"+begin+"\n"+imported.str()+end+"\n";
+            for(const auto& item:storedBindings)imported<<bindingLine(item.second)<<"\n";
+            contents+="\n"+importBegin+"\n"+imported.str()+importEnd+"\n";
             changes.push_back({execTarget,contents});
         }
-        if(!image.empty())changes.push_back({wallTarget,image});
+        for(auto& image:images)changes.push_back(std::move(image));
         commit(changes,result.backup);
     } catch(...) {
-        for(const auto& old:oldValues){std::istringstream value(old.second);old.first->ReadVal(value);}
+        currentWallMode=previousWallMode;
+        for(const auto& old:oldValues){std::istringstream value(old.second+"\n");old.first->ReadVal(value);}
         for(int i=0;i<SDLK_NEWLAST;++i)keymap[i]=oldBindings[i];
         throw;
     }
-    result.camera=camera.size();result.bindings=bindings.size();result.wall=!image.empty();
-    if(result.wall)rITexture::UnloadAll();
+    result.bindings=bindings.size();result.wall=choice.wall && !settings.wallPath.empty();result.textures=images.size();
+    for(const auto& entry:values) if(entry.first.size()==11 && entry.first.compare(0,10,"START_FOV_")==0) {
+        sr_ClassicApplyLiveCamera(entry.first.back()-'1');
+    }
+    if(resetDisplay)sr_ReinitDisplay();
+    else if(result.textures || reloadTextures || currentWallMode!=previousWallMode)rITexture::UnloadAll();
+    if(resetAudio){se_SoundExit();se_SoundInit();}
     return result;
 }
 class Action:public uMenuItemAction {
@@ -194,30 +296,45 @@ public:Action(uMenu& menu,const std::string& title,const std::string& help,std::
 };
 class Toggle:public uMenuItemSelection<bool> {
 public:Toggle(uMenu* menu,const tOutput& label,const tOutput& help,bool& value):uMenuItemSelection<bool>(menu,label,help,value) {NewChoice("off","",false);NewChoice("on","",true);}
-    void Enter() override {LeftRight(1);}
+    void Enter() override {LeftRight(*target?-1:1);}
 };
 void message(const char* title,const std::string& text) {uMenu::Message(tOutput(title),tOutput(text.c_str()));}
-void preview(const std::string& root) {
+void preview(const legacyimport::Candidate& game) {
     try {
-        const auto settings=legacyimport::inspect(root);
-        if(settings.camera.empty() && settings.bindings.empty() && settings.wallPath.empty()) {
-            std::string explanation="no compatible camera settings, keybinds or dir_wall.png were found.\nchoose the old game's installation or profile folder.\n";
+        auto settings=legacyimport::inspect(game);
+        const auto& conf=tConfItemBase::GetConfItemMap();
+        for(auto* group:{&settings.preferences,&settings.camera})for(auto i=group->begin();i!=group->end();) {
+            const auto item=conf.find(tString(i->first.c_str()));
+            if(item==conf.end() || !item->second->Writable()) {i=group->erase(i);++settings.skipped;}else ++i;
+        }
+        auto unknown=std::remove_if(settings.bindings.begin(),settings.bindings.end(),[](const legacyimport::Binding& b){return !uAction::Find(b.action.c_str());});
+        settings.skipped+=settings.bindings.end()-unknown;settings.bindings.erase(unknown,settings.bindings.end());
+        const size_t images=settings.textures.size()+(!settings.wallPath.empty()?1:0);
+        if(settings.camera.empty() && settings.bindings.empty() && settings.preferences.empty() && !images) {
+            std::string explanation="no compatible settings or textures were found.\nchoose the old game's installation or profile folder.\n";
             for(const auto& note:settings.notes)explanation+=note+"\n";
             message("nothing to import",explanation);return;
         }
-        Choice choice;choice.camera=!settings.camera.empty();choice.bindings=!settings.bindings.empty();choice.wall=!settings.wallPath.empty();
+        Choice choice;choice.camera=!settings.camera.empty();choice.bindings=!settings.bindings.empty();choice.wall=images>0;choice.preferences=!settings.preferences.empty();
         uMenu menu(tOutput("bring your setup"),false);menu.SetPlainBackground();menu.SetCenter(-.64f);
         uMenuItemExit back(&menu,tOutput("back"),tOutput("leave your current setup unchanged."));
-        std::string summary="found in: "+root+"\n";
+        std::string summary=game.name.empty() ? "selected folder\n" : game.name+" on steam\n";
+        summary+=game.root+"\n";
+        if(!game.profile.empty()) summary+="saved preferences take priority over installation settings.\n"+game.profile+"\n";
+        summary+="\n";
         for(const auto& source:settings.sources)summary+=source+"\n";
         if(!settings.wallPath.empty())summary+=settings.wallPath+"\n";
+        for(const auto& image:settings.textures)summary+=image.second+"\n";
+        if(settings.skipped)summary+="skipped "+std::to_string(settings.skipped)+" unsupported or non-client entries.\n";
         for(const auto& note:settings.notes)summary+=note+"\n";
         Action details(menu,"view source",summary,[&](){message("source",summary);});
-        Toggle wall(&menu,tOutput((std::string("wall texture / ")+(choice.wall?"found":"not found")).c_str()),tOutput("copy dir_wall.png into this profile."),choice.wall);
+        Toggle wall(&menu,tOutput(("arena textures / "+std::to_string(images)+" found").c_str()),tOutput("copy the floor, wall and sky textures into this profile."),choice.wall);
         Toggle binds(&menu,tOutput(("keybinds / "+std::to_string(settings.bindings.size())+" found").c_str()),tOutput("copy compatible bindings; keep keys that the old files do not specify."),choice.bindings);
         Toggle camera(&menu,tOutput(("camera / "+std::to_string(settings.camera.size())+" found").c_str()),tOutput("copy camera values from user.cfg and autoexec.cfg."),choice.camera);
-        Action import(menu,"import settings","copy the selected setup. your old installation is untouched; current settings are backed up.",[&]() {
-            try {auto result=apply(settings,choice);message("your setup is ready",std::to_string(result.bindings)+" keybinds and "+std::to_string(result.camera)+" camera settings copied.\n"+(result.wall?"wall texture copied.\n":"")+"saved to this profile. camera changes fully take effect next round.\nbackup: "+result.backup);menu.Exit();}
+        Toggle preferences(&menu,tOutput(("client preferences / "+std::to_string(settings.preferences.size())+" found").c_str()),tOutput("copy player, graphics, sound, hud, axes, prediction and display settings."),choice.preferences);
+        Action import(menu,"import your settings","copy the selected settings and keep a backup of your current setup.",[&]() {
+            try {auto result=apply(settings,choice);message("your setup is ready",std::to_string(result.preferences)+" client preferences, "+std::to_string(result.bindings)+" keybinds, "+
+                std::to_string(result.camera)+" camera settings and "+std::to_string(result.textures)+" arena textures saved.\nbackup: "+result.backup);menu.Exit();}
             catch(const std::exception& e){message("could not import",e.what());}
         });
         menu.SetSelected(import.GetID());menu.Enter();
@@ -242,28 +359,127 @@ std::string chooseFolder() {
     if(FAILED(status) && status!=HRESULT_FROM_WIN32(ERROR_CANCELLED))throw std::runtime_error("the folder picker could not be opened");
     return result;
 }
-void browse(){try {auto root=chooseFolder();if(!root.empty())preview(root);}catch(const std::exception& e){message("could not open folders",e.what());}}
+void browse(){try {auto root=chooseFolder();if(!root.empty())preview({{},root,{}});}catch(const std::exception& e){message("could not open folders",e.what());}}
 void steam() {
     try {
         const auto games=legacyimport::steamGames();
         if(games.empty()){message("no steam copy found","choose 'find my game' and select your original game or profile folder.");return;}
-        uMenu menu(tOutput("your steam copies"),false);menu.SetPlainBackground();
+        if(games.size()==1) {preview(games.front());return;}
+        uMenu menu(tOutput("choose a steam game"),false);menu.SetPlainBackground();
         uMenuItemExit back(&menu,tOutput("back"),tOutput("return to import settings."));
         std::vector<std::unique_ptr<Action>> entries;
-        for(const auto& game:games)entries.emplace_back(new Action(menu,game.name,game.root,[game](){preview(game.root);}));
+        std::map<std::string,int> copyNumber;
+        for(const auto& game:games) {
+            const bool duplicateName=std::count_if(games.begin(),games.end(),[&](const legacyimport::Candidate& other){return other.name==game.name;})>1;
+            const auto label=duplicateName ? game.name+" / copy "+std::to_string(++copyNumber[game.name]) : game.name;
+            entries.emplace_back(new Action(menu,label,game.root,[game](){preview(game);}));
+        }
         menu.SetSelected(menu.NumItems()-1);menu.Enter();
     }catch(const std::exception& e){message("could not find steam",e.what());}
 }
+std::string currentOverride(const std::string& line,const std::string& onlyCamera) {
+    std::istringstream words(line);std::string key;
+    if(!(words>>key) || (!onlyCamera.empty() && key!=onlyCamera)) return line;
+    std::string previousValue;
+    const auto separator=line.find_first_of(" \t");
+    if(separator!=std::string::npos)previousValue=line.substr(separator+1);
+    if(legacyimport::isCameraSetting(key) || legacyimport::validPreference(key,previousValue)) {
+        const auto& conf=tConfItemBase::GetConfItemMap();auto item=conf.find(tString(key.c_str()));
+        // The player menu edits the saved player preferences. Leave imported
+        // global camera tuning in place even if the session changed it.
+        if(item==conf.end() || !item->second->Save()) return line;
+        std::ostringstream value;item->second->WriteVal(value);
+        return key+" "+value.str();
+    }
+    legacyimport::Binding binding;
+    if(!readManagedBinding(key,words,binding)) return line;
+    auto current=static_cast<uBind*>(keymap[binding.key]);
+    binding.action.clear();binding.player=0;
+    if(current && current->act) {
+        for(int player=0;player<=uMAX_PLAYERS;++player) {
+            if(current->CheckPlayer(player)) {
+                binding.action=static_cast<const char*>(current->act->internalName);
+                binding.player=player;
+                break;
+            }
+        }
+    }
+    return bindingLine(binding);
+}
+void syncOverrides(const std::string& onlyCamera) {
+    try {
+        const auto target=path(tDirectories::Var(),"autoexec.cfg");
+        if(!exists(target)) return;
+        std::string contents=read(target);
+        const size_t start=findMarker(contents,importBegin);
+        if(start==std::string::npos || findMarker(contents,importEnd,start+importBegin.size())==std::string::npos)return;
+        bool changed=false;
+        size_t pos=contents.find_first_not_of("\r\n",start+importBegin.size());
+        while(pos<contents.size()) {
+            size_t end=contents.find_first_of("\r\n",pos);
+            if(end==std::string::npos) end=contents.size();
+            const std::string line=contents.substr(pos,end-pos);
+            if(line==importEnd)break;
+            const auto replacement=currentOverride(line,onlyCamera);
+            if(line!=replacement) {
+                contents.replace(pos,end-pos,replacement);
+                end=pos+replacement.size();
+                changed=true;
+            }
+            pos=contents.find_first_not_of("\r\n",end);
+        }
+        if(changed) write(target,contents);
+    } catch(const std::exception& error) {message("could not save player settings",error.what());}
+}
+}
+void sr_ClassicSaveCameraFov(int slot) {
+    if(slot>=0 && slot<uMAX_PLAYERS) syncOverrides("START_FOV_"+std::to_string(slot+1));
+}
+void sr_ClassicSaveImportedOverrides() {syncOverrides({});}
+bool sr_ClassicApplyPreset(const std::map<std::string,std::string>& camera,const std::string& wallPath,int wallMode,std::string& error) {
+    try {
+        legacyimport::Settings settings;settings.camera=camera;settings.wallPath=wallPath;
+        Choice choice;choice.bindings=false;
+        apply(settings,choice,wallMode);error.clear();return true;
+    } catch(const std::exception& problem) {error=problem.what();return false;}
 }
 void sr_ClassicImportMenu() {
-    uMenu menu(tOutput("import old settings"),false);menu.SetPlainBackground();menu.SetCenter(-.58f);
+    uMenu menu(tOutput("import your settings"),false);menu.SetPlainBackground();menu.SetCenter(-.58f);
     uMenuItemExit back(&menu,tOutput("back"),tOutput("return to display settings."));
-    Action custom(menu,"find my game","choose an original game or profile folder. preview camera, keybinds and wall texture before importing.",browse);
-    Action automatic(menu,"steam","find installed retrocycles or armagetron copies and saved profiles.",steam);
+    Action custom(menu,"find my game","choose an original game or profile folder to preview your settings and textures.",browse);
+    Action automatic(menu,"import from steam","find your installed game and its saved settings.",steam);
     menu.SetSelected(automatic.GetID());menu.Enter();
 }
 
 #ifdef AA_TEST_DRIVER
+static std::string testWindowsLines(const std::string& bytes) {
+    std::string result;
+    for(size_t i=0;i<bytes.size();++i) {
+        if(bytes[i]=='\n' && (!i || bytes[i-1]!='\r'))result+='\r';
+        result+=bytes[i];
+    }
+    return result;
+}
+void aaTestClassicLiveFov() {
+    auto player=ePlayer::PlayerConfig(0);
+    eCamera* camera=player ? static_cast<eCamera*>(player->cam) : nullptr;
+    auto active=dynamic_cast<gCamera*>(camera);
+    if(!active) throw std::runtime_error("live FOV check requires a running local game");
+    const int oldStart=player->startFOV;
+    const REAL oldLive=active->FieldOfView();
+    const int desired=oldStart==111 || oldLive==111 ? 79 : 111;
+    legacyimport::Settings source;
+    source.camera["START_FOV_1"]=std::to_string(desired);
+    Choice choice;choice.bindings=choice.wall=false;
+    apply(source,choice);
+    bool ok=active==static_cast<eCamera*>(player->cam) && player->startFOV==desired && active->FieldOfView()==desired;
+    source.camera["START_FOV_1"]=std::to_string(oldStart);
+    apply(source,choice);
+    ok=ok && active->FieldOfView()==oldStart;
+    active->SetFieldOfView(oldLive);
+    std::ofstream("live-fov-checks.txt")<<(ok?"PASS":"FAIL")<<": current local camera projection FOV updates on import before another round or frame.\n";
+    if(!ok) std::exit(104);
+}
 static BOOL CALLBACK closeTestPicker(HWND window,LPARAM state) {
     DWORD process=0;GetWindowThreadProcessId(window,&process);if(process!=GetCurrentProcessId())return TRUE;
     wchar_t title[256]={};GetWindowTextW(window,title,256);
@@ -287,36 +503,88 @@ void aaTestClassicImportReload() {
     const auto& conf=tConfItemBase::GetConfItemMap();std::ostringstream rise,back;
     conf.find(tString("CAMERA_CUSTOM_RISE"))->second->WriteVal(rise);
     conf.find(tString("CAMERA_CUSTOM_BACK"))->second->WriteVal(back);
-    const bool ok=rise.str()=="9" && back.str()=="5" && keymap[276] && keymap[276]->act==uAction::Find("CYCLE_TURN_LEFT") && keymap[276]->CheckPlayer(1);
-    std::ofstream("import-reload-checks.txt")<<(ok?"PASS":"FAIL")<<": camera values and keybinds persisted across an actual process restart.\n";
+    auto player=ePlayer::PlayerConfig(0);
+    std::ostringstream floor,axes;conf.at(tString("FLOOR_RED"))->WriteVal(floor);conf.at(tString("AXES_INDICATOR"))->WriteVal(axes);
+    const bool ok=rise.str()=="9" && back.str()=="5" && floor.str()=="0.25" && axes.str()=="1" && sr_predictObjects &&
+        std::string(static_cast<const char*>(player->name))=="Night Rider" && sr_floorDetail==3 &&
+        player->startFOV==107 && player->startCamera==CAMERA_SMART &&
+        !keymap[275] && keymap[276] && keymap[276]->act==uAction::Find("CYCLE_TURN_RIGHT") && keymap[276]->CheckPlayer(1) &&
+        rTextureGroups::TextureMode[rTextureGroups::TEX_WALL]==-1;
+    std::ofstream("import-reload-checks.txt")<<(ok?"PASS":"FAIL")<<": globals, edited camera mode/FOV, rebound and unbound imported keys, and chosen wall mode survived process restart.\n";
     if(!ok)std::exit(103);
 }
 void aaTestClassicImport() {
     try {
     const auto root=path(tDirectories::Var(),"import-fixture/root.txt");const auto folder=root.substr(0,root.find_last_of("/\\"));
     const auto old=path(tDirectories::Var(),"import-fixture/user.cfg"),exec=path(tDirectories::Var(),"import-fixture/autoexec.cfg");
-    write(old,"CAMERA_CUSTOM_RISE 4\nCAMERA_CUSTOM_BACK 5\nKEYBOARD 276 PLAYER_BIND CYCLE_TURN_LEFT 1\n");
+    write(old,"CAMERA_CUSTOM_RISE 4\nCAMERA_CUSTOM_BACK 5\nSTART_FOV_1 92\nSTART_CAM_1 1\nKEYBOARD 276 PLAYER_BIND CYCLE_TURN_LEFT 1\nKEYBOARD 275 PLAYER_BIND CYCLE_TURN_RIGHT 1\n"
+        "PLAYER_1 Night\\ Rider\nFLOOR_DETAIL 3\nFLOOR_RED 0.25\nTEXTURE_MODE_1 9728\nAXES_INDICATOR 1\nPREDICT_OBJECTS 1\nCYCLE_SPEED 999\n");
     write(exec,"CAMERA_CUSTOM_RISE 7\nSERVER_NAME do-not-import\n");
     const std::string wall=read(static_cast<const char*>(tDirectories::Data().GetReadPath("textures/dir_wall.png")));
     write(path(tDirectories::Var(),"import-fixture/textures/dir_wall.png"),wall);
+    write(path(tDirectories::Var(),"import-fixture/textures/floor_a.png"),wall);
     const std::string source=read(old),autoSource=read(exec);
+    const auto autoTarget=path(tDirectories::Var(),"autoexec.cfg");
+    // Both user-supplied commands precede the importer's managed entries.
+    const std::string unmanaged="# example text: "+importBegin+" is not a marker\r\nKEYBOARD 275 PLAYER_BIND CYCLE_TURN_LEFT 1\r\nSTART_CAM_1 0\r\n";
+    write(autoTarget,unmanaged+(exists(autoTarget)?read(autoTarget):std::string()));
     const auto parsed=legacyimport::inspect(folder);Choice choice;
     auto result=apply(parsed,choice);
     auto item=tConfItemBase::GetConfItemMap().find(tString("CAMERA_CUSTOM_RISE"));std::ostringstream current;item->second->WriteVal(current);
-    bool ok=result.camera==2 && result.bindings==1 && current.str()=="7" && keymap[276] && keymap[276]->act==uAction::Find("CYCLE_TURN_LEFT") && keymap[276]->CheckPlayer(1);
+    bool ok=result.camera==4 && result.bindings==2 && current.str()=="7" && ePlayer::PlayerConfig(0)->startFOV==92 && keymap[276] && keymap[276]->act==uAction::Find("CYCLE_TURN_LEFT") && keymap[276]->CheckPlayer(1);
+    ok=ok && result.preferences==6 && result.textures==2 && sr_predictObjects && sr_floorDetail==3 &&
+        rTextureGroups::TextureMode[rTextureGroups::TEX_WALL]==GL_NEAREST &&
+        read(path(tDirectories::Data(),"textures/floor_a.png"))==wall && parsed.preferences.count("CYCLE_SPEED")==0;
     ok=ok && read(old)==source && read(exec)==autoSource && exists(path(tDirectories::Var(),result.backup+"/settings-before.cfg"));
     const auto saved=read(path(tDirectories::Var(),"autoexec.cfg"));ok=ok && saved.find("CAMERA_CUSTOM_RISE 7")!=std::string::npos && saved.find("do-not-import")==std::string::npos;
     ok=ok && result.wall && read(path(tDirectories::Data(),"textures/dir_wall.png"))==wall;
+    std::string badCameraError;
+    ok=ok && !sr_ClassicApplyPreset({{"START_FOV_1","1e2"}},"",unchangedWallMode,badCameraError) &&
+        !badCameraError.empty() && read(autoTarget)==saved && ePlayer::PlayerConfig(0)->startFOV==92;
+    write(autoTarget,testWindowsLines(saved));
     legacyimport::Settings partial;partial.camera["CAMERA_CUSTOM_RISE"]="9";apply(partial,choice);
     const auto merged=read(path(tDirectories::Var(),"autoexec.cfg"));
     ok=ok && merged.find("CAMERA_CUSTOM_RISE 9")!=std::string::npos && merged.find("CAMERA_CUSTOM_BACK 5")!=std::string::npos && merged.find("KEYBOARD 276 PLAYER_BIND CYCLE_TURN_LEFT 1")!=std::string::npos;
+    write(autoTarget,testWindowsLines(merged));
+    ePlayer::PlayerConfig(0)->startFOV=107;
+    sr_ClassicSaveCameraFov(0);
+    ok=ok && read(autoTarget).find("START_FOV_1 107\r\n")!=std::string::npos;
+    ePlayer::PlayerConfig(0)->startCamera=CAMERA_SMART;
+    keymap[275]=nullptr;keymap[276]=uBindPlayer::NewBind(uAction::Find("CYCLE_TURN_RIGHT"),1);
+    sr_ClassicSaveImportedOverrides();
+    std::string error;
+    ok=sr_ClassicApplyPreset({},"",-1,error) && ok;
+    st_SaveConfig();
+    ok=ok && read(old)==source && read(exec)==autoSource;
+    const auto afterEdit=read(autoTarget);
+    ok=ok && afterEdit.compare(0,unmanaged.size(),unmanaged)==0 && afterEdit.find("RETROCYCLES_UNBIND 275")!=std::string::npos;
+    const auto wallTarget=path(tDirectories::Data(),"textures/dir_wall.png"),userTarget=path(tDirectories::Var(),"user.cfg");
+    const auto beforeUser=read(userTarget);
+    HANDLE locked=CreateFileW(wide(wallTarget).c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+    if(locked==INVALID_HANDLE_VALUE) throw std::runtime_error("wall rollback fixture could not lock the destination");
+    bool rolledBack=!sr_ClassicApplyPreset({{"START_FOV_1","89"}},parsed.wallPath,GL_LINEAR_MIPMAP_LINEAR,error);
+    CloseHandle(locked);
+    ok=ok && rolledBack && !error.empty() && read(userTarget)==beforeUser && read(autoTarget)==afterEdit && read(wallTarget)==wall &&
+        rTextureGroups::TextureMode[rTextureGroups::TEX_WALL]==-1 && ePlayer::PlayerConfig(0)->startFOV==107;
     partial.sources.push_back(path(tDirectories::Var(),"user.cfg"));bool overlap=false;
     try {apply(partial,choice);}catch(...){overlap=true;}ok=ok && overlap;
     const auto first=path(tDirectories::Var(),"rollback-fixture/first.txt");write(first,"before");
     std::vector<Change> failed={{first,"after"},{first+"/unwritable-child","never"}};bool rejected=false;
     try {commit(failed,result.backup+"/rollback-test");}catch(...){rejected=true;}
     ok=ok && rejected && read(first)=="before";
-    std::ofstream("import-checks.txt")<<(ok?"PASS":"FAIL")<<": discovery, camera override, live keybinds, wall texture, merged persistence, backup, rollback, source overlap rejection and preservation.\n";
+    const int originalWidth=sr_screenWidth,originalHeight=sr_screenHeight;
+    const int targetWidth=originalWidth==1024?800:1024,targetHeight=targetWidth==800?600:768;
+    legacyimport::Settings resize,restore;
+    resize.preferences={{"FULLSCREEN","0"},{"ARMAGETRON_WINDOWSIZE","-1"},{"ARMAGETRON_WINDOWSIZE_W",std::to_string(targetWidth)},{"ARMAGETRON_WINDOWSIZE_H",std::to_string(targetHeight)}};
+    for(const auto& setting:resize.preferences) {
+        std::ostringstream oldValue;tConfItemBase::GetConfItemMap().at(tString(setting.first.c_str()))->WriteVal(oldValue);
+        restore.preferences[setting.first]=oldValue.str();
+    }
+    apply(resize,choice);
+    ok=ok && sr_screenWidth==targetWidth && sr_screenHeight==targetHeight;
+    apply(restore,choice);
+    ok=ok && sr_screenWidth==originalWidth && sr_screenHeight==originalHeight;
+    std::ofstream("import-checks.txt")<<(ok?"PASS":"FAIL")<<": camera, binds, floor, wall, graphics, axes, prediction, player, live display resize and restore, backups, rollback and source preservation.\n";
     if(!ok)std::exit(101);
     } catch(const std::exception& e){std::ofstream("import-checks.txt")<<"FAIL: "<<e.what()<<"\n";std::exit(102);}
 }

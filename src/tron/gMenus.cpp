@@ -41,6 +41,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gHud.h"
 #include "tRecorder.h"
 #include "rSysdep.h"
+#include "rLightSettings.h"
 
 #include <sstream>
 #include <set>
@@ -919,29 +920,41 @@ public:
 
 
 void sg_PlayerMenu(int Player){
-    tOutput name;
-    name.SetTemplateParameter(1, Player+1);
-
-    name << "$player_menu_text";
-
-
-    uMenu playerMenu(name);
-
-    uMenu camera_menu("$player_camera_text");
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    uMenuItemToggle predict(&playerMenu,tOutput("predict objects"),tOutput("use the original object prediction setting."),sr_predictObjects);
+    Player = 0;
 #endif
-
-    uMenu chat_menu("$player_chat_text");
-    //  name.Clear();
-    chat_menu.SetCenter(-.5);
-
-    uMenuItemString *ic[MAX_INSTANT_CHAT];
-
     ePlayer *p = ePlayer::PlayerConfig(Player);
     if (!p)
         return;
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    uMenu playerMenu(tOutput("player & controls"),false);
+    playerMenu.SetPlainBackground();
+    playerMenu.SetCenter(-.42f);
+    uMenuItemExit back(&playerMenu,tOutput("back"),tOutput("return to settings."));
+
+    uMenuItemFunction cm(&playerMenu,tOutput("camera setup"),tOutput("change the camera mode and field of view."),sr_ClassicCameraMenu);
+    uMenuItemFunctionInt binds(&playerMenu,tOutput("binds"),tOutput("change your keyboard and mouse controls."),&su_InputConfig,Player);
+    uMenuItemToggle predict(&playerMenu,tOutput("predict objects"),tOutput("predict cycle movement in network play."),sr_predictObjects);
+
+    uMenu colours(tOutput("colours"),false);
+    colours.SetPlainBackground();
+    colours.SetCenter(-.42f);
+    uMenuItemExit colourBack(&colours,tOutput("back"),tOutput("return to player & controls."));
+    ArmageTron_color_menuitem B(&colours,"blue","set the blue component of your bike colour.",p->rgb,2);
+    ArmageTron_color_menuitem G(&colours,"green","set the green component of your bike colour.",p->rgb,1);
+    ArmageTron_color_menuitem R(&colours,"red","set the red component of your bike colour.",p->rgb,0);
+    uMenuItemSubmenu colourEntry(&playerMenu,&colours,tOutput("change your bike colour."));
+#else
+    tOutput name;
+    name.SetTemplateParameter(1, Player+1);
+    name << "$player_menu_text";
+    uMenu playerMenu(name);
+    uMenu camera_menu("$player_camera_text");
+    uMenu chat_menu("$player_chat_text");
+    chat_menu.SetCenter(-.5);
+
+    uMenuItemString *ic[MAX_INSTANT_CHAT];
     int i;
     for(i=MAX_INSTANT_CHAT-1;i>=0;i--){
         tOutput name;
@@ -1011,8 +1024,6 @@ void sg_PlayerMenu(int Player){
     uMenuItemFunctionInt inc(&playerMenu,"$player_input_text",
                              "$player_input_help",
                              &su_InputConfig,Player);
-
-
     camera_menu.SetCenter(.3);
 
     uMenuItemToggle cam_glance
@@ -1092,16 +1103,25 @@ void sg_PlayerMenu(int Player){
     cam_s.NewChoice("$player_camera_initial_smrt_text","$player_camera_initial_smrt_help",CAMERA_SMART);
     cam_s.NewChoice("$player_camera_initial_ext_text","$player_camera_initial_ext_help",CAMERA_FOLLOW);
     cam_s.NewChoice("$player_camera_initial_free_text","$player_camera_initial_free_help",CAMERA_FREE);
+#endif
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    uMenuItemString n(&playerMenu,tOutput("name"),tOutput("your name in matches and chat."),p->name,16);
+#else
     uMenuItemString n(&playerMenu,
                       "$player_name_text",
                       "$player_name_help",
                       p->name, 16);
+#endif
 
     playerMenu.Enter();
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    sr_ClassicSaveImportedOverrides();
+#else
     for(i=MAX_INSTANT_CHAT-1; i>=0; i--)
         delete ic[i];
+#endif
 
 
     // request network synchronisation if the server can handle it
@@ -1138,6 +1158,9 @@ VOIDFUNC viewport_menu_x;
 
 
 void sg_PlayerMenu(){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    sg_PlayerMenu(0);
+#else
     uMenu Player_men("$player_mainmenu_text");
 
 
@@ -1173,6 +1196,7 @@ void sg_PlayerMenu(){
     for(i=MAX_VIEWPORTS-1;i>=0;i--){
         delete names[i];
     }
+#endif
 }
 
 

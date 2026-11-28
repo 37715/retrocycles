@@ -81,6 +81,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <stdlib.h>
 #include <string>
 #include <fstream>
+#include <memory>
 #include <ctype.h>
 #include <time.h>
 
@@ -2513,6 +2514,7 @@ void sg_DisplayVersionInfo() {
 
 void sg_StartupPlayerMenu();
 
+#if !defined(AA_LIGHT_EDITION) || defined(DEDICATED)
 static void LegacyMainMenu(bool ingame){
     //	update_settings();
 
@@ -2771,39 +2773,58 @@ static void LegacyMainMenu(bool ingame){
         delete auth;
     }
 }
-
-
-
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+#else
 static bool sg_lightMenuIngame=false;
-class sg_LightSettingsMenu:public uMenu {
+class sg_LightSubmenu : public uMenu {
 public:
-    sg_LightSettingsMenu():uMenu(tOutput("settings")) {}
-    virtual void OnRender() {
-        if(sg_lightMenuIngame && sg_RequestedDisconnection) Exit();
+    explicit sg_LightSubmenu(const char* title) : uMenu(tOutput(title), false) {}
+    void OnRender() override {
+        if (sg_lightMenuIngame && sg_RequestedDisconnection) Exit();
     }
 };
 static void sg_LightHelp() {
     uMenu::Message(tOutput("how to play"),tOutput(
-        "Turn with the left and right arrow keys.\n"
-        "Hold the down arrow to brake.\n\n"
-        "Your trail is a wall. Stay alive; make space disappear.\n"
-        "Ride close to walls to gain speed. Rubber cushions close calls.\n\n"
-        "Escape opens the menu. N toggles fullscreen.\n"
-        "Controls and game rules can be adjusted in settings."),300);
+        "Turn with the left and right arrow keys. Hold the down arrow to brake.\n\n"
+        "Avoid hitting walls and trails. Riding close to a wall increases speed.\n\n"
+        "Press Escape to open the in-game menu. Change bindings in player & controls."),300);
 }
-static void sg_ClassicAdvanced() {
-    struct ParentMenu {
-        uMenu* parent=sg_IngameMenu;
-        ~ParentMenu() {sg_IngameMenu=parent;if(parent && sg_RequestedDisconnection) parent->Exit();}
-    } restoreParent;
-    LegacyMainMenu(sg_lightMenuIngame);
+
+class sg_LightLoginItem : public uMenuItemFunction {
+public:
+    explicit sg_LightLoginItem(uMenu* actions)
+        : uMenuItemFunction(actions, tOutput("log in"), tOutput("log in to the current server."), PlayerLogIn) {}
+    void Enter() override {
+        menu->Exit();
+        uMenuItemFunction::Enter();
+    }
+};
+
+static void sg_LightMatchActions() {
+    sg_LightSubmenu actions("match actions");
+    actions.SetCenter(-.68f);actions.SetTop(.38f);actions.SetRowSpacing(.12f);
+    uMenuItemExit back(&actions,tOutput("back"),tOutput("return to the match menu."));
+    uMenuItemFunction players(&actions,tOutput("player moderation"),tOutput("ignore or vote to kick a player."),ePlayerNetID::PoliceMenu);
+    std::unique_ptr<uMenuItemFunction> vote;
+    if (eVoter::VotingPossible())
+        vote.reset(new uMenuItemFunction(&actions,tOutput("voting"),tOutput("view and vote on proposals."),eVoter::VotingMenu));
+    static nVersionFeature authentication(15);
+    std::unique_ptr<sg_LightLoginItem> login;
+    if (sn_GetNetState() == nCLIENT && authentication.Supported(0))
+        login.reset(new sg_LightLoginItem(&actions));
+    actions.Enter();
 }
+
+static void sg_LightRestartMatch() {
+    StartNewMatch();
+    if (sg_IngameMenu) sg_IngameMenu->Exit();
+}
+
 static void sg_LightSettings() {
-    sg_LightSettingsMenu settings;settings.SetCenter(-.68f);settings.SetTop(.38f);settings.SetRowSpacing(.12f);
-    uMenuItemFunction advanced(&settings,tOutput("advanced / original options"),tOutput("all original game, network, player and split-screen options."),sg_ClassicAdvanced);
-    uMenuItemFunction sound(&settings,tOutput("sound"),tOutput("original sound settings."),se_SoundMenu);
-    uMenuItemFunction display(&settings,tOutput("display"),tOutput("original graphics and display settings."),sr_LightDisplayMenu);
+    sg_LightSubmenu settings("settings");
+    settings.SetCenter(-.68f);settings.SetTop(.38f);settings.SetRowSpacing(.12f);
+    uMenuItemExit back(&settings,tOutput("back"),tOutput("return to the previous menu."));
+    std::unique_ptr<uMenuItem> mute(sr_RetroMuteItem(&settings));
+    uMenuItemFunction display(&settings,tOutput("display"),tOutput("change graphics and display settings."),sr_LightDisplayMenu);
     uMenuItemFunction player(&settings,tOutput("player & controls"),tOutput("name, colour and driving controls."),sg_PlayerMenu);
     settings.Enter();
 }
@@ -2813,7 +2834,6 @@ static void sg_LightPlay() {
     uMenuItemExit back(&play,tOutput("back"),tOutput("return to the opening menu."));
     uMenuItemFunction practice(&play,tOutput("practice"),tOutput("practice with computer opponents."),sg_SinglePlayerGame);
     uMenuItemFunction online(&play,tOutput("online"),tOutput("find a community server."),gServerBrowser::BrowseMaster);
-    uMenuItemFunction network(&play,tOutput("host / lan / network"),tOutput("host a game, browse LAN or configure the network."),net_game);
     play.SetSelected(online.GetID());play.Enter();
 }
 #endif
@@ -2826,23 +2846,26 @@ void MainMenu(bool ingame) {
     } context(ingame);
     if(ingame) {sr_con.SetHeight(2);se_UserShowScores(false);}
     SDL_WM_SetCaption("retrocycles", "retrocycles");
-    uMenu menu(tOutput(ingame ? "take a breath" : "retrocycles"),false);
+    uMenu menu(tOutput(ingame ? "menu" : "retrocycles"),false);
     menu.SetCenter(-.44f);menu.SetTop(.42f);menu.SetBot(-.55f);
     if(!ingame) {menu.SetCenter(-.78f);menu.SetTop(.19f);menu.SetRowSpacing(.14f);}
     if(ingame) sg_IngameMenu=&menu;
     else rViewport::Update(MAX_PLAYERS);
     if(ingame) {
-        uMenuItemFunction advanced(&menu,tOutput("match options"),tOutput("original match settings, voting and administration."),sg_ClassicAdvanced);
+        const bool practice = sn_GetNetState() == nSTANDALONE;
         uMenuItemFunction leave(&menu,tOutput("leave match"),tOutput("return to the opening menu."),ret_to_MainMenu);
-        uMenuItemFunction settings(&menu,tOutput("settings"),tOutput("make yourself comfortable."),sg_LightSettings);
+        uMenuItemFunction actions(&menu,tOutput(practice ? "restart match" : "match actions"),
+            tOutput(practice ? "start a new practice match." : "open voting and player moderation."),
+            practice ? sg_LightRestartMatch : sg_LightMatchActions);
         uMenuItemFunction teams(&menu,tOutput("team menu"),tOutput("join a team or spectate."),gTeam::TeamMenu);
-        uMenuItemExit resume(&menu,tOutput("resume"),tOutput("back to the arena."));
+        uMenuItemFunction settings(&menu,tOutput("settings"),tOutput("change player, display and audio settings."),sg_LightSettings);
+        uMenuItemExit resume(&menu,tOutput("resume"),tOutput("return to the current match."));
         menu.SetSelected(resume.GetID());menu.Enter();
         sg_IngameMenu=NULL;sr_con.SetHeight(7);
     } else {
-        uMenuItemExit quit(&menu,tOutput("quit"),tOutput("see you next round."));
-        uMenuItemFunction help(&menu,tOutput("how to play"),tOutput("a few simple rules. endless possibility."),sg_LightHelp);
-        uMenuItemFunction settings(&menu,tOutput("settings"),tOutput("sound, display and your controls."),sg_LightSettings);
+        uMenuItemExit quit(&menu,tOutput("quit"),tOutput("close retrocycles."));
+        uMenuItemFunction help(&menu,tOutput("how to play"),tOutput("read the rules and default controls."),sg_LightHelp);
+        uMenuItemFunction settings(&menu,tOutput("settings"),tOutput("change player, display and audio settings."),sg_LightSettings);
         uMenuItemFunction play(&menu,tOutput("play"),tOutput("choose online or practice."),sg_LightPlay);
         menu.Enter();
     }

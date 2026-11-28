@@ -38,6 +38,11 @@ public:
     gCamera(eGrid *grid, rViewport *vp,ePlayerNetID *owner,ePlayer *lp,eCamMode m=CAMERA_IN);
     virtual ~gCamera();
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    REAL FieldOfView() const { return fov; }
+    void SetFieldOfView(REAL degrees) { fov=degrees; }
+#endif
+
     virtual eCoord CenterCycleDir() const;
 
     virtual REAL SpeedMultiplier() const;

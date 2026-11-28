@@ -9,45 +9,72 @@ Manrope typography, the improved HUD and scoreboard, and the server browser.
 Speed, brake, rubber and connection indicators follow the watched rider;
 score and K/D remain local. Original HUD visibility settings are respected.
 
-Play offers online servers, practice and original hosting/LAN options. Settings
-exposes the original graphics, sound, camera, controls and player slots. Match
-options, voting and administration remain available from the pause menu.
-The stock console and split-screen options remain available.
+Play offers online servers and practice. Settings contains player & controls,
+display and one saved mute switch. The pause menu provides resume, settings,
+one team menu, match actions (restart in practice), then leave match.
+There are no host/LAN, multiple-player or duplicate legacy menu routes.
 
 ## Run
 
-Extract `retrocycles-classic-ui-preview-01.zip` into a fresh folder and run
+Extract `retrocycles-classic-ui-preview-02.zip` into a fresh folder and run
 `Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
 fresh profile to get the original defaults and first-run keyboard setup.
 The earlier preview is preserved on GitHub main and tag detached-preview-30.
 
 ## Bring your old setup
 
-Open settings > display > import old settings. Choose steam to list matching
-installations and known saved profiles, or find my game to select a folder.
-The preview lists supported camera values, numeric SDL 1.2 bindings and the
-wall texture found there. Select what to copy and press import settings.
+Open settings > display > import your settings. Choose import from steam to find
+the installed game and its matching saved profile, or find my game to select
+a folder. A single installation opens its preview directly; only distinct
+installed games require a choice. File locations are available in source details.
+The preview groups camera settings, keybinds, client preferences and textures.
+Client preferences include compatible graphics, floor/grid colours, axes
+indicator, prediction, display and player settings. Texture overrides include
+wall and floor PNGs. Select what to copy and press import your settings.
+Imported FOV updates the current camera immediately; no round reset is needed.
 
 The source files are never changed. Existing destination files and a snapshot
 of your current settings are saved under profile/var/import-backups. File
 replacement is atomic; a failed write rolls back completed replacements.
 Camera values and imported bindings are merged into a marked block at the end
 of profile/var/autoexec.cfg, so they survive old autoexec overrides on restart.
-As with stock autoexec commands, these explicit overrides take precedence over
-user.cfg; edit/remove that marked block if you later want menus alone to own
-those settings. Unspecified keys stay as they were. Modern named/scancode
+Later edits in player & controls update those managed overrides, including
+removed keybinds, so old imported values do not return after a restart.
+Unspecified keys stay as they were. Modern named/scancode
 bindings that this original SDL 1.2 build cannot interpret are skipped/reported.
-Only supported camera and keybind commands are read; other old configuration
-commands are not executed. dir_wall.png is copied into profile/textures.
+Only recognised client preferences and supported bindings are read; other
+configuration commands are not executed. Texture files are copied into their
+matching profile paths.
 If settings and texture live in separate folders, import each folder in turn.
 
 In settings > display, legacy ui switches just brake and rubber to the original
 gauges. The modern scoreboard and remaining HUD stay in place. The preference
-is saved. The default remains the modern meters.
+is saved. The default remains the modern meters. Brake is blue and rubber is
+green; both fade toward red as their remaining charge drops.
+
+## Camera and wall presets
+
+Camera setup uses the preview 30 mouse and keyboard sliders. FOV updates the
+active camera immediately. Height, distance, angle and turn smoothing affect
+the original custom camera. The original camera-mode selector stays available.
+Glance, camera switch and zoom bindings are included in the combined binds page.
+
+Open camera setup > camera presets for legacy, balanced, elevated, steady and close,
+or display > wall presets for legacy, glossy, smooth and neon. Browsing shows the league's
+reference images without changing your settings. Apply selects the setup;
+legacy restores the stock preset values/texture. Steady and close keep
+your FOV because their published configurations do not specify one. Presets
+exclude unrelated zone and network settings. Wall presets write only to this
+client's profile and keep backups. Neon disables wall textures without deleting
+the previously selected texture.
+
+Sources and author credits: https://retrocyclesleague.com/resources?section=game-setup
+and native/classic-ui/presets. These optional reference images and textures are
+separate from the original game's verified asset tree.
 
 ## Build
 
-The matching `retrocycles-classic-ui-source-01.zip` includes native sources,
+The matching `retrocycles-classic-ui-source-02.zip` includes native sources,
 assets and pinned dependency sources. Install Python 3 and Git. From
 `retrocycles-source/armagetronad`, run in PowerShell:
 

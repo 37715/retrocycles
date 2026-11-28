@@ -6,7 +6,7 @@ Their raw source bytes are verified by native/classic-ui/verify_upstream.py.
 Staging substitutes the original program-name placeholders in language files
 and installs resource maps under the paths specified by their XML metadata.
 
-The only extra runtime asset is Manrope, from Google Fonts:
+The interface font is Manrope, from Google Fonts:
 https://github.com/google/fonts/tree/main/ofl/manrope
 The variable source, static Medium face and SIL OFL licence are included.
 Native DirectWrite rasterizes the new font. If the font cannot be loaded, the
@@ -16,3 +16,10 @@ is retained; this is not a new Unicode shaping implementation.
 Menus use fixed-function geometry in black, muted blue and red. No video,
 custom world shaders, replacement bike meshes, hitmarker audio, floating kill
 rewards or floor ripple effects are included in this version.
+
+Optional camera/wall preset reference images and Ellis/Koala wall textures
+come from Retrocycles League's game setup resources, credited to their named
+authors. Their source URLs and hashes are in presets/sources.json. They are
+stored separately from the stock world assets and are applied only on request.
+The original renderer, original default textures and original sound files remain
+unchanged. The code's GPL notice does not claim ownership of third-party images.

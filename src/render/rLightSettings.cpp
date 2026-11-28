@@ -1,42 +1,162 @@
-// Interface size and access to original display settings. GPL-2.0-or-later.
+// Menu presentation and preferences. GPL-2.0-or-later.
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
 #include "rLightSettings.h"
+#include "rClassicPresets.h"
+#include "rScreen.h"
+#include "rSysdep.h"
+#include "rSDL.h"
 #include "uMenu.h"
 #include "tConfiguration.h"
+#include <atomic>
+#include <algorithm>
+#include <cstring>
+#include <cstdlib>
+#include <functional>
+#include <fstream>
+#include <sstream>
 
 float sr_lightHudScale=1.f;
 bool sr_lightLegacyUI=false;
 static tConfItem<float> hudScale("RETROCYCLES_HUD_SCALE",sr_lightHudScale);
 static tSettingItem<float> oldHudScale("DETACHED_HUD_SCALE",sr_lightHudScale);
 static tConfItem<bool> legacyUI("RETROCYCLES_LEGACY_UI",sr_lightLegacyUI);
-
-extern uMenu sg_screenMenu;
 extern void sr_ClassicImportMenu();
-static void originalGraphics() {sg_screenMenu.Enter();}
-class LegacyToggle:public uMenuItemSelection<bool> {
+namespace {
+bool muted=false;
+std::atomic<bool> muteAudio(false);
+class MuteConfig:public tConfItem<bool> {
+    bool saved;
 public:
-    LegacyToggle(uMenu* menu,bool& value):uMenuItemSelection<bool>(menu,tOutput("legacy ui"),tOutput("use the original brake and rubber gauges."),value) {
-        NewChoice("off","",false);NewChoice("on","",true);
-    }
-    void Enter() override {LeftRight(1);}
+    MuteConfig(const char* name,bool save):tConfItemBase(name),tConfItem<bool>(name,muted),saved(save){}
+    void ReadVal(std::istream& in) override {tConfItem<bool>::ReadVal(in);muteAudio.store(muted,std::memory_order_relaxed);}
+    bool Save() override {return saved;}
 };
-
-void sr_LightDisplayMenu()
-{
-    uMenu menu(tOutput("display"),false);
-    menu.SetPlainBackground();
-    menu.SetCenter(-.52f);
-    uMenuItemExit back(&menu,tOutput("back"),tOutput("return to settings."));
-    uMenuItemSelection<float> scale(&menu,tOutput("hud meter size"),
-                                    tOutput("scale the modern brake and rubber meters."),sr_lightHudScale);
-    scale.NewChoice("small","",.75f);
-    scale.NewChoice("normal","",1.f);
-    scale.NewChoice("large","",1.5f);
-    scale.NewChoice("extra large","",2.f);
-    uMenuItemFunction original(&menu,tOutput("original graphics"),tOutput("original graphics, resolution and display controls."),originalGraphics);
-    LegacyToggle legacy(&menu,sr_lightLegacyUI);
-    uMenuItemFunction importOld(&menu,tOutput("import old settings"),
-                                tOutput("import supported preferences from an old settings file."),sr_ClassicImportMenu);
-    menu.Enter();
+MuteConfig muteConfig("RETROCYCLES_MUTE",true),oldMute("DETACHED_MUTE",false),lineMute("LINE_MUTE",false);
+class MuteItem:public uMenuItemToggle {
+public:
+    explicit MuteItem(uMenu* menu):uMenuItemToggle(menu,tOutput("mute sound"),tOutput("mute all game audio."),muted){}
+    void LeftRight(int direction) override {uMenuItemToggle::LeftRight(direction);sr_RetroSetMuted(muted);sr_ClassicSaveImportedOverrides();}
+};
+template<class T> class Choice:public uMenuItemSelection<T> {
+    std::function<std::string(const T&)> describe;
+    void current() {
+        for(int i=0;i<this->choices.Len();++i)if(this->choices(i)->value==*this->target){this->select=i;return;}
+        if(describe){this->NewChoice(describe(*this->target).c_str(),"",*this->target);this->select=this->choices.Len()-1;}
+    }
+public:
+    using uMenuItemSelection<T>::uMenuItemSelection;
+    void KeepCurrent(std::function<std::string(const T&)> label){describe=std::move(label);}
+    void LeftRight(int direction) override {current();uMenuItemSelection<T>::LeftRight(direction);}
+    void Enter() override {current();this->LeftRight(this->select+1>=this->choices.Len()?1-this->choices.Len():1);}
+    void Render(REAL x,REAL y,REAL alpha=1,bool selected=false) override {current();uMenuItemSelection<T>::Render(x,y,alpha,selected);}
+};
+struct Draft {
+    bool fullscreen=currentScreensetting.fullscreen;
+    rVSync sync=currentScreensetting.vSync;
+    int fps=sr_maxFPS;
+    rScreenSize fullscreenResolution=currentScreensetting.res;
+    rScreenSize windowResolution=currentScreensetting.windowSize;
+    rScreenSize resolution=fullscreen?fullscreenResolution:windowResolution;
+    bool sameDisplay(const Draft& other) const {return fullscreen==other.fullscreen && sync==other.sync && fps==other.fps && fullscreenResolution==other.fullscreenResolution && windowResolution==other.windowResolution;}
+    void changedMode(bool previous) {
+        if(previous)fullscreenResolution=resolution;else windowResolution=resolution;
+        resolution=fullscreen?fullscreenResolution:windowResolution;
+    }
+    void apply() {
+        const auto vsync=sync;
+        bool restart=fullscreen!=currentScreensetting.fullscreen || vsync!=currentScreensetting.vSync || resolution!=(fullscreen?currentScreensetting.res:currentScreensetting.windowSize);
+        currentScreensetting.fullscreen=fullscreen;currentScreensetting.vSync=vsync;
+        if(fullscreen)fullscreenResolution=resolution;else windowResolution=resolution;
+        currentScreensetting.res=fullscreenResolution;currentScreensetting.windowSize=windowResolution;
+        sr_maxFPS=fps;
+        if(restart)sr_ReinitDisplay();
+        fullscreen=currentScreensetting.fullscreen;resolution=fullscreen?currentScreensetting.res:currentScreensetting.windowSize;
+        sync=currentScreensetting.vSync;
+        fullscreenResolution=currentScreensetting.res;windowResolution=currentScreensetting.windowSize;
+    }
+};
+class WindowChoice:public Choice<bool> {
+    Draft& draft;
+public:
+    WindowChoice(uMenu* menu,Draft& value):Choice<bool>(menu,tOutput("window mode"),tOutput("windowed or fullscreen."),value.fullscreen),draft(value){}
+    void LeftRight(int direction) override {
+        const bool previous=draft.fullscreen;
+        Choice<bool>::LeftRight(direction);
+        if(previous!=draft.fullscreen)draft.changedMode(previous);
+    }
+};
+class Import:public uMenuItemAction {
+    Draft& draft;
+public:
+    Import(uMenu* menu,Draft& value):uMenuItemAction(menu,tOutput("import your settings"),tOutput("copy your old game settings and textures.")),draft(value){}
+    void Enter() override {const Draft before;sr_ClassicImportMenu();const Draft after;if(!before.sameDisplay(after))draft=after;}
+};
+class Apply:public uMenuItemAction {
+    Draft& draft;
+public:
+    Apply(uMenu* menu,Draft& value):uMenuItemAction(menu,tOutput("apply display changes"),tOutput("save resolution, window mode, v-sync and frame rate.")),draft(value){}
+    void Enter() override {draft.apply();}
+};
 }
+void sr_RetroSetMuted(bool value) {muted=value;muteAudio.store(value,std::memory_order_relaxed);}
+bool sr_RetroMuted() {return muteAudio.load(std::memory_order_relaxed);}
+void sr_RetroFilterAudio(unsigned char* stream,int length) {if(stream && length>0 && sr_RetroMuted())std::memset(stream,0,size_t(length));}
+uMenuItem* sr_RetroMuteItem(uMenu* menu) {return new MuteItem(menu);}
+void sr_LightDisplayMenu() {
+    Draft draft;
+    uMenu menu(tOutput("display"),false);menu.SetPlainBackground();menu.SetCenter(-.60f);menu.SetTop(.53f);
+    uMenuItemExit back(&menu,tOutput("back"),tOutput("return to settings."));
+    Apply apply(&menu,draft);
+    Choice<float> scale(&menu,tOutput("hud meter size"),tOutput("scale the modern brake and rubber meters."),sr_lightHudScale);
+    scale.NewChoice("small","",.75f);scale.NewChoice("normal","",1.f);scale.NewChoice("large","",1.5f);scale.NewChoice("extra large","",2.f);
+    uMenuItemToggle legacy(&menu,tOutput("legacy ui"),tOutput("use the original brake and rubber gauges."),sr_lightLegacyUI);
+    Choice<int> fps(&menu,tOutput("frame rate limit"),tOutput("maximum frames per second."),draft.fps);
+    fps.KeepCurrent([](const int& value){return value?std::to_string(value)+" fps":"unlimited";});
+    bool present=false;
+    for(int value:{60,120,144,165,240,360,0}) {fps.NewChoice(value?(std::to_string(value)+" fps").c_str():"unlimited","",value);present=present || value==draft.fps;}
+    if(!present)fps.NewChoice((std::to_string(draft.fps)+" fps").c_str(),"",draft.fps);
+    Choice<rVSync> sync(&menu,tOutput("v-sync"),tOutput("synchronise frames with the display."),draft.sync);
+    sync.NewChoice("default","",ArmageTron_VSync_Default);sync.NewChoice("on","",ArmageTron_VSync_On);sync.NewChoice("off","",ArmageTron_VSync_Off);
+    sync.KeepCurrent([](const rVSync&){return std::string("motion blur");});
+    Choice<rScreenSize> resolution(&menu,tOutput("resolution"),tOutput("output size in pixels."),draft.resolution);
+    resolution.KeepCurrent([](const rScreenSize& size){return size.res==ArmageTron_Desktop?std::string("desktop"):std::to_string(size.width)+" x "+std::to_string(size.height);});
+    resolution.NewChoice("desktop","",rScreenSize(ArmageTron_Desktop));
+    present=draft.resolution==rScreenSize(ArmageTron_Desktop);
+    for(auto size:{rScreenSize(1280,720),rScreenSize(1600,900),rScreenSize(1920,1080),rScreenSize(2560,1440),rScreenSize(3840,2160)}) {
+        resolution.NewChoice((std::to_string(size.width)+" x "+std::to_string(size.height)).c_str(),"",size);present=present || size==draft.resolution;
+    }
+    if(!present)resolution.NewChoice((std::to_string(draft.resolution.width)+" x "+std::to_string(draft.resolution.height)).c_str(),"",draft.resolution);
+    WindowChoice window(&menu,draft);
+    window.NewChoice("windowed","",false);window.NewChoice("fullscreen","",true);
+    Import import(&menu,draft);
+    uMenuItemFunction walls(&menu,tOutput("wall presets"),tOutput("preview and apply a wall style."),sr_ClassicWallPresets);
+    menu.Enter();
+    sr_ClassicSaveImportedOverrides();
+}
+#ifdef AA_TEST_DRIVER
+void aaTestRetroMute() {
+    const auto previousSync=currentScreensetting.vSync;
+    const auto previousWindow=currentScreensetting.windowSize;
+    const auto previousFull=currentScreensetting.res;
+    currentScreensetting.vSync=ArmageTron_VSync_Default;
+    Draft untouched;untouched.apply();
+    bool displayOk=currentScreensetting.vSync==ArmageTron_VSync_Default && currentScreensetting.windowSize==previousWindow && currentScreensetting.res==previousFull;
+    const bool initialMode=untouched.fullscreen;
+    untouched.fullscreen=!initialMode;untouched.changedMode(initialMode);
+    displayOk=displayOk && untouched.resolution==(untouched.fullscreen?previousFull:previousWindow);
+    untouched.fullscreen=initialMode;untouched.changedMode(!initialMode);
+    displayOk=displayOk && untouched.resolution==(initialMode?previousFull:previousWindow);
+    currentScreensetting.vSync=previousSync;
+    std::ofstream("display-checks.txt")<<(displayOk?"PASS":"FAIL")<<": applying unchanged display settings preserves default v-sync and both mode resolutions.\n";
+    if(!displayOk)std::exit(106);
+    const bool previous=sr_RetroMuted();unsigned char audio[64],original[64];
+    for(int i=0;i<64;++i)audio[i]=original[i]=static_cast<unsigned char>(i+1);
+    sr_RetroSetMuted(false);sr_RetroFilterAudio(audio,64);bool ok=std::memcmp(audio,original,64)==0;
+    sr_RetroSetMuted(true);sr_RetroFilterAudio(audio,64);ok=ok && std::all_of(audio,audio+64,[](unsigned char b){return b==0;});
+    std::istringstream on("1");muteConfig.ReadVal(on);ok=ok && sr_RetroMuted();
+    std::istringstream off("0");muteConfig.ReadVal(off);ok=ok && !sr_RetroMuted();
+    sr_RetroSetMuted(previous);std::ofstream("mute-checks.txt")<<(ok?"PASS":"FAIL")<<": unmuted PCM unchanged, muted PCM silent, saved preference applies immediately.\n";
+    if(!ok)std::exit(105);
+}
+#endif
 #endif

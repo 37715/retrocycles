@@ -40,6 +40,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <stdlib.h>
 #include "eGrid.h"
 #include "tException.h"
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+#include "rLightSettings.h"
+#endif
 
 //eGrid* eSoundPlayer::S_Grid = NULL;
 
@@ -110,6 +113,9 @@ void fill_audio(void *udata, Uint8 *stream, int len)
         loudness_thresh-=.0001;
     if (loudness_thresh<0)
         loudness_thresh=0;
+#if defined(AA_LIGHT_EDITION)
+    sr_RetroFilterAudio(stream,len);
+#endif
 #endif
 }
 
