@@ -1,0 +1,1 @@
+PASS: five teams vertically ranked by score; real team colours for standings and players; live score/team changes, stable ties, teamless fallback, engine order untouched; GL=0

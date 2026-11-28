@@ -1,4 +1,4 @@
-retrocycles competitive - classic UI preview 06
+retrocycles competitive - classic UI preview 07
 Verified 2026-11-28 on Windows, native x86 SDL 1.2/OpenGL build.
 
 BASELINE
@@ -83,6 +83,11 @@ PASSED
   and 800x600. Fixed source destinations are checked without opening external
   browser windows during automated tests. Sidebar/title/Back remain pixel-identical
   and visible across the three guide captures.
+- Team scoreboard: teams form a vertical list sorted by descending points,
+  including more than four teams. Standings, rider names, team labels and markers
+  use current team colours. Native fixtures check live score and team changes,
+  stable ties, teamless fallback and unchanged engine team ordering. Rendered
+  views checked at 1280x800 and 800x600.
 - Console kill ledger: repeated/fragmented/localized notices, duplication,
   spoof/ambiguity rejection, match reset and inactive callbacks.
 - Native release build and upstream source boundary verification.

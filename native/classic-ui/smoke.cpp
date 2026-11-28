@@ -18,6 +18,7 @@
 #include <string>
 extern uMenu* aa_testMenu;
 extern void aaTestBrowser15();
+extern void aaTestTeamScoreboard();
 extern void aaTestServerPointer();
 extern void aaTestConsoleKillPipeline();
 extern bool se_LightScoresShown();
@@ -119,6 +120,7 @@ void aaTestPresentationFrame() {
     if(now-started>45)std::exit(93);
     const char* mode=std::getenv("RETROCYCLES_SMOKE");if(!mode)return;
     if(std::string(mode)!="menus" && std::string(mode)!="preset-menus" && std::string(mode)!="capture-presets" && std::string(mode)!="camera-live" && std::string(mode)!="hud-menus" && std::string(mode)!="help-menus" && std::string(mode)!="font-menus" && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
+    if(std::string(mode)=="scoreboard") {busy=true;aaTestTeamScoreboard();frame("scoreboard-teams");std::exit(0);}
     if(std::string(mode)=="browser") {
         busy=true;aaTestServerPointer();aaTestBrowser15();frame("browser");
         std::ofstream("browser-checks.txt")<<"PASS: real menu initial/async discovery follows top; manual navigation stays selected; favorites serialize by address/port, survive omission, toggle without joining, stay first under all sorts; score controls removed; search/pointer/refresh; GL="<<glGetError()<<"\n";std::exit(0);

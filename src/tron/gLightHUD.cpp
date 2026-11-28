@@ -26,6 +26,11 @@
 #define KILL_TRACE(x) do {if(std::getenv("RETROCYCLES_KILL_DIAGNOSTICS")) {std::ofstream trace; if(tDirectories::Var().Open(trace,"kill-diagnostics.txt",std::ios::app)) trace<<tRealSysTimeFloat()<<" "<<x<<std::endl;}} while(0)
 
 namespace {
+#ifdef AA_TEST_DRIVER
+bool scoreboardProbe=false;
+struct ScoreTextProbe {std::string value;float x,y;tColor color;};
+std::vector<ScoreTextProbe> scoreboardText;
+#endif
 lightstats::Ledger ledger;
 lightstats::NoticeQueue notices;
 bool session=false,recording=false;
@@ -90,10 +95,13 @@ std::string clipped(const std::string& s,float h,float width) {
     while(!value.empty() && sr_LightTextWidth((value+"...").c_str(),h)>width) value.pop_back();
     return value+"...";
 }
-float text(float x,float y,float h,const std::string& s,float width=10,float alpha=1,bool muted=false) {
+float text(float x,float y,float h,const std::string& s,float width=10,float alpha=1,bool muted=false,const tColor* color=nullptr) {
     auto value=clipped(s,h,width);
-    rTextField::SetDefaultColor(muted?tColor(.67f,.73f,.81f,alpha):tColor(.92f,.95f,.98f,alpha));
+    rTextField::SetDefaultColor(color?*color:muted?tColor(.67f,.73f,.81f,alpha):tColor(.92f,.95f,.98f,alpha));
     rTextField::SetBlendColor(tColor(1,1,1,1));
+#ifdef AA_TEST_DRIVER
+    if(scoreboardProbe) scoreboardText.push_back({s,x,y,rTextField::GetDefaultColor()});
+#endif
     DisplayText(x,y,h*.5f*rTextField::AspectWidthMultiplier(),h,value.c_str(),-1);
     RenderEnd(true);return sr_LightTextWidth(value.c_str(),h);
 }
@@ -372,7 +380,11 @@ void sg_LightFeed() {
     glPopAttrib();
 }
 void sg_LightScoreboard() {
-    if(!session || uMenu::MenuActive()) return;
+    if(!session || (uMenu::MenuActive()
+#ifdef AA_TEST_DRIVER
+        && !scoreboardProbe
+#endif
+    )) return;
     glPushAttrib(GL_ENABLE_BIT|GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
     glDisable(GL_DEPTH_TEST);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     std::vector<ePlayerNetID*> players;
@@ -384,38 +396,132 @@ void sg_LightScoreboard() {
         bool include=me && std::find(players.begin(),players.begin()+20,me)==players.begin()+20;
         players.resize(20);if(include) players.back()=me;
     }
-    const float a=rTextField::AspectWidthMultiplier(),l=-.84f*a,r=.84f*a;
-    float rowHeight=std::min(.064f,1.08f/std::max(1,int(players.size()))),top=.76f,bottom=.41f-rowHeight*players.size()-.10f;
-    aaLightRect(l-.05f*a,bottom-.02f,r+.05f*a,top+.07f,.012f,.018f,.032f,.90f);
+    // Sort a presentation-only copy: never reorder the engine's team list.
+    std::vector<eTeam*> teams;
+    for(int i=0;i<eTeam::teams.Len();++i) teams.push_back(eTeam::teams(i));
+    std::stable_sort(teams.begin(),teams.end(),[](eTeam* a,eTeam* b){return a->Score()>b->Score();});
+    const bool teamGame=!teams.empty();
+    const float a=rTextField::AspectWidthMultiplier(),l=-.84f*a,r=.86f*a;
+    const float rowHeight=std::min(.064f,1.08f/std::max(1,int(players.size())));
+    const float teamHeight=std::min(.078f,1.08f/std::max(1,int(teams.size())));
+    const float top=.76f,first=.46f;
+    const float bottom=first-std::max(rowHeight*players.size(),teamHeight*teams.size())-.10f;
+    aaLightRect(l-.05f*a,bottom-.02f,r+.04f*a,top+.07f,.012f,.018f,.032f,.90f);
     text(l,top,.060f,"scoreboard");
     text(l,top-.067f,.027f,"this match",1.5f*a,1,true);
-    // Preserve team totals alongside individual scores in fortress/team modes.
-    float tx=l,ty=top-.142f;
-    for(int i=0;i<eTeam::teams.Len() && i<4;++i) {
-        auto team=eTeam::teams(i);
-        std::string label=plain(team->Name())+"  "+number(team->Score());
-        text(tx,ty,.030f,label,.36f*a,1,true);tx+=.42f*a;
+    if(teamGame) {
+        text(l,.55f,.028f,"teams",.25f*a,1,true);
+        text(-.48f*a,.55f,.028f,"score",.10f*a,1,true);
+        aaLightRect(-.385f*a,bottom+.10f,-.384f*a,.58f,.33f,.40f,.49f,.25f);
+        float y=first;
+        const float height=std::min(.035f,teamHeight*.65f);
+        for(auto team:teams) {
+            const tColor color(team->R()/15.f,team->G()/15.f,team->B()/15.f);
+            aaLightRect(l-.012f*a,y-.012f,l-.006f*a,y+.012f,color.r_,color.g_,color.b_);
+            text(l,y,height,plain(team->Name()),.32f*a,1,false,&color);
+            auto score=number(team->Score());
+            float width=sr_LightTextWidth(score.c_str(),height);
+            text(-.415f*a-width,y,height,score,.13f*a,1,false,&color);
+            y-=teamHeight;
+        }
     }
-    const float cols[]={-.84f,-.30f,.04f,.19f,.34f,.51f,.69f};
+    const float teamCols[]={-.33f,.025f,.25f,.37f,.49f,.62f,.75f};
+    const float soloCols[]={-.84f,-.30f,.04f,.19f,.34f,.51f,.69f};
+    const float* cols=teamGame?teamCols:soloCols;
+    const float riderLeft=cols[0]*a;
     const char* labels[]={"rider","team","kills","deaths","score","ping","state"};
-    for(int i=0;i<7;++i) text(cols[i]*a,.50f,.028f,labels[i],1,1,true);
-    float y=.41f;
+    for(int i=0;i<7;++i) text(cols[i]*a,.55f,.028f,labels[i],1,1,true);
+    float y=first;
     for(auto p:players) {
         if(p==me) {
-            aaLightRect(l-.025f*a,y-.030f,l-.020f*a,y+.030f,.51f,.68f,.80f);
+            aaLightRect(riderLeft-.025f*a,y-.030f,riderLeft-.020f*a,y+.030f,.51f,.68f,.80f);
         }
-        const float cr=p->r/15.f,cg=p->g/15.f,cb=p->b/15.f;
-        aaLightRect(l-.012f*a,y-.010f,l-.006f*a,y+.010f,cr,cg,cb);
+        const auto team=p->CurrentTeam();
+        const tColor color((team?team->R():p->r)/15.f,(team?team->G():p->g)/15.f,(team?team->B():p->b)/15.f);
+        aaLightRect(riderLeft-.012f*a,y-.010f,riderLeft-.006f*a,y+.010f,color.r_,color.g_,color.b_);
         auto stats=sg_LightStats(p);
-        text(l,y,.037f,name(p),.49f*a);
-        text(cols[1]*a,y,.033f,p->CurrentTeam()?plain(p->CurrentTeam()->Name()):"-",.28f*a,1,true);
+        text(riderLeft,y,.037f,name(p),(teamGame?.31f:.49f)*a,1,false,&color);
+        text(cols[1]*a,y,.030f,team?plain(team->Name()):"-",(teamGame?.19f:.28f)*a,1,false,team?&color:nullptr);
         text(cols[2]*a,y,.037f,number(stats.kills));text(cols[3]*a,y,.037f,number(stats.deaths));
         text(cols[4]*a,y,.037f,number(p->Score()));
-        text(cols[5]*a,y,.032f,number(int(p->ping*1000)),.14f*a,1,true);
-        text(cols[6]*a,y,.029f,!p->IsActive()?"away":p->Object() && p->Object()->Alive()?"riding":"out",.15f*a,1,true);
+        text(cols[5]*a,y,.032f,number(int(p->ping*1000)),.11f*a,1,true);
+        text(cols[6]*a,y,.029f,!p->IsActive()?"away":p->Object() && p->Object()->Alive()?"riding":"out",.11f*a,1,true);
         y-=rowHeight;
     }
     text(l,bottom+.04f,.026f,number(int(total))+" riders  /  ping in ms",1.5f*a,1,true);
     glPopAttrib();
 }
+#ifdef AA_TEST_DRIVER
+void aaTestTeamScoreboard() {
+    struct Team: eTeam {
+        void configure(const char* label,int points,int red,int green,int blue) {
+            name=label;score=points;r=red;g=green;b=blue;
+        }
+    };
+    sg_LightSession(true);
+    Team* teams[5];tJUST_CONTROLLED_PTR<eTeam> keepTeams[5];
+    for(int i=0;i<5;++i) keepTeams[i]=teams[i]=new Team;
+    const char* names[]={"olive","maGiFl","ellis","Googol","GooSeD","Toasty","Kane","reserve"};
+    const int membership[]={3,2,0,0,1,2,1,4};
+    const int scores[]={780,710,550,510,510,240,220,0};
+    ePlayerNetID* players[8];
+    for(int i=0;i<8;++i) {
+        auto p=players[i]=new ePlayerNetID();p->SetName(names[i]);
+        p->SetTeamForce(teams[membership[i]]);p->UpdateTeam();
+        p->AddScore(scores[i],tOutput(""),tOutput(""));
+        p->r=15;p->g=0;p->b=15; // deliberately different personal colour
+    }
+    auto setup=[&]() {
+        teams[0]->configure("Team purple",1730,10,3,15);
+        teams[1]->configure("Team orange",1550,15,7,0);
+        teams[2]->configure("Team ugly",1760,5,10,7);
+        teams[3]->configure("Team gold",2060,15,13,0);
+        teams[4]->configure("Team blue",-10,2,7,15);
+    };
+    setup();scoreboardProbe=true;
+    auto check=[&](bool ok,const char* reason) {
+        if(!ok) {std::ofstream("scoreboard-checks.txt")<<"FAIL: "<<reason<<"\n";std::exit(116);}
+    };
+    auto draw=[&]() {scoreboardText.clear();glClearColor(0,0,0,1);glClear(GL_COLOR_BUFFER_BIT);sg_LightScoreboard();};
+    auto find=[&](const std::string& label)->ScoreTextProbe {
+        for(const auto& item:scoreboardText) if(item.value.compare(0,label.size(),label)==0) return item;
+        check(false,("missing scoreboard row: "+label).c_str());return {};
+    };
+    auto sameColor=[](const tColor& c,const eTeam* t) {
+        return std::fabs(c.r_-t->R()/15.f)<.001f && std::fabs(c.g_-t->G()/15.f)<.001f && std::fabs(c.b_-t->B()/15.f)<.001f;
+    };
+    std::vector<eTeam*> engineOrder;
+    for(int i=0;i<eTeam::teams.Len();++i) engineOrder.push_back(eTeam::teams(i));
+    draw();
+    for(int i=0;i<eTeam::teams.Len();++i) check(engineOrder[i]==eTeam::teams(i),"scoreboard must not reorder engine teams");
+    const int order[]={3,2,0,1,4};
+    float previousY=2;float column=find("Team gold").x;
+    for(int i:order) {
+        auto item=find(plain(teams[i]->Name()));
+        check(item.x==column && item.y<previousY,"teams must be a vertical list descending by points, including fifth team");
+        check(sameColor(item.color,teams[i]),"team standings must use the actual team colour");previousY=item.y;
+    }
+    for(int i=0;i<8;++i) {
+        auto item=find(names[i]);
+        check(item.x>column,"player table must be to the right of team standings");
+        check(sameColor(item.color,teams[membership[i]]),"player name must use current team colour, not personal colour");
+    }
+    const float oldGoldY=find("Team gold").y;
+    teams[1]->SetScore(3000);draw();
+    check(find("Team orange").y==oldGoldY,"team rank must update when score changes");
+    players[0]->SetTeamForce(teams[0]);players[0]->UpdateTeam();setup();draw();
+    check(sameColor(find("olive").color,teams[0]),"player colour must follow a team switch");
+    teams[0]->SetScore(3000);teams[1]->SetScore(3000);draw();
+    const float purpleY=find("Team purple").y,orangeY=find("Team orange").y;
+    draw();check(find("Team purple").y==purpleY && find("Team orange").y==orangeY,"equal team scores must not flicker between positions");
+    players[0]->SetTeamForce(nullptr);players[0]->UpdateTeam();draw();
+    auto solo=find("olive").color;
+    check(std::fabs(solo.r_-players[0]->r/15.f)<.001f && std::fabs(solo.g_-players[0]->g/15.f)<.001f && std::fabs(solo.b_-players[0]->b/15.f)<.001f,"teamless player colour fallback");
+    players[0]->SetTeamForce(teams[3]);players[0]->UpdateTeam();setup();draw();
+    check(glGetError()==GL_NO_ERROR,"OpenGL scoreboard rendering");
+    scoreboardProbe=false;
+    std::ofstream("scoreboard-checks.txt")<<"PASS: five teams vertically ranked by score; real team colours for standings and players; live score/team changes, stable ties, teamless fallback, engine order untouched; GL=0\n";
+}
+#endif
+
 #endif

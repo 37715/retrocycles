@@ -1,1 +1,1 @@
-PASS: extracted preview 06 release started with an isolated profile and closed normally (exit 0).
+PASS: extracted preview 07 release started with an isolated profile and closed normally (exit 0).
