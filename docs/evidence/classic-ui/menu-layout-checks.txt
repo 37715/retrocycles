@@ -1,0 +1,89 @@
+PASS: footer identity survives item reversal
+PASS: back remains visible at every list position
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: group gap stays attached through item reversal
+PASS: back remains visible at every list position
+PASS: back stays pinned while the list scrolls
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: active input capture receives wheel before list navigation
+PASS: wheel advances through long-list rows
+PASS: wheel release cannot restore stale hovered focus
+PASS: back remains visible at every list position
+PASS: back stays pinned while the list scrolls
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: focusing back leaves the scrolled list in place
+PASS: back remains visible at every list position
+PASS: back stays pinned while the list scrolls
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: keyboard reaches footer from the last content row
+PASS: back remains visible at every list position
+PASS: back stays pinned while the list scrolls
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: visible row text and hitboxes stay clear of footer
+PASS: footer click exits directly from the middle of a long list
+PASS: long-list top, middle, bottom and footer interaction completed
+PASS: short menu back uses one modest group gap
+PASS: resume is not automatically pinned as back

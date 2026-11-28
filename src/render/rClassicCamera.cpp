@@ -119,6 +119,8 @@ void sr_ClassicCameraMenu() {
         uMenu menu(tOutput("camera setup"),false);
         menu.SetPlainBackground();menu.SetCenter(-.42f);
         uMenuItemExit back(&menu,tOutput("back"),tOutput("return to visuals."));
+        uMenuItemFunction hud(&menu,tOutput("hud settings"),tOutput("meters, match counters, connection, clock and menu hint."),sr_ClassicHUDMenu);
+        menu.SetGroupGapBefore(hud.GetID(),.04f);
         AxesToggle axesToggle(&menu,showAxes,axes);
         FovSlider fov(&menu,*player);
         uLightSlider smoothing(&menu,"turn smoothing","custom camera response in milliseconds. lower values turn faster.",10,1000,10,0,

@@ -401,6 +401,33 @@ static void display_classic_riders(const ePlayerNetID* watched)
         aaLightText(x,-.745f,height,label,-1);
     }
 }
+
+static std::string classicClockLabel(const tm& local,bool hours24)
+{
+    char label[32];
+    if(hours24) snprintf(label,sizeof(label),"%02d:%02d",local.tm_hour,local.tm_min);
+    else snprintf(label,sizeof(label),"%d:%02d %s",local.tm_hour%12?local.tm_hour%12:12,
+                  local.tm_min,local.tm_hour>=12?"pm":"am");
+    return label;
+}
+static void display_classic_corner()
+{
+    // Use one font size and one right edge. Fixed separate rows keep the two
+    // labels aligned without moving either when its neighbour is hidden.
+    const float right=.93f,height=.030f;
+    rTextField::SetDefaultColor(tColor(.90f,.93f,.98f,1));
+    rTextField::SetBlendColor(tColor(1,1,1,1));
+    if(showTime) {
+        const time_t now=time(nullptr);
+        const tm* local=localtime(&now);
+        if(local) {
+            const auto label=classicClockLabel(*local,show24hour);
+            DisplayTextAutoWidth(right,.93f,label.c_str(),height,1);
+        }
+    }
+    if(sr_classicShowMenuHint) DisplayTextAutoWidth(right,.875f,"esc / menu",height,1);
+    RenderEnd(true);
+}
 #endif
 
 static void display_hud_subby( ePlayer* player,rViewport& playerViewport ){
@@ -437,12 +464,13 @@ static void display_hud_subby( ePlayer* player,rViewport& playerViewport ){
     }
     else
     {
-        // Only the two resource meters scale. Statistics keep a stable position
-        // and type size; larger meters stack within the centre of the screen.
+        // Scale both meters together on one baseline. Their combined width stays
+        // inside the centre lane, leaving speed and score columns unobstructed.
         const float scale=std::max(.5f,std::min(2.f,sr_lightHudScale));
         const float barY=baseline+.043f*scale;
         const float meterWidth=.18f*scale;
-        const float meterX=scale>1.f?-.19f:-.20f;
+        const float gap=.08f;
+        const float meterX=.02f-meterWidth-gap*.5f;
         if(subby_ShowRubberMeter)
         {
             const float rubber=cycle && sg_rubberCycle>0 ? aaLightFraction(1-cycle->GetRubber()/sg_rubberCycle) : 0;
@@ -453,11 +481,10 @@ static void display_hud_subby( ePlayer* player,rViewport& playerViewport ){
         if(subby_ShowBrakeMeter)
         {
             const float brake=cycle ? aaLightFraction(cycle->GetBrakingReservoir()) : 0;
-            const float brakeX=scale>1.f?meterX:.06f;
-            const float brakeY=scale>1.f?barY+.095f*scale:barY;
-            aaLightRect(brakeX,brakeY,brakeX+meterWidth,brakeY+.008f*scale,.15f,.19f,.25f);
-            display_resource_bar(brakeX,brakeY,meterWidth,.008f*scale,brake,.42f,.57f,1.f);
-            aaLightText(brakeX,brakeY-.043f*scale,.028f*scale,tString("brake"),-1);
+            const float brakeX=meterX+meterWidth+gap;
+            aaLightRect(brakeX,barY,brakeX+meterWidth,barY+.008f*scale,.15f,.19f,.25f);
+            display_resource_bar(brakeX,barY,meterWidth,.008f*scale,brake,.42f,.57f,1.f);
+            aaLightText(brakeX,baseline,.028f*scale,tString("brake"),-1);
         }
     }
     if(subby_ShowScore && me)
@@ -474,7 +501,7 @@ static void display_hud_subby( ePlayer* player,rViewport& playerViewport ){
         }
     }
     display_classic_riders(watched);
-    aaLightText(.80f,.91f,.030f,tString("esc / menu"),-1);
+    display_classic_corner();
     return;
 #endif
 
@@ -698,7 +725,9 @@ void aaTestClassicHUDOptions()
         std::exit(96);
     }
 
+    aaTestClassicHUDSettings();
     struct Region {float left,bottom,right,top;};
+    const Region corner={.40f,.82f,.99f,.99f};
     const Region connection={-.95f,-.99f,-.35f,-.915f};
     struct Toggle {bool& flag; const char* name; Region region; bool original;};
     Toggle controls[]={
@@ -709,7 +738,9 @@ void aaTestClassicHUDOptions()
         {subby_ShowPing,"SHOW_PING",connection,subby_ShowPing},
         {sr_FPSOut,"SHOW_FPS",connection,sr_FPSOut},
         {subby_ShowSpeedFastest,"SHOW_FASTEST",{.51f,-.735f,.98f,-.65f},subby_ShowSpeedFastest},
-        {subby_ShowAlivePeople,"SHOW_ALIVE",{.51f,-.792f,.98f,-.737f},subby_ShowAlivePeople}
+        {subby_ShowAlivePeople,"SHOW_ALIVE",{.51f,-.792f,.98f,-.737f},subby_ShowAlivePeople},
+        {showTime,"SHOW_TIME",corner,showTime},
+        {sr_classicShowMenuHint,"RETROCYCLES_MENU_HINT",corner,sr_classicShowMenuHint}
     };
     const bool originalShowHUD=subby_ShowHUD;
     const float originalScale=sr_lightHudScale;
@@ -793,6 +824,37 @@ void aaTestClassicHUDOptions()
 
     if(!failure)
     {
+        for(auto& control:controls) control.flag=false;
+        showTime=true;const auto clock=sample(corner);
+        showTime=false;sr_classicShowMenuHint=true;const auto hint=sample(corner);
+        showTime=true;const auto both=sample(corner);
+        bool separate=true,combined=true;
+        for(size_t i=0;i<clock.size();i+=3) {
+            const bool clockPixel=clock[i] || clock[i+1] || clock[i+2];
+            const bool hintPixel=hint[i] || hint[i+1] || hint[i+2];
+            separate=separate && !(clockPixel && hintPixel);
+            for(size_t channel=0;channel<3;++channel)
+                combined=combined && both[i+channel]==std::max(clock[i+channel],hint[i+channel]);
+        }
+        const int regionWidth=int((1+corner.right)*width*.5f)-int((1+corner.left)*width*.5f);
+        const auto rightmost=[&](const std::vector<unsigned char>& pixels) {
+            int result=-1;
+            for(size_t i=0;i<pixels.size();i+=3)
+                if(pixels[i] || pixels[i+1] || pixels[i+2])result=std::max(result,int(i/3)%regionWidth);
+            return result;
+        };
+        const int edgeTolerance=2+int(height*.030f*.15f);
+        if(!separate || !combined || std::abs(rightmost(clock)-rightmost(hint))>edgeTolerance)
+            failure="clock/menu hint pixels overlap or right edges differ";
+        tm midnight={};midnight.tm_hour=0;midnight.tm_min=5;
+        tm noon=midnight;noon.tm_hour=12;
+        if(classicClockLabel(midnight,false)!="12:05 am" || classicClockLabel(noon,false)!="12:05 pm" ||
+           classicClockLabel(midnight,true)!="00:05" || classicClockLabel(noon,true)!="12:05")
+            failure="12/24 hour clock formatting";
+    }
+
+    if(!failure)
+    {
         const Region whole={-1,-1,1,1};
         for(auto& control:controls) control.flag=true;
         subby_ShowBrakeMeter=false;
@@ -821,6 +883,55 @@ void aaTestClassicHUDOptions()
         subby_ShowBrakeMeter=true;
         subby_ShowRubberMeter=true;
         if(!failure && hasHudPixels(sample(whole))) failure="SHOW_HUD with legacy ui";
+    }
+
+    if(!failure)
+    {
+        const Region lowerHUD={-1,-.99f,1,-.72f};
+        subby_ShowHUD=true;sr_lightLegacyUI=false;
+        for(auto& control:controls)control.flag=true;
+        showTime=false;sr_classicShowMenuHint=false;
+        for(float size:{1.5f,2.f}) {
+            sr_lightHudScale=size;
+            subby_ShowBrakeMeter=false;subby_ShowRubberMeter=false;
+            const auto background=sample(lowerHUD);
+            subby_ShowRubberMeter=true;const auto rubberOnly=sample(lowerHUD);
+            subby_ShowRubberMeter=false;subby_ShowBrakeMeter=true;const auto brakeOnly=sample(lowerHUD);
+            subby_ShowRubberMeter=true;const auto both=sample(lowerHUD);
+            struct Bounds {int left,right=-1,bottom,top=-1;};
+            Bounds rubber={width,-1,height,-1},brake={width,-1,height,-1};
+            bool separate=true,clearOfStats=true,combined=true;
+            const auto include=[&](Bounds& bounds,size_t pixel) {
+                const int x=int(pixel)%width,y=int(pixel)/width;
+                bounds.left=std::min(bounds.left,x);bounds.right=std::max(bounds.right,x);
+                bounds.bottom=std::min(bounds.bottom,y);bounds.top=std::max(bounds.top,y);
+            };
+            for(size_t i=0;i<background.size();i+=3) {
+                bool rubberPixel=false,brakePixel=false;
+                for(size_t c=0;c<3;++c) {
+                    rubberPixel=rubberPixel || rubberOnly[i+c]!=background[i+c];
+                    brakePixel=brakePixel || brakeOnly[i+c]!=background[i+c];
+                }
+                if(rubberPixel)include(rubber,i/3);
+                if(brakePixel)include(brake,i/3);
+                separate=separate && !(rubberPixel && brakePixel);
+                if(rubberPixel || brakePixel) {
+                    const int x=int(i/3)%width;
+                    clearOfStats=clearOfStats && !background[i] && !background[i+1] && !background[i+2]
+                        && x>int(.27f*width) && x<int(.73f*width);
+                }
+                for(size_t c=0;c<3;++c) {
+                    const unsigned char expected=rubberPixel?rubberOnly[i+c]:brakeOnly[i+c];
+                    combined=combined && both[i+c]==expected;
+                }
+            }
+            if(rubber.right<0 || brake.right<0 || !separate || !combined || !clearOfStats ||
+               rubber.right>=brake.left || std::abs(rubber.bottom-brake.bottom)>1 || rubber.top!=brake.top) {
+                failure=size==1.5f?"large meters must stay aligned side by side, clear of speed/score":
+                    "extra large meters must stay aligned side by side, clear of speed/score";
+                break;
+            }
+        }
     }
 
     bool alternateChecked=false;
@@ -865,8 +976,10 @@ void aaTestClassicHUDOptions()
         std::exit(96);
     }
     std::ofstream("hud-option-checks.txt")
-        <<"PASS: native HUD master switch, speed, brake, rubber, score, ping, FPS, and fastest/friends/enemies pixels.\n"
+        <<"PASS: native HUD master switch, speed, brake, rubber, score, ping, FPS, fastest/friends/enemies, clock and menu hint pixels.\n"
+        <<"PASS: clock/menu hint render independently, do not overlap, share a right edge, and support 12/24 hour formatting.\n"
         <<"PASS: legacy brake and rubber pixels differ, respect visibility, and preserve the rest of the HUD.\n"
+        <<"PASS: large and extra large meter pixels share a baseline, remain side by side, and do not overlap speed, score or one another.\n"
         <<(alternateChecked ? "PASS: alternate watched cycle and local fallback.\n" :
           "PASS: local cycle fallback; no alternate live rider in fixture.\n");
 }
@@ -912,6 +1025,8 @@ static void display_fps_subby()
         c2 << "0xffffffFPS: " <<fps;
 #endif
     }
+    // The Light HUD owns clock placement alongside its optional menu hint.
+#ifndef AA_LIGHT_EDITION
     // Show the time
     if(showTime) {
         static int lastTime=0;
@@ -960,6 +1075,7 @@ static void display_fps_subby()
 
         the_time << "0xffffff" << theTime;
     }
+#endif
 
 }
 

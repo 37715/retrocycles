@@ -9,22 +9,23 @@ settings | 0 | back
 visuals | 4 | display
 visuals | 3 | camera setup
 visuals | 2 | graphics
-visuals | 1 | import my settings
+visuals | 1 | import settings
 visuals | 0 | back
-camera setup | 7 | camera presets
-camera setup | 6 | height
-camera setup | 5 | distance
-camera setup | 4 | angle
-camera setup | 3 | turn smoothing
-camera setup | 2 | field of view
-camera setup | 1 | axes indicator
+camera setup | 8 | camera presets
+camera setup | 7 | height
+camera setup | 6 | distance
+camera setup | 5 | angle
+camera setup | 4 | turn smoothing
+camera setup | 3 | field of view
+camera setup | 2 | axes indicator
+camera setup | 1 | hud settings
 camera setup | 0 | back
 camera presets | 6 | legacy
 camera presets | 5 | balanced
 camera presets | 4 | elevated
 camera presets | 3 | fixed
 camera presets | 2 | adaptive
-camera presets | 1 | apply legacy
+camera presets | 1 | applied
 camera presets | 0 | back
 camera presets | 1 | apply balanced
 camera presets | 1 | apply elevated
@@ -38,7 +39,7 @@ wall presets | 5 | legacy
 wall presets | 4 | glass
 wall presets | 3 | smooth
 wall presets | 2 | neon
-wall presets | 1 | apply legacy
+wall presets | 1 | applied
 wall presets | 0 | back
 wall presets | 1 | apply glass
 wall presets | 1 | apply smooth

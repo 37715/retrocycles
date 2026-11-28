@@ -18,31 +18,31 @@ colours | 0 | back
 visuals | 4 | display
 visuals | 3 | camera setup
 visuals | 2 | graphics
-visuals | 1 | import my settings
+visuals | 1 | import settings
 visuals | 0 | back
-display | 7 | window mode
-display | 6 | resolution
-display | 5 | v-sync
-display | 4 | frame rate limit
-display | 3 | legacy ui
-display | 2 | hud meter size
-display | 1 | apply display changes
+display | 5 | window mode
+display | 4 | resolution
+display | 3 | v-sync
+display | 2 | frame rate limit
+display | 1 | applied
 display | 0 | back
-camera setup | 7 | camera presets
-camera setup | 6 | height
-camera setup | 5 | distance
-camera setup | 4 | angle
-camera setup | 3 | turn smoothing
-camera setup | 2 | field of view
-camera setup | 1 | axes indicator
+display | 1 | apply display changes
+camera setup | 8 | camera presets
+camera setup | 7 | height
+camera setup | 6 | distance
+camera setup | 5 | angle
+camera setup | 4 | turn smoothing
+camera setup | 3 | field of view
+camera setup | 2 | axes indicator
+camera setup | 1 | hud settings
 camera setup | 0 | back
 graphics | 3 | wall presets
 graphics | 2 | floor style
 graphics | 1 | bike finish
 graphics | 0 | back
-import my settings | 2 | import from steam
-import my settings | 1 | find my game
-import my settings | 0 | back
+import settings | 2 | import from steam
+import settings | 1 | find my game
+import settings | 0 | back
 play | 2 | online
 play | 1 | practice
 play | 0 | back

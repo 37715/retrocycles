@@ -16,21 +16,21 @@ There are no host/LAN, multiple-player or duplicate legacy menu routes.
 
 ## Run
 
-Extract `retrocycles-classic-ui-preview-04.zip` into a fresh folder and run
+Extract `retrocycles-classic-ui-preview-05.zip` into a fresh folder and run
 `Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
 fresh profile to get the original defaults and first-run keyboard setup.
 The earlier preview is preserved on GitHub main and tag detached-preview-30.
 
-## Bring your old setup
+## Import settings
 
-Open settings > visuals > import my settings. Choose import from steam to find
+Open settings > visuals > import settings. Choose import from steam to find
 the installed game and its matching saved profile, or find my game to select
 a folder. A single installation opens its preview directly; only distinct
 installed games require a choice. File locations are available in source details.
 The preview groups camera settings, keybinds, client preferences and textures.
 Client preferences include compatible graphics, floor/grid colours, axes
 indicator, prediction, display and player settings. Texture overrides include
-wall and floor PNGs. Select what to copy and press import my settings.
+wall and floor PNGs. Select what to copy and press import.
 Imported FOV updates the current camera immediately; no round reset is needed.
 
 The source files are never changed. Existing destination files and a snapshot
@@ -47,10 +47,20 @@ configuration commands are not executed. Texture files are copied into their
 matching profile paths.
 If settings and texture live in separate folders, import each folder in turn.
 
-In settings > visuals > display, legacy ui switches just brake and rubber to the original
-gauges. The modern scoreboard and remaining HUD stay in place. The preference
-is saved. The default remains the modern meters. Brake is blue and rubber is
-green; both fade toward red as their remaining charge drops.
+Open settings > visuals > camera setup > hud settings to show or hide speed,
+brake, rubber, score/K/D, highest speed, friends/enemies, frame rate, ping, clock
+and menu hint independently. Show hud hides all of them while retaining the
+individual choices. Clock and menu hint use matching type and right alignment.
+Clock format offers 12 or 24 hour time.
+
+Meter style selects modern or legacy brake/rubber gauges. Modern meter size
+includes small, normal, large and extra large; every size stays side by side.
+Brake is blue and rubber green; both fade toward red as charge drops.
+All choices save and take precedence over earlier imported values.
+
+Menu rows share compact spacing, with small gaps between groups and actions.
+Back stays separate from scrolling lists and is always visible. Use mouse,
+arrow keys, wheel, Page Up/Down or Home/End to navigate lists.
 
 ## Camera and wall presets
 
@@ -65,7 +75,8 @@ Open camera setup > camera presets for legacy, balanced, elevated, fixed and ada
 or visuals > graphics > wall presets for legacy, glass, smooth and neon. Browsing shows
 uniform supersampled renders captured with the original game, without changing
 your settings. Current marks the applied setup; pending marks your new choice
-until you press Apply. Manually edited setups show as custom settings. Apply selects the setup;
+until you press apply. Active settings show applied; a pending choice restores the apply action.
+Display settings give the same applied feedback. Manually edited setups show as custom settings. Apply selects the setup;
 legacy restores the stock preset values/texture. Fixed and adaptive use 90 FOV. Every preset supplies a complete camera setup,
 so previous presets and imported camera values cannot leak into the next choice. Presets
 exclude unrelated zone and network settings. Wall presets write only to this
@@ -78,7 +89,7 @@ separate from the original game's verified asset tree.
 
 ## Visuals and sound
 
-Visuals groups display, camera setup, graphics and import my settings. Graphics
+Visuals groups display, camera setup, graphics and import settings. Graphics
 contains wall presets, floor style (clear or textured grid) and bike finish. Click a choice to cycle it;
 arrow keys also work. Gallery images are preloaded and kept resident, so switching
 presets does not decode images or upload textures on each selection.
@@ -90,7 +101,7 @@ style/mute preferences remain compatible.
 
 ## Build
 
-The matching `retrocycles-classic-ui-source-04.zip` includes native sources,
+The matching `retrocycles-classic-ui-source-05.zip` includes native sources,
 assets and pinned dependency sources. Install Python 3 and Git. From
 `retrocycles-source/armagetronad`, run in PowerShell:
 

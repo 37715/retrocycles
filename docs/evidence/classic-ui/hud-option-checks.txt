@@ -1,3 +1,5 @@
-PASS: native HUD master switch, speed, brake, rubber, score, ping, FPS, and fastest/friends/enemies pixels.
+PASS: native HUD master switch, speed, brake, rubber, score, ping, FPS, fastest/friends/enemies, clock and menu hint pixels.
+PASS: clock/menu hint render independently, do not overlap, share a right edge, and support 12/24 hour formatting.
 PASS: legacy brake and rubber pixels differ, respect visibility, and preserve the rest of the HUD.
+PASS: large and extra large meter pixels share a baseline, remain side by side, and do not overlap speed, score or one another.
 PASS: alternate watched cycle and local fallback.

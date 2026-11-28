@@ -25,24 +25,25 @@
 17 menu=graphics active=1 time=0 GL=0
 18 menu=graphics active=1 time=0 GL=0
 19 menu=visuals active=1 time=0 GL=0
-20 menu=import my settings active=1 time=0 GL=0
+20 menu=import settings active=1 time=0 GL=0
 21 menu=visuals active=1 time=0 GL=0
 22 menu=settings active=1 time=0 GL=0
 23 menu=retrocycles active=1 time=0 GL=0
 24 menu=play active=1 time=0 GL=0
-25 menu=play active=0 time=-3.2114 GL=0
-25 menu=play active=0 time=-2.41106 GL=0
-25 menu=play active=0 time=-1.60921 GL=0
-25 menu=play active=0 time=-0.809036 GL=0
-25 menu=play active=0 time=-0.00665 GL=0
-25 menu=play active=0 time=0.793543 GL=0
-26 menu=play active=0 time=1.59661 GL=0
-27 menu=menu active=1 time=1.60229 GL=0
-28 menu=settings active=1 time=1.60229 GL=0
-29 menu=menu active=1 time=1.60229 GL=0
-30 menu=Choose team for detach active=1 time=1.60229 GL=0
-31 menu=menu active=1 time=1.60229 GL=0
-32 menu=play active=0 time=2.40202 GL=0
-33 menu=menu active=1 time=2.40792 GL=0
+25 menu=play active=0 time=-4 GL=0
+25 menu=play active=0 time=-3.19817 GL=0
+25 menu=play active=0 time=-2.39506 GL=0
+25 menu=play active=0 time=-1.59484 GL=0
+25 menu=play active=0 time=-0.794315 GL=0
+25 menu=play active=0 time=0.008434 GL=0
+25 menu=play active=0 time=0.81019 GL=0
+26 menu=play active=0 time=1.61037 GL=0
+27 menu=menu active=1 time=1.61989 GL=0
+28 menu=settings active=1 time=1.61989 GL=0
+29 menu=menu active=1 time=1.61989 GL=0
+30 menu=Choose team for detach active=1 time=1.61989 GL=0
+31 menu=menu active=1 time=1.61989 GL=0
+32 menu=play active=0 time=2.4155 GL=0
+33 menu=menu active=1 time=2.42512 GL=0
 34 menu=play active=1 time=0 GL=0
 35 menu=retrocycles active=1 time=0 GL=0

@@ -38,7 +38,7 @@ void sr_ClassicGraphicsMenu() {
     const int bikeFilter=rTextureGroups::TextureMode[rTextureGroups::TEX_OBJ]>0?rTextureGroups::TextureMode[rTextureGroups::TEX_OBJ]:GL_LINEAR_MIPMAP_LINEAR;
     int floor=sr_floorDetail==rFLOOR_OFF?0:1;
     int bike=rTextureGroups::TextureMode[rTextureGroups::TEX_OBJ]>=0?1:0;
-    uMenu menu(tOutput("graphics"),false);menu.SetPlainBackground();menu.SetCenter(-.60f);menu.SetTop(.43f);menu.SetRowSpacing(.12f);
+    uMenu menu(tOutput("graphics"),false);menu.SetPlainBackground();menu.SetCenter(-.60f);menu.SetTop(.43f);menu.SetRowSpacing(.078f);
     uMenuItemExit back(&menu,tOutput("back"),tOutput("return to visuals."));
     Appearance bikes(&menu,"bike finish","solid colour or the original bike texture.",bike,[&](int value){rTextureGroups::TextureMode[rTextureGroups::TEX_OBJ]=value?bikeFilter:-1;});
     bikes.NewChoice("solid","",0);bikes.NewChoice("textured","",1);

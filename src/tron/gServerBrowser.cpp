@@ -731,7 +731,7 @@ gServerMenu::gServerMenu(const char *title)
         , visibleServers_(0),totalServers_(0),nextRefresh_(-1E32)
 {
     SetPlainBackground();
-    SetRowSpacing(.12f);
+    SetRowSpacing(.104f); // Custom browser projection scales row positions by .75.
     SetBot(-.78f);
     center=-.9f*rTextField::AspectWidthMultiplier();
     yOffset=menuTop;

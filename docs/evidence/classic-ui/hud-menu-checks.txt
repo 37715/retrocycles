@@ -1,0 +1,1 @@
+PASS: camera HUD settings, mouse toggles and pinned Back in actual binds at top/middle/bottom; import selection footer; GL=0

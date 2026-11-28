@@ -22,6 +22,8 @@ extern void aaTestServerPointer();
 extern void aaTestConsoleKillPipeline();
 extern bool se_LightScoresShown();
 extern void aaTestClassicHUDOptions();
+extern void aaTestClassicMenuLayout();
+extern void aaTestClassicImportPreview();
 extern void aaTestClassicAudio();
 extern void aaTestClassicFloorChoices();
 extern void aaTestClassicPreviewCache();
@@ -115,11 +117,12 @@ void aaTestPresentationFrame() {
     if(busy)return;double now=tRealSysTimeFloat();if(now-last<.8)return;last=now;
     if(now-started>45)std::exit(93);
     const char* mode=std::getenv("RETROCYCLES_SMOKE");if(!mode)return;
-    if(std::string(mode)!="menus" && std::string(mode)!="preset-menus" && std::string(mode)!="capture-presets" && std::string(mode)!="camera-live" && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
+    if(std::string(mode)!="menus" && std::string(mode)!="preset-menus" && std::string(mode)!="capture-presets" && std::string(mode)!="camera-live" && std::string(mode)!="hud-menus" && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
     if(std::string(mode)=="browser") {
         busy=true;aaTestServerPointer();aaTestBrowser15();frame("browser");
         std::ofstream("browser-checks.txt")<<"PASS: native search, sorting resets scroll, pointer, filtering and refresh fixtures; GL="<<glGetError()<<"\n";std::exit(0);
     }
+    if(std::string(mode)=="menu-layout") {busy=true;aaTestClassicMenuLayout();std::exit(0);}
     if(std::string(mode)=="audio") {busy=true;aaTestClassicAudio();std::exit(0);}
     if(std::string(mode)=="preview-cache") {busy=true;aaTestClassicPreviewCache();std::exit(0);}
     if(std::string(mode)=="presets") {busy=true;aaTestClassicPresets();std::exit(0);}
@@ -131,6 +134,32 @@ void aaTestPresentationFrame() {
     GLenum error=glGetError();if(error && !firstError) firstError=error;
     std::ofstream("flow-trace.txt",std::ios::app)<<step<<" menu="<<(aa_testMenu?static_cast<const char*>(tString(aa_testMenu->title)):"none")<<" active="<<uMenu::MenuActive()<<" time="<<se_GameTime()<<" GL="<<error<<"\n";
     if(step==0 && (!aa_testMenu || tString(aa_testMenu->title)!="retrocycles")) {frame("startup");return;}
+    if(std::string(mode)=="hud-menus") {
+        switch(step) {
+        case 0:require("retrocycles",4);activate(2);break;
+        case 1:require("settings",4);activate(2);break;
+        case 2:require("visuals",5);activate(3);break;
+        case 3:require("camera setup",9);frame("camera-setup");click(1);break;
+        case 4:require("hud settings",15);frame("hud-settings");activate(1);break;
+        case 5:require("hud settings",15);frame("hud-settings-bottom");activate(1);break;
+        case 6:require("hud settings",15);click(0);break;
+        case 7:require("camera setup",9);click(0);break;
+        case 8:require("visuals",5);activate(0);break;
+        case 9:require("settings",4);activate(3);break;
+        case 10:require("player & controls",5);activate(1);break;
+        case 11:require("binds");frame("binds-top");aa_testMenu->SetSelected(1);break;
+        case 12:require("binds");frame("binds-bottom");aa_testMenu->SetSelected(aa_testMenu->NumItems()/2);break;
+        case 13:require("binds");frame("binds-middle");click(0);break;
+        case 14:require("player & controls",5);activate(0);break;
+        case 15:require("settings",4);activate(0);break;
+        case 16:require("retrocycles",4);++step;aaTestClassicImportPreview();return;
+        case 17:require("select settings",7);frame("import-selection");click(0);break;
+        case 18:require("retrocycles",4);
+            if(firstError || glGetError())std::exit(99);
+            std::ofstream("hud-menu-checks.txt")<<"PASS: camera HUD settings, mouse toggles and pinned Back in actual binds at top/middle/bottom; import selection footer; GL=0\n";
+            activate(0);break;
+        }++step;return;
+    }
     if(std::string(mode)=="camera-live") {
         switch(step) {
         case 0:require("retrocycles",4);activate(3);break;
@@ -162,13 +191,13 @@ void aaTestPresentationFrame() {
         case 0:require("retrocycles",4);activate(2);break;
         case 1:require("settings",4);activate(2);break;
         case 2:require("visuals",5);activate(3);break;
-        case 3:require("camera setup",8);activate(7);break;
+        case 3:require("camera setup",9);activate(8);break;
         case 4:require("camera presets",7);frame("camera-legacy");click(5);break;
         case 5:require("camera presets",7);frame("camera-balanced");click(4);break;
         case 6:require("camera presets",7);frame("camera-elevated");click(3);break;
         case 7:require("camera presets",7);frame("camera-fixed");click(2);break;
         case 8:require("camera presets",7);frame("camera-adaptive");activate(0);break;
-        case 9:require("camera setup",8);activate(0);break;
+        case 9:require("camera setup",9);activate(0);break;
         case 10:require("visuals",5);activate(2);break;
         case 11:require("graphics",4);activate(3);break;
         case 12:require("wall presets",6);frame("wall-legacy");click(4);break;
@@ -199,17 +228,17 @@ void aaTestPresentationFrame() {
     case 7: require("player & controls",5);activate(0);++step;break;
     case 8: require("settings",4);click(2);++step;break;
     case 9: require("visuals",5);frame("visuals");click(4);++step;break;
-    case 10: require("display",8);frame("display");originalFps=sr_maxFPS;activate(4);++step;break;
-    case 11: require("display",8);if(sr_maxFPS!=originalFps)std::exit(96);activate(1);++step;break;
-    case 12: require("display",8);if(sr_maxFPS==originalFps)std::exit(96);sr_maxFPS=originalFps;activate(0);++step;break;
+    case 10: require("display",6);frame("display");originalFps=sr_maxFPS;activate(2);++step;break;
+    case 11: require("display",6);if(sr_maxFPS!=originalFps)std::exit(96);activate(1);++step;break;
+    case 12: require("display",6);if(sr_maxFPS==originalFps)std::exit(96);sr_maxFPS=originalFps;activate(0);++step;break;
     case 13: require("visuals",5);activate(3);++step;break;
-    case 14: require("camera setup",8);frame("camera-setup");activate(0);++step;break;
+    case 14: require("camera setup",9);frame("camera-setup");activate(0);++step;break;
     case 15: require("visuals",5);activate(2);++step;break;
     case 16: require("graphics",4);aaTestClassicFloorChoices();frame("graphics");originalBike=rTextureGroups::TextureMode[rTextureGroups::TEX_OBJ];activate(1);++step;break;
     case 17: require("graphics",4);if(rTextureGroups::TextureMode[rTextureGroups::TEX_OBJ]==originalBike)std::exit(109);activate(1);++step;break;
     case 18: require("graphics",4);if(rTextureGroups::TextureMode[rTextureGroups::TEX_OBJ]!=originalBike)std::exit(109);activate(0);++step;break;
     case 19: require("visuals",5);activate(1);++step;break;
-    case 20: require("import my settings",3);frame("import-menu");activate(0);++step;break;
+    case 20: require("import settings",3);frame("import-menu");activate(0);++step;break;
     case 21: require("visuals",5);activate(0);++step;break;
     case 22: require("settings",4);activate(0);++step;break;
     case 23: require("retrocycles",4);activate(3);++step;break;

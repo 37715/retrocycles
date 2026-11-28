@@ -313,7 +313,7 @@ struct Browser
         menu.SetCenter(-.78f);
         menu.SetTop(.53f);
         menu.SetBot(-.72f);
-        menu.SetRowSpacing(.14f);
+        menu.SetRowSpacing(.078f);
     }
 
     void draw(const Preset& preset)
@@ -369,11 +369,13 @@ public:
         :uMenuItemAction(&owner.menu,tOutput(label),tOutput(help)),browser(owner),kind(rowKind),preset(entry)
     {}
 
+    std::string ApplyLabel() const {return browser.chosen==browser.current ? "applied" : std::string("apply ")+browser.chosen->name;}
+
     void Render(REAL x,REAL y,REAL alpha,bool selected) override
     {
         if(kind==RowKind::Apply)
         {
-            const std::string label=std::string("apply ")+browser.chosen->name;
+            const std::string label=ApplyLabel();
             DisplayTextSpecial(x,y,label.c_str(),selected,alpha);
         }
         else
@@ -426,6 +428,8 @@ void measureGalleryFrames(std::ostream& report)
         Browser browser(title,*presets);
         Row back(browser,RowKind::Back,"back","");
         Row confirm(browser,RowKind::Apply,"apply","");
+        browser.menu.SetFooter(back.GetID());
+        browser.menu.SetGroupGapBefore(confirm.GetID(),.04f);
         browser.applyRow=confirm.GetID();
         std::vector<std::unique_ptr<Row>> rows;
         for(const auto& preset:*presets)
@@ -470,6 +474,8 @@ void browse(const char* title,const std::vector<Preset>& presets)
     Browser browser(title,presets);
     Row back(browser,RowKind::Back,"back","return to settings.");
     Row confirm(browser,RowKind::Apply,"apply","save the selected preset.");
+    browser.menu.SetFooter(back.GetID());
+    browser.menu.SetGroupGapBefore(confirm.GetID(),.04f);
     browser.applyRow=confirm.GetID();
     std::vector<std::unique_ptr<Row>> rows;
     for(auto preset=presets.rbegin();preset!=presets.rend();++preset)
@@ -595,12 +601,15 @@ void aaTestClassicPresets()
                 "current camera reconstructed on entry");
         Row choose(browser,RowKind::Preset,"balanced","",&cameras()[1]);
         Row confirm(browser,RowKind::Apply,"apply","");
-        browser.applyRow=confirm.GetID();browser.menu.SetSelected(choose.GetID());choose.Enter();
+        browser.applyRow=confirm.GetID();browser.menu.SetSelected(choose.GetID());
+        require(confirm.ApplyLabel()=="applied","active preset shows applied on entry");choose.Enter();
+        require(confirm.ApplyLabel()=="apply balanced","pending choice offers apply");
         require(browser.menu.selectedRow()==choose.GetID() && browser.pending && browser.current==&cameras()[4],
                 "choosing remains focused and marks pending separately from current");
         Browser reopened("camera presets",cameras());
         require(reopened.current==&cameras()[4] && !reopened.pending,"unapplied choice leaves saved current unchanged");
         confirm.Enter();
+        require(confirm.ApplyLabel()=="applied","successful apply gives immediate applied feedback");
         require(browser.current==&cameras()[1] && !browser.pending && currentPreset(cameras())==&cameras()[1],
                 "apply promotes pending to current and persists across reopening");
     }

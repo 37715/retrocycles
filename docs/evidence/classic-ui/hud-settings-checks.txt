@@ -1,0 +1,21 @@
+PASS: HUD menu has fourteen controls and back
+PASS: activate HUD row 1
+PASS: activate HUD row 2
+PASS: activate HUD row 3
+PASS: activate HUD row 4
+PASS: activate HUD row 5
+PASS: activate HUD row 6
+PASS: activate HUD row 7
+PASS: activate HUD row 8
+PASS: activate HUD row 9
+PASS: activate HUD row 10
+PASS: activate HUD row 11
+PASS: activate HUD row 12
+PASS: activate HUD row 13
+PASS: activate HUD row 14
+PASS: save edited HUD values
+PASS: managed autoexec contains exactly the edited HUD values
+PASS: restore original registered values before reload
+PASS: reload persisted HUD values through registered config readers
+PASS: restore original profile
+PASS: all HUD menu controls activate, persist through managed overrides, and reload existing configuration fields.

@@ -48,6 +48,7 @@ def build_project(name, variant, debug=False, smoke=False):
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rLightSettings.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicImport.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicCamera.cpp'))
+            ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicHUD.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicGraphics.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicAudio.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicPresets.cpp'))

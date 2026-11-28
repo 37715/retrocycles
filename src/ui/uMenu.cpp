@@ -47,6 +47,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #endif
 
 #include <vector>
+#include <memory>
+#include <algorithm>
 #ifdef AA_TEST_DRIVER
 #include <fstream>
 #include <set>
@@ -119,7 +121,7 @@ void uMenu::ReverseItems(){
 //static REAL text_width=rCWIDTH_NORMAL;
 
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-static REAL text_height=.078;
+static REAL text_height=.050;
 #else
 static REAL text_height=.11;
 #endif
@@ -138,11 +140,87 @@ int menuentries=0;
 
 REAL uMenu::YPos(int num){
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    return yOffset-rowSpacing*(menuentries-num);
+    return num==FooterIndex()?FooterY():ContentTop()-RowOffset(num)+yOffset-menuTop;
 #else
     return yOffset-text_height*(menuentries-num);
 #endif
 }
+
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+void uMenu::SetFooter(int index) {
+    footerItem=index>=0 && index<items.Len()?items[index]:nullptr;
+}
+void uMenu::SetGroupGapBefore(int index,REAL gap) {
+    if(index>=0 && index<items.Len())items[index]->groupGapBefore=std::max(0.f,std::min(.25f,gap));
+}
+int uMenu::FooterIndex() const {
+    for(int i=0;i<items.Len();++i)if(items(i)==footerItem)return i;
+    return -1;
+}
+REAL uMenu::RowOffset(int index) const {
+    REAL offset=0;bool first=true;
+    for(int i=items.Len()-1;i>=0;--i)if(items(i)!=footerItem) {
+        if(!first)offset+=rowSpacing;
+        offset+=items(i)->groupGapBefore;
+        if(i==index)return offset;
+        first=false;
+    }
+    return offset;
+}
+REAL uMenu::ContentHeight() const {return RowOffset(-1);}
+REAL uMenu::FooterY() const {
+    if(items.Len()==1)return ContentTop();
+    return std::max(menuBot+.055f,ContentTop()-ContentHeight()-rowSpacing-.04f);
+}
+REAL uMenu::ContentBottom() const {
+    return FooterIndex()>=0?FooterY()+rowSpacing+.04f:menuBot+.04f;
+}
+void uMenu::UpdateLightLayout() {
+    const REAL bottom=std::min(ContentTop(),ContentBottom());
+    const REAL maximum=std::max(0.f,ContentHeight()-(ContentTop()-bottom));
+    yOffset=menuTop+std::max(0.f,std::min(maximum,yOffset-menuTop));
+    if(selected>=0 && selected<items.Len() && selected!=FooterIndex()) {
+        const REAL y=YPos(selected);
+        if(y<bottom)yOffset+=bottom-y;
+        if(y>ContentTop())yOffset+=ContentTop()-y;
+        yOffset=menuTop+std::max(0.f,std::min(maximum,yOffset-menuTop));
+    }
+}
+void uMenu::MoveSelection(int direction,int count) {
+    if(items.Len()==0)return;
+    std::vector<int> order;
+    for(int i=items.Len()-1;i>=0;--i)if(items[i]!=footerItem)order.push_back(i);
+    if(FooterIndex()>=0)order.push_back(FooterIndex());
+    auto found=std::find(order.begin(),order.end(),selected);
+    int position=found==order.end()?0:static_cast<int>(found-order.begin());
+    position-=direction*count;
+    if(wrap)position=(position%static_cast<int>(order.size())+order.size())%order.size();
+    else position=std::max(0,std::min(static_cast<int>(order.size())-1,position));
+    selected=order[position];
+    items[selected]->DisplayHelp(false,0,0);
+}
+void uMenu::RenderLightItems() {
+    for(int i=0;i<items.Len();++i)items[i]->pointerValid=false;
+    drawingItems=true;
+    const REAL bottom=ContentBottom(),top=ContentTop();
+    const int footer=FooterIndex();
+    const auto render=[&](int index) {
+        const REAL y=YPos(index);
+        if(index!=footer && (y<bottom-.0001f || y>top+.0001f))return;
+        auto item=items[index];
+        item->Render(center,y,1,index==selected);
+        if(index!=footer && item->pointerValid) {
+            item->pointerBottom=std::max(item->pointerBottom,bottom-.035f);
+            item->pointerTop=std::min(item->pointerTop,top+.035f);
+            if(item->pointerBottom>item->pointerTop)item->pointerValid=false;
+        }
+    };
+    if(selected>=0 && selected<items.Len() && selected!=footer)render(selected);
+    for(int i=items.Len()-1;i>=0;--i)if(i!=selected && i!=footer)render(i);
+    if(footer>=0)render(footer);
+    drawingItems=false;
+}
+#endif
 
 
 static inline void arrow(REAL x,REAL y,REAL dy,REAL size){
@@ -183,6 +261,99 @@ bool uMenu::MenuActive()
 {
     return su_inMenu;
 }
+#if defined(AA_TEST_DRIVER) && defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+void aaTestClassicMenuLayout() {
+    struct FixtureRow: uMenuItemAction {
+        bool capture=false;
+        int captured=0;
+        explicit FixtureRow(uMenu* menu):uMenuItemAction(menu,tOutput("long list action"),tOutput("layout fixture")) {}
+        void Enter() override {}
+        bool CapturesPointer() const override {return capture;}
+        bool Event(SDL_Event&) override {if(capture){++captured;return true;}return false;}
+    };
+    struct FixtureMenu: uMenu {
+        int phase=0;
+        REAL footerY=0,middleOffset=0;
+        bool complete=false;
+        FixtureMenu():uMenu(tOutput("long list layout test"),false) {SetPlainBackground();}
+        int Footer() const {return FooterIndex();}
+        void CheckCompact() {
+            SetSelected(NumItems()-1);UpdateLightLayout();
+            Check(std::abs(YPos(1)-YPos(0)-rowSpacing-.04f)<.001f,"short menu back uses one modest group gap");
+        }
+        void Check(bool value,const char* issue) {
+            std::ofstream("menu-layout-checks.txt",std::ios::app)<<(value?"PASS: ":"FAIL: ")<<issue<<'\n';
+            if(!value)std::exit(113);
+        }
+        void CheckFooter() {
+            const auto back=Item(0);
+            Check(back->pointerValid,"back remains visible at every list position");
+            const REAL y=(back->pointerTop+back->pointerBottom)*.5f;
+            if(phase==2)footerY=y;
+            else Check(std::abs(y-footerY)<.001f,"back stays pinned while the list scrolls");
+            for(int i=1;i<NumItems();++i)if(Item(i)->pointerValid)
+                Check(Item(i)->pointerBottom>back->pointerTop+.025f,"visible row text and hitboxes stay clear of footer");
+        }
+        void OnRender() override {
+            switch(phase++) {
+            case 0: break;
+            case 1:
+                CheckFooter();
+                Check(std::abs(YPos(70)-YPos(69)-rowSpacing-.04f)<.001f,"group gap stays attached through item reversal");
+                SetSelected(35);break;
+            case 2: {
+                CheckFooter();middleOffset=yOffset;
+                auto row=static_cast<FixtureRow*>(Item(selected));row->capture=true;
+                SDL_Event wheel={};wheel.type=SDL_MOUSEBUTTONDOWN;wheel.button.button=SDL_BUTTON_WHEELDOWN;
+                HandleEvent(wheel);
+                Check(selected==35 && row->captured==1,"active input capture receives wheel before list navigation");
+                row->capture=false;HandleEvent(wheel);
+                Check(selected==32,"wheel advances through long-list rows");
+                wheel.type=SDL_MOUSEBUTTONUP;
+                wheel.button.x=Uint16((row->pointerLeft+row->pointerRight+2)*sr_screenWidth/4);
+                wheel.button.y=Uint16((2-row->pointerBottom-row->pointerTop)*sr_screenHeight/4);
+                HandleEvent(wheel);Check(selected==32,"wheel release cannot restore stale hovered focus");
+                SetSelected(0);break;
+            }
+            case 3: {
+                CheckFooter();
+                Check(std::abs(yOffset-middleOffset)<.001f,"focusing back leaves the scrolled list in place");
+                SetSelected(1);break;
+            }
+            case 4: {
+                CheckFooter();
+                SDL_Event key={};key.type=SDL_KEYDOWN;key.key.keysym.sym=SDLK_DOWN;HandleEvent(key);
+                Check(selected==0,"keyboard reaches footer from the last content row");
+                SetSelected(35);break;
+            }
+            case 5: {
+                CheckFooter();
+                SDL_Event click={};click.type=SDL_MOUSEBUTTONDOWN;click.button.button=SDL_BUTTON_LEFT;
+                click.button.x=Uint16((Item(0)->pointerLeft+Item(0)->pointerRight+2)*sr_screenWidth/4);
+                click.button.y=Uint16((2-Item(0)->pointerBottom-Item(0)->pointerTop)*sr_screenHeight/4);
+                HandleEvent(click);Check(exitFlag,"footer click exits directly from the middle of a long list");
+                complete=true;break;
+            }
+            default:Check(false,"fixture completes without a menu loop");
+            }
+        }
+    } menu;
+    std::vector<std::unique_ptr<FixtureRow>> rows;
+    for(int i=0;i<70;++i)rows.emplace_back(new FixtureRow(&menu));
+    uMenuItemExit back(&menu,tOutput("back"),tOutput("return to fixture caller"));
+    menu.SetGroupGapBefore(rows[1]->GetID());
+    menu.ReverseItems(); // Same construction/reversal as the combined binds menu.
+    menu.Check(menu.Footer()==back.GetID(),"footer identity survives item reversal");
+    menu.SetSelected(menu.NumItems()-1);menu.Enter();
+    menu.Check(menu.complete,"long-list top, middle, bottom and footer interaction completed");
+    FixtureMenu small;
+    uMenuItemExit smallBack(&small,tOutput("back"));FixtureRow first(&small),second(&small);
+    small.CheckCompact();
+    FixtureMenu other;
+    uMenuItemExit resume(&other,tOutput("resume"));
+    other.Check(other.Footer()==-1,"resume is not automatically pinned as back");
+}
+#endif
 static rNoAutoDisplayAtNewlineCallback su_noNewline( uMenu::MenuActive );
 // static rSmallConsoleCallback su_smallConsole( su_InMenu );
 
@@ -354,6 +525,9 @@ void uMenu::OnEnter(){
 
         REAL ysel=YPos(selected);
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+        UpdateLightLayout();
+#else
         {
             REAL scrollUp = menuBot+border-ysel;
             if(scrollUp > 0)
@@ -376,6 +550,7 @@ void uMenu::OnEnter(){
 
         if (YPos(menuentries-1)<menuTop-smallborder)
             yOffset+=menuTop-smallborder-YPos(menuentries-1);
+#endif
 
 #ifndef DEDICATED
         sr_ResetRenderState(true);
@@ -400,6 +575,9 @@ void uMenu::OnEnter(){
                 aaLightRect(center-.030f,focusY-.017f,center-.026f,focusY+.017f,.88f,.30f,.30f);
             }
 #endif
+#ifdef AA_LIGHT_EDITION
+            RenderLightItems();
+#else
             items[selected]->Render(center,YPos(selected),1,true);
 
             for (int i=items.Len()-1;i>=0;i--)
@@ -418,6 +596,7 @@ void uMenu::OnEnter(){
                         items[i]->Render(center,y,alpha,false);
                     }
                 }
+#endif
 
             rTextField::SetDefaultColor( tColor(1,1,1,1) );
             rTextField::SetBlendColor( tColor(1,1,1,1) );
@@ -464,8 +643,8 @@ void uMenu::OnEnter(){
                 BeginLineStrip();glVertex2f(.88f-dx,y-direction*dy);
                 glVertex2f(.88f,y+direction*dy);glVertex2f(.88f+dx,y-direction*dy);RenderEnd(true);
             };
-            if(YPos(0)<menuBot+smallborder) chevron(menuBot+.1f,-1);
-            if(YPos(menuentries-1)>menuTop) chevron(menuTop,1);
+            if(ContentTop()-ContentHeight()+yOffset-menuTop<ContentBottom()-.001f)chevron(ContentBottom(),-1);
+            if(yOffset>menuTop+.001f)chevron(ContentTop(),1);
             glPopAttrib();
 #else
             Color(1,.2,.2,.5);
@@ -524,9 +703,19 @@ void uMenu::HandleEvent( SDL_Event event )
 {
 #ifndef DEDICATED
 #ifdef AA_LIGHT_EDITION
+    if(items.Len()==0)return;
+    selected=std::max(0,std::min(items.Len()-1,selected));
     if (event.type==SDL_MOUSEMOTION || event.type==SDL_MOUSEBUTTONDOWN || event.type==SDL_MOUSEBUTTONUP) {
         if(items.Len()==0) return;
         if(selected>=0 && selected<items.Len() && items[selected]->CapturesPointer()) { items[selected]->Event(event);return; }
+        if((event.type==SDL_MOUSEBUTTONDOWN || event.type==SDL_MOUSEBUTTONUP) &&
+           (event.button.button==SDL_BUTTON_WHEELUP || event.button.button==SDL_BUTTON_WHEELDOWN)) {
+            if(event.type==SDL_MOUSEBUTTONUP)return;
+            const int direction=event.button.button==SDL_BUTTON_WHEELUP?1:-1;
+            // Wheel navigation never wraps into a different end of the list.
+            const bool previousWrap=wrap;wrap=false;MoveSelection(direction,3);wrap=previousWrap;
+            lastkey=tSysTimeFloat();return;
+        }
         const int px=event.type==SDL_MOUSEMOTION ? event.motion.x : event.button.x;
         const int py=event.type==SDL_MOUSEMOTION ? event.motion.y : event.button.y;
         const float x=2.f*px/sr_screenWidth-1, y=1-2.f*py/sr_screenHeight;
@@ -564,34 +753,43 @@ void uMenu::HandleEvent( SDL_Event event )
             case(SDLK_UP):
 #ifdef AA_LIGHT_EDITION
                 lightMenuSound(false);
+                MoveSelection(1);
+#else
+                selected++;
+                if(selected>=items.Len())selected=wrap?0:items.Len()-1;
 #endif
                 lastkey=tSysTimeFloat();
-                selected++;
-                if (selected>=items.Len())
-                {
-                    if (wrap)
-                        selected=0;
-                    else
-                        selected=items.Len()-1;
-                }
                 items[selected]->DisplayHelp(false, 0, 0.0f);
                 break;
 
             case(SDLK_DOWN):
 #ifdef AA_LIGHT_EDITION
                 lightMenuSound(false);
+                MoveSelection(-1);
+#else
+                selected--;
+                if(selected<0)selected=wrap?items.Len()-1:0;
 #endif
                 lastkey=tSysTimeFloat();
-                selected--;
-                if (selected<0)
-                {
-                    if (wrap)
-                        selected=items.Len()-1;
-                    else
-                        selected=0;
-                }
                 items[selected]->DisplayHelp(false, 0, 0.0f);
                 break;
+
+#ifdef AA_LIGHT_EDITION
+            case SDLK_PAGEUP:
+            case SDLK_PAGEDOWN: {
+                const bool previousWrap=wrap;wrap=false;
+                MoveSelection(event.key.keysym.sym==SDLK_PAGEUP?1:-1,
+                    std::max(1,static_cast<int>((ContentTop()-ContentBottom())/rowSpacing)-1));
+                wrap=previousWrap;lastkey=tSysTimeFloat();break;
+            }
+            case SDLK_HOME:
+                selected=items.Len()-1;
+                if(selected==FooterIndex() && selected>0)--selected;
+                lastkey=tSysTimeFloat();break;
+            case SDLK_END:
+                selected=FooterIndex()>=0?FooterIndex():0;
+                lastkey=tSysTimeFloat();break;
+#endif
 
             case(SDLK_LEFT):
                 items[selected]->LeftRight(-1);
@@ -825,8 +1023,6 @@ void uMenuItem::DisplayText(REAL x,REAL y,const char *text,
         const float column=menu && menu->GetTop()<-.5f ? .14f : .70f*rTextField::AspectWidthMultiplier();
         if(menu) x=menu->center+(value ? column : 0);
         if(menu && !menu->plainBackground && menu->GetTop()>-.5f) {
-            const bool home=tString(menu->title)==su_productName;
-            if(home) th=std::string(text)=="play"?.110f:.065f;
             const double age=std::max(0.,tRealSysTimeFloat()-menu->presentationStart);
             const float remaining=sr_LightMenuMotion()?std::exp(-float(age)*9):0;
             x+=.025f*remaining;
@@ -848,7 +1044,28 @@ void uMenuItem::DisplayText(REAL x,REAL y,const char *text,
         const REAL left=x-(center+1)*width*.5f;
         PointerBounds(left-.010f,y-th*.36f-.003f,left+width+.010f,y+th*.36f+.003f);
 #endif
+#ifdef AA_LIGHT_EDITION
+        const bool clip=menu && menu->drawingItems && menu->footerItem!=this;
+        if(clip) {
+            RenderEnd(true);
+            GLint previous[4];glGetIntegerv(GL_SCISSOR_BOX,previous);
+            const bool wasClipped=glIsEnabled(GL_SCISSOR_TEST)!=0;
+            glPushAttrib(GL_SCISSOR_BIT|GL_ENABLE_BIT);
+            int clipLeft=0,clipRight=sr_screenWidth;
+            int clipBottom=std::max(0,static_cast<int>(std::ceil((menu->ContentBottom()-.035f+1)*sr_screenHeight*.5f)));
+            int clipTop=std::min(sr_screenHeight,static_cast<int>(std::floor((menu->ContentTop()+.035f+1)*sr_screenHeight*.5f)));
+            if(wasClipped) {
+                clipLeft=std::max(clipLeft,previous[0]);clipRight=std::min(clipRight,previous[0]+previous[2]);
+                clipBottom=std::max(clipBottom,previous[1]);clipTop=std::min(clipTop,previous[1]+previous[3]);
+            }
+            glEnable(GL_SCISSOR_TEST);
+            glScissor(clipLeft,clipBottom,std::max(0,clipRight-clipLeft),std::max(0,clipTop-clipBottom));
+        }
+#endif
         ::DisplayText(x,y,tw,th,text,center,c,cp, colorMode );
+#ifdef AA_LIGHT_EDITION
+        if(clip) {RenderEnd(true);glPopAttrib();}
+#endif
     }
 #endif
 }

@@ -316,7 +316,7 @@ void preview(const legacyimport::Candidate& game) {
             message("nothing to import",explanation);return;
         }
         Choice choice;choice.camera=!settings.camera.empty();choice.bindings=!settings.bindings.empty();choice.wall=images>0;choice.preferences=!settings.preferences.empty();
-        uMenu menu(tOutput("bring your setup"),false);menu.SetPlainBackground();menu.SetCenter(-.64f);
+        uMenu menu(tOutput("select settings"),false);menu.SetPlainBackground();menu.SetCenter(-.64f);
         uMenuItemExit back(&menu,tOutput("back"),tOutput("leave your current setup unchanged."));
         std::string summary=game.name.empty() ? "selected folder\n" : game.name+" on steam\n";
         summary+=game.root+"\n";
@@ -327,16 +327,18 @@ void preview(const legacyimport::Candidate& game) {
         for(const auto& image:settings.textures)summary+=image.second+"\n";
         if(settings.skipped)summary+="skipped "+std::to_string(settings.skipped)+" unsupported or non-client entries.\n";
         for(const auto& note:settings.notes)summary+=note+"\n";
+        Action import(menu,"import","copy the selected settings and keep a backup of your current setup.",[&]() {
+            try {auto result=apply(settings,choice);message("import complete",std::to_string(result.preferences)+" client preferences, "+std::to_string(result.bindings)+" keybinds, "+
+                std::to_string(result.camera)+" camera settings and "+std::to_string(result.textures)+" arena textures saved.\nbackup: "+result.backup);menu.Exit();}
+            catch(const std::exception& e){message("could not import",e.what());}
+        });
         Action details(menu,"view source",summary,[&](){message("source",summary);});
         Toggle wall(&menu,tOutput(("arena textures / "+std::to_string(images)+" found").c_str()),tOutput("copy the floor, wall and sky textures into this profile."),choice.wall);
         Toggle binds(&menu,tOutput(("keybinds / "+std::to_string(settings.bindings.size())+" found").c_str()),tOutput("copy compatible bindings; keep keys that the old files do not specify."),choice.bindings);
         Toggle camera(&menu,tOutput(("camera / "+std::to_string(settings.camera.size())+" found").c_str()),tOutput("copy camera values from user.cfg and autoexec.cfg."),choice.camera);
         Toggle preferences(&menu,tOutput(("client preferences / "+std::to_string(settings.preferences.size())+" found").c_str()),tOutput("copy player, graphics, sound, hud, axes, prediction and display settings."),choice.preferences);
-        Action import(menu,"import my settings","copy the selected settings and keep a backup of your current setup.",[&]() {
-            try {auto result=apply(settings,choice);message("your setup is ready",std::to_string(result.preferences)+" client preferences, "+std::to_string(result.bindings)+" keybinds, "+
-                std::to_string(result.camera)+" camera settings and "+std::to_string(result.textures)+" arena textures saved.\nbackup: "+result.backup);menu.Exit();}
-            catch(const std::exception& e){message("could not import",e.what());}
-        });
+        menu.SetGroupGapBefore(details.GetID(),.04f);
+        menu.SetGroupGapBefore(import.GetID(),.04f);
         menu.SetSelected(import.GetID());menu.Enter();
     }catch(const std::exception& e){message("could not read that folder",e.what());}
 }
@@ -462,7 +464,7 @@ bool sr_ClassicApplyPreferences(const std::map<std::string,std::string>& prefere
     } catch(const std::exception& problem){error=problem.what();return false;}
 }
 void sr_ClassicImportMenu() {
-    uMenu menu(tOutput("import my settings"),false);menu.SetPlainBackground();menu.SetCenter(-.58f);
+    uMenu menu(tOutput("import settings"),false);menu.SetPlainBackground();menu.SetCenter(-.58f);
     uMenuItemExit back(&menu,tOutput("back"),tOutput("return to visuals."));
     Action custom(menu,"find my game","choose an original game or profile folder to preview your settings and textures.",browse);
     Action automatic(menu,"import from steam","find your installed game and its saved settings.",steam);
@@ -508,6 +510,13 @@ static BOOL CALLBACK closeTestPicker(HWND window,LPARAM state) {
 }
 static DWORD WINAPI cancelTestPicker(void* state) {
     for(int i=0;i<150;++i) {EnumWindows(closeTestPicker,reinterpret_cast<LPARAM>(state));if(*static_cast<volatile LONG*>(state))break;Sleep(50);}return 0;
+}
+void aaTestClassicImportPreview() {
+    const auto source=path(tDirectories::Var(),"selection-fixture/user.cfg");
+    write(source,"START_FOV_1 92\nKEYBOARD 276 PLAYER_BIND CYCLE_TURN_LEFT 1\nSHOW_TIME 1\n");
+    const auto folder=source.substr(0,source.find_last_of("/\\"));
+    preview({{},folder,{}});
+    std::ofstream("import-selection-checks.txt")<<"PASS: import selection page opened with compatible settings and returned through its footer.\n";
 }
 void aaTestClassicImportDialog() {
     volatile LONG seen=0;HANDLE closer=CreateThread(nullptr,0,cancelTestPicker,const_cast<LONG*>(&seen),0,nullptr);

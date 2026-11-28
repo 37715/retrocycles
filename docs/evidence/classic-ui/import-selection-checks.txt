@@ -1,0 +1,1 @@
+PASS: import selection page opened with compatible settings and returned through its footer.

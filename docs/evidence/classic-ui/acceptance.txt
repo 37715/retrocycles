@@ -1,4 +1,4 @@
-retrocycles competitive - classic UI preview 04
+retrocycles competitive - classic UI preview 05
 Verified 2026-11-28 on Windows, native x86 SDL 1.2/OpenGL build.
 
 BASELINE
@@ -13,24 +13,29 @@ imports and presets modify only this client's profile after selection.
 
 PASSED
 - Navigation: play/online/practice, player controls, visuals (display, camera
-  setup, graphics, import my settings), one modern/legacy/off sound choice; lowercase labels, consistent back actions, menu pause title,
+  setup, graphics, import settings), one modern/legacy/off sound choice; lowercase labels, consistent back actions, menu pause title,
   one team menu, resume and leave-match-last; no host/LAN or legacy menu loops.
 - Actual native practice: HUD, scoreboard, pause settings/team/resume/leave and
   normal quit. All GL checkpoints returned zero.
 - Live FOV import and slider mouse click/drag/release plus one-degree keyboard
   steps, typed commit/cancel/invalid input, click-to-edit and driving input isolation.
   Axes toggle applies immediately. Imported and edited FOV survives a new process.
+- HUD settings under camera setup, individual visibility, 12/24 hour clock and
+  menu hint; all 14 choices save and reload through imported overrides.
 - HUD visibility and watched/local rider pixel checks; optional original gauges.
   Brake is blue and rubber green, fading toward red with lower remaining charge.
+  Clock/menu hint pixels do not overlap and share a right edge. Large and extra
+  large meters share a baseline with no overlap of each other, speed or score.
 - Exact preview 30 modern PCM/event behaviour plus original legacy bank.
   200 live-loop switches, four death voices, all nine sound transitions, old-field
   serialization in either order, mute aliases and silent off-mode feedback.
 - Mouse cycling/wrap for generic choices, integer and real controls.
 - Floor has only clear and textured (original textured grid). Initial camera
-  selector removed. Existing HUD/ping unchanged, as requested.
+  selector removed. Ping values and source remain unchanged.
 - Floor/bike appearance and axes changes persist through managed import overrides
   and process restart; invalid preference writes leave saved settings unchanged.
 - Display Apply preserves unedited defaults and separate per-mode resolutions.
+  Display and preset actions show applied for current values and apply for pending edits.
 - Combined bind menu includes glance, zoom, camera switch and curated globals,
   hides look/bank, avoids duplicates; real mouse axis/button/wheel capture.
 - Both preset browsers and all nine uniform actual-engine renders; Apply changes settings while
@@ -42,11 +47,17 @@ PASSED
 - All 25 camera-to-camera transitions produce the same 15-field target setup.
   Fixed/adaptive replace misleading steady/close names; omitted FOV is explicitly 90.
 - Current and pending markers, retained row focus, reopening and Apply verified.
+- Consistent compact rows and group gaps; pinned Back outside the content list.
+  Native 70-row fixture covers reversed bind order, top/middle/bottom, wheel
+  capture, wheel release, keyboard and direct footer click; resume is not pinned.
+  Actual binds, HUD page and import selection navigation pass mouse checks
+  at 1280x800 and 800x600.
+- Import settings page and explicit import action below the selected categories.
 - Native preview trails use correct rear attachment; 4x4 supersampling yields
   nine 512x288 images (614724 bytes, 36.3% less than preview03).
 - Preview cache: 9000 selections and 10 reopenings caused no decode/upload;
   context restoration reuploaded retained pixels without decoding files.
-  189 complete selection frames measured GPU p95 0.927ms, max 1.011ms; first
+  Preview04 baseline: 189 complete selection frames measured GPU p95 0.927ms, max 1.011ms; first
   camera frame 4.638ms (baseline 8.177ms). Real pointer enqueue-to-swap checks
   also recorded in preset-input-checks.txt; these are local-machine measurements,
   not a guarantee of frame rate or latency on other hardware.

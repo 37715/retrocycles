@@ -2802,7 +2802,7 @@ public:
 
 static void sg_LightMatchActions() {
     sg_LightSubmenu actions("match actions");
-    actions.SetCenter(-.68f);actions.SetTop(.38f);actions.SetRowSpacing(.12f);
+    actions.SetCenter(-.68f);actions.SetTop(.38f);actions.SetRowSpacing(.078f);
     uMenuItemExit back(&actions,tOutput("back"),tOutput("return to the match menu."));
     uMenuItemFunction players(&actions,tOutput("player moderation"),tOutput("ignore or vote to kick a player."),ePlayerNetID::PoliceMenu);
     std::unique_ptr<uMenuItemFunction> vote;
@@ -2822,16 +2822,17 @@ static void sg_LightRestartMatch() {
 
 static void sg_LightSettings() {
     sg_LightSubmenu settings("settings");
-    settings.SetCenter(-.68f);settings.SetTop(.38f);settings.SetRowSpacing(.12f);
+    settings.SetCenter(-.68f);settings.SetTop(.38f);settings.SetRowSpacing(.078f);
     uMenuItemExit back(&settings,tOutput("back"),tOutput("return to the previous menu."));
     std::unique_ptr<uMenuItem> sound(sr_ClassicSoundItem(&settings));
     uMenuItemFunction visuals(&settings,tOutput("visuals"),tOutput("display, camera and graphics."),sr_ClassicVisualsMenu);
     uMenuItemFunction player(&settings,tOutput("player & controls"),tOutput("name, colour and driving controls."),sg_PlayerMenu);
+    settings.SetGroupGapBefore(sound->GetID(),.04f);
     settings.Enter();
 }
 static void sg_LightPlay() {
     uMenu play(tOutput("play"),false);
-    play.SetCenter(-.78f);play.SetTop(.30f);play.SetBot(-.55f);play.SetRowSpacing(.14f);
+    play.SetCenter(-.78f);play.SetTop(.30f);play.SetBot(-.55f);play.SetRowSpacing(.078f);
     uMenuItemExit back(&play,tOutput("back"),tOutput("return to the opening menu."));
     uMenuItemFunction practice(&play,tOutput("practice"),tOutput("practice with computer opponents."),sg_SinglePlayerGame);
     uMenuItemFunction online(&play,tOutput("online"),tOutput("find a community server."),gServerBrowser::BrowseMaster);
@@ -2849,7 +2850,7 @@ void MainMenu(bool ingame) {
     SDL_WM_SetCaption("retrocycles", "retrocycles");
     uMenu menu(tOutput(ingame ? "menu" : "retrocycles"),false);
     menu.SetCenter(-.44f);menu.SetTop(.42f);menu.SetBot(-.55f);
-    if(!ingame) {menu.SetCenter(-.78f);menu.SetTop(.19f);menu.SetRowSpacing(.14f);}
+    if(!ingame) {menu.SetCenter(-.78f);menu.SetTop(.19f);menu.SetRowSpacing(.078f);}
     if(ingame) sg_IngameMenu=&menu;
     else rViewport::Update(MAX_PLAYERS);
     if(ingame) {
@@ -2861,6 +2862,7 @@ void MainMenu(bool ingame) {
         uMenuItemFunction teams(&menu,tOutput("team menu"),tOutput("join a team or spectate."),gTeam::TeamMenu);
         uMenuItemFunction settings(&menu,tOutput("settings"),tOutput("change player, display and audio settings."),sg_LightSettings);
         uMenuItemExit resume(&menu,tOutput("resume"),tOutput("return to the current match."));
+        menu.SetGroupGapBefore(leave.GetID(),.04f);
         menu.SetSelected(resume.GetID());menu.Enter();
         sg_IngameMenu=NULL;sr_con.SetHeight(7);
     } else {
@@ -2868,6 +2870,7 @@ void MainMenu(bool ingame) {
         uMenuItemFunction help(&menu,tOutput("how to play"),tOutput("read the rules and default controls."),sg_LightHelp);
         uMenuItemFunction settings(&menu,tOutput("settings"),tOutput("change player, display and audio settings."),sg_LightSettings);
         uMenuItemFunction play(&menu,tOutput("play"),tOutput("choose online or practice."),sg_LightPlay);
+        menu.SetGroupGapBefore(quit.GetID(),.04f);
         menu.Enter();
     }
 #else

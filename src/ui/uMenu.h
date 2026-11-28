@@ -88,7 +88,23 @@ public:
     float focusY=0;
     int lastFocus=-1;
     void SetRowSpacing(REAL spacing) {rowSpacing=spacing;}
+    // IDs are resolved to item identities, so reversing/reordering is safe.
+    void SetFooter(int index);
+    void SetGroupGapBefore(int index,REAL gap=.04f);
     static bool BackgroundHasArtwork();
+protected:
+    uMenuItem* footerItem=nullptr;
+    bool drawingItems=false;
+    int FooterIndex() const;
+    REAL RowOffset(int index) const;
+    REAL ContentHeight() const;
+    REAL ContentTop() const {return menuTop-.1f;}
+    REAL FooterY() const;
+    REAL ContentBottom() const;
+    void UpdateLightLayout();
+    void MoveSelection(int direction,int count=1);
+    void RenderLightItems();
+public:
 #endif
 
     static FUNCPTR IdleFunc(){return idle;}
@@ -186,6 +202,9 @@ public:
 
     virtual ~uMenuItem()
     {
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+        if(menu && menu->footerItem==this)menu->footerItem=nullptr;
+#endif
         if (menu && idnum >= 0)
             menu->items.Remove(this,idnum);
     }
@@ -214,6 +233,7 @@ public:
     virtual bool Event(SDL_Event &){return false;} // if the key c is
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
     virtual bool CapturesPointer() const { return false; }
+    REAL groupGapBefore=0;
     // Bounds are recorded by the actual draw path, including custom row transforms.
     bool pointerValid = false;
     REAL pointerLeft, pointerRight, pointerBottom, pointerTop;
@@ -254,7 +274,12 @@ public:
                   const tOutput &text = ExitText(),
                   const tOutput &help = ExitHelp())
             :uMenuItem(M,help)
-    ,t(text){}
+    ,t(text){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+        // Resume and quit also use this class; only Back is a footer.
+        if(tString(text)=="back")M->SetFooter(GetID());
+#endif
+    }
 
     // displays the menuitem at position x,y. set selected to true
     // if the item is currently under the cursor
