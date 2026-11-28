@@ -1,0 +1,69 @@
+LINE preview 11 - original bikes and one-player settings - 3 October 2026
+
+SHIPPED CHANGE
+Original body, front-wheel and rear-wheel meshes are restored byte-for-byte,
+with the original wheel transforms. Player colours form a brighter core with
+an emissive rim and compact additive halo. Walls still occlude the halo, which
+does not write depth and is omitted from reflections. Trail materials and
+physics remain unchanged.
+
+Settings -> player & controls opens directly into name, colours, binds,
+camera setup, back. One local player occupies the full viewport, including
+imported split-screen profiles. The colours submenu edits the original RGB
+values. Binds combines gameplay, camera and relevant general controls with
+their original binding scopes. Separate camera-input, instant-chat, team,
+spectator and account settings are absent from this player menu. Existing
+saved bindings remain compatible; camera setup values are unchanged.
+Player settings use a plain cool background and small steady scroll cues.
+Classic retains its original menu and viewport behavior.
+
+EXECUTED VERIFICATION
+- Red/green model gate: preview 10 failed original-mesh equality; all three
+  staged preview 11 model files match upstream exactly.
+- Red/green native menu regression: old multi-player navigation failed the
+  five-row direct-menu assertion; the simplified menu passed.
+- Native player test: RGB editing, gameplay rebinding, camera rebinding and
+  general scoreboard rebinding reach the correct player scopes. Camera/back
+  navigation passes. An imported split-screen configuration collapses to one
+  viewport and player 1, with all other local players inactive. Exit 0.
+- Native studio test: bike renders with original geometry and luminous rim.
+  An opaque foreground completely occludes the halo. Depth-write mask, shader
+  and blend state are restored. Floor reflection order test passes. Exit 0.
+- Forty-second native gameplay test: steering, repeated rounds, pause/resume,
+  camera changes, scoreboard, axes cue, resize to 1280x720 and back to
+  1920x1080. Actual arena reset accepts configured chat, submits typed text,
+  restores idle state and retains unrelated deferred callbacks. Exit 0.
+- Native presentation regression: pause blur, animated reset loading, modal
+  suspension, completion and server discovery cancellation pass. The start
+  countdown preserves a sharp scene edge without blur or veil. Exit 0.
+- All captured frames report GL=0, MSAA=4 and cursor=1.
+- Native player, binds, colours, camera, studio and gameplay screenshots
+  inspected for layout and visibility.
+- Git diff --check passes.
+
+LIMITATIONS
+Checks use native offline gameplay and controlled fixtures. Extended live
+multiplayer, hardware and accessibility testing remain outside this pass.
+Existing K/D counts are session-observed; custom/localized online notices can
+leave kills uncounted. See READ-ME.txt. Identical compiled core objects establish
+unchanged translation units, not a complete deterministic parity proof.
+
+RELEASE SHA256
+aed74e7ee004c4f9a8a21527abd6006948534b29fea682b7d53be4266469d9e2
+
+RELEASE GATES
+Light release built successfully (106 units). Classic release built successfully (102 units).
+Runtime assets: PASS
+{
+  "gCycleMovement": "8495620c3c3a07d946f4ed5f7796d5372e0f1783d0cf9663e85330358f84b253",
+  "eGrid": "9adf25fa51b36d34dd17b0ea7da872fb9697c62a79542f2ac81b427efafe2838",
+  "eGameObject": "4f494054f29cf12fbf5be19edf51fe9364195da889792f3a2e92ddebb4de5573",
+  "gAIBase": "af7ad68cf93719660f7abd745ddcc5c4d668a51af9f08e1c4dc4ba0bba87fba8",
+  "gAICharacter": "0241a1327c7133b9a2cd31753a2f107afd2b0963c0714546d06c0aba712128af",
+  "nNetwork": "9cd7324a6bf1f85bd31564dbd167271c2bc0d2eee0761f746284f31c76adafbd",
+  "nNetObject": "25ab87441f4a5a58e2285b0274b4a4291ee182400b61a97162e76b042daf19cb"
+}
+Seven core simulation/network objects are byte-identical: PASS
+
+REVIEW
+Independent read-only review: bike meshes, binding scopes, single-player behavior and render state checked. A dedicated-build guard mismatch was found and fixed. Light client release hash is unchanged after the guard fix. Light dedicated build passed (101 units). No other concrete findings in menu background restoration or scroll cues.

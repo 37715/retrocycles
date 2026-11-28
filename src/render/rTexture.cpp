@@ -690,7 +690,11 @@ void rISurfaceTexture::Upload( rSurface & surface )
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
 
     int format;
-    if (sr_texturesTruecolor)
+    if (sr_texturesTruecolor
+#ifdef AA_LIGHT_EDITION
+        || true // Full colour and alpha precision for the new materials and font atlas.
+#endif
+       )
         if (storageHack_ || ( storeAlpha_ && texalpha ) )
             format=GL_RGBA8;
         else

@@ -1,0 +1,1 @@
+PASS: Predict objects off survives process restart.

@@ -1,0 +1,4 @@
+pixels=14988 projected=640,311.437,0.792567 texture=1,1,0,0
+pixels=14991 projected=640,311.437,0.793901 texture=1,1,0,0
+pixels=15020 projected=640,311.437,0.795531 texture=1,1,0,0
+PASS: actual remote bike death position + server notice render visible points and splash in gameplay frame.

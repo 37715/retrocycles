@@ -1,0 +1,1 @@
+PASS: 121-event reset batch reaches real GameLoop directly; trailing brake release clears the held binding.

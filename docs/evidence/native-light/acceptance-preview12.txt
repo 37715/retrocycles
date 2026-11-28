@@ -1,0 +1,84 @@
+LINE preview 12 - tactile audio and modern display preferences - 4 October 2026
+
+SHIPPED CHANGE
+Audio assets now use short mechanical clicks, ceramic transients, pressure
+pops, layered impact/debris and textured propulsion. Original spatial mixing,
+engine pitch modulation, event timing and master volume remain intact.
+Play order is online, practice, back. Online calls master discovery/server
+browser directly, without the legacy network menu.
+
+Display opens directly into quality preset, window mode, output resolution,
+render resolution, frame rate limit, v-sync, edge smoothing, materials,
+reflections, shadows, apply changes, back. Click selectors to cycle or use
+left/right. Choices are staged: apply saves; back discards unapplied edits.
+Performance uses 67% scale, no MSAA, simple materials, no object reflections
+or floor shadows. Balanced uses 85%, 2x MSAA, glossy materials and shadows,
+without object reflections. Quality uses 100%, 4x MSAA and all effects.
+
+Render scale reduces the actual 3D raster viewport and upscales it before
+native HUD drawing. Menu, HUD, chat and scoreboard remain full resolution.
+World-space player labels soften with reduced arena resolution. Simple
+materials skip specular/environment shading. Reflections and shadows skip
+extra geometry when disabled. Apply clears cached geometry lists so effects
+switch correctly on existing walls. Hardware MSAA fallback is downward.
+No physics, visibility distance, camera behavior or network change.
+
+EXECUTED VERIFICATION
+- Red/green audio gate: previous focus sound lacked a crisp broadband attack;
+  all new focus/activation/turn attacks pass. All six staged PCM assets pass
+  format, energy, headroom, DC-offset, boundary and loop-continuity checks.
+- Red/green menu regression: previous play ordering failed (exit 121).
+  Updated order and direct display page pass native navigation.
+- Native click selects the performance preset. Applied performance/quality
+  change actual render preferences and the SDL MSAA context (0/4 samples).
+  Unapplied edits are discarded; back returns to the correct parent.
+- Native 50/67/85/100% scale test verifies actual raster dimensions, complete
+  output coverage and a sharp 1px UI stroke after upscaling. Reflection/shadow
+  off gates suppress drawing. No GL errors.
+- Native cached-wall regression: apply reflections/shadows off without a
+  context reset; the existing display list is cleared, recreated and produces
+  changed pixels. Re-enable both; newly cached rendering matches the original
+  within two channel levels. Exit 0.
+- Native root -> play -> online reaches master discovery and Server Browser
+  directly. No intermediate network menu. Browser frame GL=0, cursor=1.
+- Forty-second native gameplay at quality: steering, rounds, pause/resume,
+  camera changes, scoreboard, 1280x720/1920x1080 resize and actual reset chat.
+  Reset input submits typed chat, restores idle state and preserves unrelated
+  deferred callbacks. Exit 0.
+- Forty-second native gameplay at performance: 67% rendering, simple shading,
+  no object reflections/shadows, MSAA off; same steering, pause, camera,
+  scoreboard and resize coverage. Exit 0. Captured frames report GL=0 and
+  cursor=1. Quality frames use 4 samples; performance frames use 0.
+- Native menus and gameplay screenshots inspected at both quality settings.
+- Native presentation regression passes: pause blur, reset animation, sharp
+  countdown, completion, modal suspension and discovery cancellation. Exit 0.
+- Independent read-only review caught stale cached-effect geometry; apply
+  invalidation and native off/on regression added. No remaining important
+  findings in renderer state, HUD placement, preferences, guards or navigation.
+- Git diff --check passed.
+
+LIMITATIONS
+Tests establish actual rendering/control behavior, not a universal FPS gain.
+Performance benefits depend on hardware and whether the GPU is the bottleneck.
+Audio waveform checks establish signal quality; perceived sound style remains
+subjective. Extended high-DPI, device/driver and live multiplayer testing remain
+outside this pass. Existing K/D notice limitations are unchanged; see READ-ME.
+Matching core object hashes are not a complete deterministic parity proof.
+
+RELEASE SHA256
+a3dd82142ed0b8efc2bbcb1bf78e34b45a4851d069ac46472aa8b24eb73f3763
+
+RELEASE GATES
+Runtime assets: PASS
+{
+  "gCycleMovement": "8495620c3c3a07d946f4ed5f7796d5372e0f1783d0cf9663e85330358f84b253",
+  "eGrid": "9adf25fa51b36d34dd17b0ea7da872fb9697c62a79542f2ac81b427efafe2838",
+  "eGameObject": "4f494054f29cf12fbf5be19edf51fe9364195da889792f3a2e92ddebb4de5573",
+  "gAIBase": "af7ad68cf93719660f7abd745ddcc5c4d668a51af9f08e1c4dc4ba0bba87fba8",
+  "gAICharacter": "0241a1327c7133b9a2cd31753a2f107afd2b0963c0714546d06c0aba712128af",
+  "nNetwork": "9cd7324a6bf1f85bd31564dbd167271c2bc0d2eee0761f746284f31c76adafbd",
+  "nNetObject": "25ab87441f4a5a58e2285b0274b4a4291ee182400b61a97162e76b042daf19cb"
+}
+Seven core simulation/network objects are byte-identical: PASS
+
+Light release (107 units) and Classic release (102 units) build successfully.

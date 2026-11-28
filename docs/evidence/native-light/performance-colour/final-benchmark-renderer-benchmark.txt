@@ -1,0 +1,7 @@
+vendor=ATI Technologies Inc. renderer=AMD Radeon RX 6650 XT resolution=1920x1080 samples=4
+trial=0 ms=2.27404 fps=439.746
+trial=1 ms=2.18298 fps=458.089
+trial=2 ms=2.21116 fps=452.251
+trial=3 ms=2.21538 fps=451.39
+trial=4 ms=2.18433 fps=457.806
+PASS: maximum-quality renderer stress scene, 192 segments with shadow replay.

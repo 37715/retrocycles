@@ -1,0 +1,4 @@
+choose team for Player 1
+0 exits this menu and returns to the previous level
+1 quits the game and enters spectator mode.
+2 creates a new team and lets the current player join it, or, if that is not possible, joins any team.

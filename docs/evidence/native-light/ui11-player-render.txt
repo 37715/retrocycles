@@ -1,0 +1,4 @@
+80 GL=0 samples=4 menu=1 cursor=1 size=1920x1080
+81 GL=0 samples=4 menu=1 cursor=1 size=1920x1080
+82 GL=0 samples=4 menu=1 cursor=1 size=1920x1080
+83 GL=0 samples=4 menu=1 cursor=1 size=1920x1080

@@ -1,0 +1,7 @@
+frame=0 changed=7315 bright=696 x=568..711
+frame=1 changed=7450 bright=661 x=1126..1268
+frame=2 changed=0 bright=0 x=1280..-1
+frame=3 changed=7315 bright=251 x=568..711
+frame=4 changed=0 bright=0 x=1280..-1
+frame=5 changed=0 bright=0 x=1280..-1
+PASS: +30 pts bright, centred at projected death, legible at right edge, visible at 1.8s, expired after 2.2s, offscreen deaths hidden and GL state restored.

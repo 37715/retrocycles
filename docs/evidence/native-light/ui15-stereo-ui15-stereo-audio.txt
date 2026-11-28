@@ -1,0 +1,7 @@
+focus: PASS; peak=0.0700073, stereo difference ratio=0.0440064, positional gains verified
+activate: PASS; peak=0.125, stereo difference ratio=0.0769205, positional gains verified
+turn: PASS; peak=0.160004, stereo difference ratio=0.0499273, positional gains verified
+crash: PASS; peak=0.209991, stereo difference ratio=0.135897, positional gains verified
+scrape: PASS; peak=0.0871582, stereo difference ratio=0.0844817, positional gains verified
+cyclrun: loop seam peak step=0.0027771; cyclrun: PASS; peak=0.0524902, stereo difference ratio=0.0696846, positional gains verified
+PASS: six staged stereo WAVs decoded and mixed; panning and propulsion wrap verified.

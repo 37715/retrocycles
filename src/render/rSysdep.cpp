@@ -32,6 +32,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #endif
 
 #include "rSysdep.h"
+#include "rLightUI.h"
 #include "tInitExit.h"
 #include "tDirectories.h"
 #include "tSysTime.h"
@@ -827,7 +828,17 @@ void rSysDep::SwapGL(){
     }
 
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    sr_LightPresentation();
+#endif
     rPerFrameTask::DoPerFrameTasks();
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+#ifdef AA_TEST_DRIVER
+    extern void aaTestPresentationFrame();
+    aaTestPresentationFrame();
+#endif
+    sr_LightPresentationFrameEnd();
+#endif
 
     // unlock the mutex while waiting for the swap operation to finish
     SDL_mutexV(  sr_netLock );
@@ -981,7 +992,11 @@ void  rSysDep::ClearGL(){
         }
         */
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+        glClearColor(.955f,.974f,.989f,1);
+#else
         glClearColor(0.0,0.0,0.0,1.0);
+#endif
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
 }

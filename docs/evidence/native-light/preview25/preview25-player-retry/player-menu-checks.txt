@@ -1,0 +1,1 @@
+PASS: six-row player menu; Predict objects Enter and left/right update existing PREDICT_OBJECTS; RGB editing, bind scopes, camera setup and navigation pass; imported split-screen configuration collapses to player 1.

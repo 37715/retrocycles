@@ -1,0 +1,1 @@
+PASS: direct five-row player menu; RGB editing; gameplay, camera and global binding edits reach their correct player scopes; camera setup and back navigation; imported split-screen configuration collapses to player 1 only.

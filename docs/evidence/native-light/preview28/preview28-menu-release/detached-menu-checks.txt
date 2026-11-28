@@ -1,0 +1,1 @@
+PASS: detached root/window title, animated frame changes, pointer activation, nested settings/play/back and import-only legacy preferences.

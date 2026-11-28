@@ -1,0 +1,19 @@
+Final native gameplay capture log (preserved from tool output before the
+subsequent material-scene check reused render-checks.txt):
+0 GL=0 samples=4 menu=1 cursor=1 size=1920x1080
+17 GL=0 samples=4 menu=1 cursor=1 size=1920x1080
+1 GL=0 samples=4 menu=0 cursor=0 size=1920x1080
+2 GL=0 samples=4 menu=0 cursor=0 size=1920x1080
+3 GL=0 samples=4 menu=0 cursor=0 size=1920x1080
+4 GL=0 samples=4 menu=1 cursor=1 size=1920x1080
+5 GL=0 samples=4 menu=0 cursor=0 size=1920x1080
+12 GL=0 samples=4 menu=0 cursor=0 size=1280x720
+13 GL=0 samples=4 menu=0 cursor=0 size=1920x1080
+14 GL=0 samples=4 menu=0 cursor=0 size=1920x1080
+15 GL=0 samples=4 menu=0 cursor=0 size=1920x1080
+16 GL=0 samples=4 menu=0 cursor=0 size=1920x1080
+Exit code 0. USE_DISPLAYLISTS 1. Main/play/local, steering, collision/death,
+round transitions, pause/resume, two fullscreen toggles, camera changes, scores.
+The last production change afterward explicitly disables fixed-function
+lighting for deferred bike contact shadows. The final smoke build and material
+checks were rerun; the 40-second gameplay run was not redundantly repeated.

@@ -1,0 +1,4 @@
+frame=0 visible pixels=1109
+frame=1 visible pixels=3666
+frame=2 visible pixels=0
+PASS: visible kill marker at offset death position, holds through 0.75s, expires, preserves GL state.

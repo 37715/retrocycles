@@ -1,0 +1,1 @@
+PASS: real client core-dump notice queues a fresh visible world effect after the crash lifetime; duplicate notice suppressed; client match-reset clears K/D/effects; next match credits normally.

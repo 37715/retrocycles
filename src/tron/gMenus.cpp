@@ -744,6 +744,10 @@ public:
 };
 
 void do_con(){
+#ifdef AA_LIGHT_EDITION
+    sgLightResetIdleScope resetIdle;
+    sg_LightResetInputClear();
+#endif
     su_ClearKeys();
         
     se_ChatState( ePlayerNetID::ChatFlags_Console, true );
@@ -763,6 +767,10 @@ void do_con(){
     se_SetShowScoresAuto(true);
     sr_con.SetHeight(7,false);
 }
+#endif
+
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+void sg_LightResetConsoleDispatch() {st_DoToDoOnly(&do_con);}
 #endif
 
 void sg_ConsoleInput(){
@@ -930,24 +938,54 @@ public:
 
 
 void sg_PlayerMenu(int Player){
+#ifdef AA_LIGHT_EDITION
+    Player=0;
+#endif
+    ePlayer *p = ePlayer::PlayerConfig(Player);
+    if(!p) return;
     tOutput name;
     name.SetTemplateParameter(1, Player+1);
 
     name << "$player_menu_text";
 
 
+#ifdef AA_LIGHT_EDITION
+    uMenu playerMenu(tOutput("player & controls"),false);
+#ifndef DEDICATED
+    playerMenu.SetPlainBackground();
+#endif
+    playerMenu.SetCenter(-.42f);
+    uMenuItemExit back(&playerMenu,tOutput("back"),tOutput("return to settings."));
+#else
     uMenu playerMenu(name);
+#endif
 
     uMenu camera_menu("$player_camera_text");
+#ifdef AA_LIGHT_EDITION
+    uMenu colours(tOutput("colours"),false);
+#ifndef DEDICATED
+    camera_menu.SetPlainBackground();colours.SetPlainBackground();
+#endif
+    colours.SetCenter(-.42f);
+    uMenuItemExit colourBack(&colours,tOutput("back"),tOutput("return to player & controls."));
+    ArmageTron_color_menuitem B(&colours,"$player_blue_text","$player_blue_help",p->rgb,2);
+    ArmageTron_color_menuitem G(&colours,"$player_green_text","$player_green_help",p->rgb,1);
+    ArmageTron_color_menuitem R(&colours,"$player_red_text","$player_red_help",p->rgb,0);
+#ifndef DEDICATED
+    extern void se_LightCameraMenu();
+    uMenuItemFunction cm(&playerMenu,tOutput("camera setup"),tOutput("height, distance, angle and fov. changes apply immediately."),se_LightCameraMenu);
+#else
+    uMenuItemSubmenu cm(&playerMenu,&camera_menu,"$player_camera_help");
+#endif
+    uMenuItemFunctionInt binds(&playerMenu,tOutput("binds"),tOutput("change your keys and mouse controls."),&su_InputConfig,0);
+    uMenuItemToggle predict(&playerMenu,tOutput("predict objects"),tOutput("on reduces apparent network lag; off follows server timing. changes apply immediately."),sr_predictObjects);
+    uMenuItemSubmenu colourEntry(&playerMenu,&colours,tOutput("choose your bike colour."));
+#else
     uMenu chat_menu("$player_chat_text");
     //  name.Clear();
     chat_menu.SetCenter(-.5);
 
     uMenuItemString *ic[MAX_INSTANT_CHAT];
-
-    ePlayer *p = ePlayer::PlayerConfig(Player);
-    if (!p)
-        return;
 
     int i;
     for(i=MAX_INSTANT_CHAT-1;i>=0;i--){
@@ -1018,8 +1056,9 @@ void sg_PlayerMenu(int Player){
     uMenuItemFunctionInt inc(&playerMenu,"$player_input_text",
                              "$player_input_help",
                              &su_InputConfig,Player);
+#endif
 
-
+#ifndef AA_LIGHT_EDITION
     camera_menu.SetCenter(.3);
 
     uMenuItemToggle cam_glance
@@ -1099,16 +1138,23 @@ void sg_PlayerMenu(int Player){
     cam_s.NewChoice("$player_camera_initial_smrt_text","$player_camera_initial_smrt_help",CAMERA_SMART);
     cam_s.NewChoice("$player_camera_initial_ext_text","$player_camera_initial_ext_help",CAMERA_FOLLOW);
     cam_s.NewChoice("$player_camera_initial_free_text","$player_camera_initial_free_help",CAMERA_FREE);
+#endif
 
+#ifdef AA_LIGHT_EDITION
+    uMenuItemString n(&playerMenu,tOutput("name"),tOutput("your name in matches and chat."),p->name,16);
+#else
     uMenuItemString n(&playerMenu,
                       "$player_name_text",
                       "$player_name_help",
                       p->name, 16);
+#endif
 
     playerMenu.Enter();
 
+#ifndef AA_LIGHT_EDITION
     for(i=MAX_INSTANT_CHAT-1; i>=0; i--)
         delete ic[i];
+#endif
 
 
     // request network synchronisation if the server can handle it
@@ -1145,6 +1191,9 @@ VOIDFUNC viewport_menu_x;
 
 
 void sg_PlayerMenu(){
+#ifdef AA_LIGHT_EDITION
+    sg_PlayerMenu(0);
+#else
     uMenu Player_men("$player_mainmenu_text");
 
 
@@ -1180,6 +1229,7 @@ void sg_PlayerMenu(){
     for(i=MAX_VIEWPORTS-1;i>=0;i--){
         delete names[i];
     }
+#endif
 }
 
 

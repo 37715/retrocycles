@@ -155,6 +155,9 @@ static nSettingItem<tString> gg_mp_title("TEXTURE_MP_TITLE", sg_mp_title);
 
 void gLogo::Display()
 {
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    return; // The native menu draws the edition identity as live typography.
+#endif
 #ifndef DEDICATED
     if (!sr_glOut)
         return;

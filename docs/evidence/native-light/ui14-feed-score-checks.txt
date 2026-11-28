@@ -1,0 +1,1 @@
+PASS: 2x activity feed writes zero pixels while scoreboard is open.

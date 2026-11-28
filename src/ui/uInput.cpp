@@ -33,6 +33,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rConsole.h"
 #include "uMenu.h"
 #include "tSysTime.h"
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+#include <vector>
+#include <memory>
+#endif
 
 bool su_mouseGrab = false;
 
@@ -305,6 +309,12 @@ public:
             {
                 keymap[keysym] = NULL;
                 keymap[keysym]=uBindPlayer::NewBind(s);
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+                if(keymap[keysym]->act) {
+                    const std::string action(keymap[keysym]->act->internalName);
+                    if(action=="LOOK_LEFT" || action=="LOOK_RIGHT" || action=="BANK_UP" || action=="BANK_DOWN") {keymap[keysym]=NULL;return;}
+                }
+#endif
                 if (!keymap[keysym]->act)
                 {
                     keymap[keysym]=NULL;
@@ -681,6 +691,9 @@ class uMenuItemInput: uMenuItem{
     int         ePlayer;
     bool        active;
 public:
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    virtual bool CapturesPointer() const { return active; }
+#endif
     uMenuItemInput(uMenu *M,uAction *a,int p)
             :uMenuItem(M,a->helpText),act(a),ePlayer(p),active(0){
     }
@@ -862,6 +875,29 @@ static void s_InputConfigGeneric(int ePlayer, uAction *&actions,const tOutput &t
 }
 
 void su_InputConfig(int ePlayer){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    uMenu menu(tOutput("binds"),false);
+    menu.SetPlainBackground();
+    menu.SetCenter(-.42f);
+    uActionTooltip::Disable(1);
+    std::vector<std::unique_ptr<uMenuItemInput> > rows;
+    auto append=[&](uAction*& actions,int player,bool global) {
+        uAction::Sort<Input_Comparator>(actions);
+        for(uAction* action=actions;action;action=action->Next()) {
+            const std::string id(action->internalName);
+            if(id=="LOOK_LEFT" || id=="LOOK_RIGHT" || id=="BANK_UP" || id=="BANK_DOWN") continue;
+            if(id.compare(0,13,"INSTANT_CHAT_")==0 || id.compare(0,5,"MOVE_")==0 || id=="TOGGLE_SPECTATOR") continue;
+            if(global && id!="INGAME_MENU" && id!="SCORE" && id!="TOGGLE_FULLSCREEN" &&
+               id!="PAUSE_GAME" && id!="CONSOLE_INPUT" && id!="SCREENSHOT" &&
+               id!="MESS_UP" && id!="MESS_DOWN" && id!="MESS_END") continue;
+            rows.emplace_back(new uMenuItemInput(&menu,action,player));
+        }
+    };
+    append(s_playerActions,1,false);append(s_cameraActions,1,false);append(s_globalActions,0,true);
+    uMenuItemExit back(&menu,tOutput("back"),tOutput("return to player & controls."));
+    menu.ReverseItems();
+    menu.Enter();
+#else
 
     tOutput name;
     name.SetTemplateParameter(1, ePlayer+1);
@@ -869,6 +905,7 @@ void su_InputConfig(int ePlayer){
     name << "$input_for_player";
 
     s_InputConfigGeneric(ePlayer,s_playerActions,name);
+#endif
 }
 
 void su_InputConfigCamera(int player){

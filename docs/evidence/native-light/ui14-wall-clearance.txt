@@ -1,0 +1,1 @@
+nearest active wall endpoint distance from bike centre=1.14999; rear wheel radius=1.122

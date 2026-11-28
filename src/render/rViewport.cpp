@@ -283,6 +283,12 @@ rViewport * rViewportConfiguration::CurrentViewport(int i){
 }
 
 void rViewportConfiguration::UpdateConf(){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    // The Light edition has one local player and one full-size viewport,
+    // including when an older profile contains split-screen preferences.
+    next_conf_num=0;
+    sr_viewportBelongsToPlayer[0]=s_newViewportBelongsToPlayer[0]=0;
+#endif
     conf_num = next_conf_num;
 }
 

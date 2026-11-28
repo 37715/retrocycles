@@ -1,0 +1,1 @@
+PASS: actual GL ray span = 180 degrees across three panoramic slices; no projection inversion.

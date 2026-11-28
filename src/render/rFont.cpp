@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
 #include "rFont.h"
+#include "rLightFont.h"
 #include "rScreen.h"
 #include "tConfiguration.h"
 #include "tColor.h"
@@ -140,6 +141,10 @@ void rFont::OnSelect( bool enforce )
 #ifndef DEDICATED
     // wrap around so we can use the transparent pixel on the right side on the left
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+#ifdef AA_LIGHT_EDITION
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+#endif
 #endif
 }
 
@@ -218,6 +223,10 @@ rTextField::rTextField(REAL Left,REAL Top,
         :parIndent(0),
         left(Left),top(Top),cwidth(Cwidth),cheight(Cheight),
         F(f),x(0),y(0),realx(0),cursor(0),cursorPos(0){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    sr_LightFontViewport();
+#endif
+#if !defined(AA_LIGHT_EDITION) || defined(DEDICATED)
     if ( cwidth*sr_screenWidth < sr_bigFontThresholdWidth*2 || cheight*sr_screenHeight < sr_bigFontThresholdHeight*2 )
         F=&rFont::s_defaultFontSmall;
     if (cwidth*sr_screenWidth <= sr_smallFontThresholdWidth*2 + 1E-4)
@@ -235,6 +244,7 @@ rTextField::rTextField(REAL Left,REAL Top,
         top = Pixelize(top, sr_screenHeight);
     }
 
+#endif
     color_ = defaultColor_;
 
     width = int((1-Left)/cwidth);
@@ -254,6 +264,13 @@ REAL rTextField::AspectWidthMultiplier()
     return std::min(((4.0f/3.0f)*sr_screenHeight)/sr_screenWidth,1.0f);
 }
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+void rTextField::SetFixedWidth() {
+    lightFixedWidth=true;
+    lightFixedHeight=sr_LightFixedTextHeight(cheight,cwidth);
+}
+#endif
+
 REAL rTextField::AspectHeightMultiplier()
 {
     return std::min(((3.0f/4.0f)*sr_screenWidth)/sr_screenHeight,1.0f);
@@ -272,17 +289,29 @@ rTextField::~rTextField(){
     RenderEnd();
 
     if (cursor && sr_glOut){
+#ifdef AA_LIGHT_EDITION
+        glColor4f(.16f,.20f,.27f,1);
+#else
         if (cursor==2)
             glColor4f(1,1,1,.5);
         else
             glColor3f(1,1,0);
+#endif
 
         //    glDisable(GL_TEXTURE);
         glDisable(GL_TEXTURE_2D);
 
+#ifdef AA_LIGHT_EDITION
+        const float pixel=sr_LightPixelWidth();
+        const float cursorLeft=std::round((cursor_x+1)/pixel)*pixel-1;
+        BeginQuads();
+        glVertex2f(cursorLeft,cursor_y);glVertex2f(cursorLeft+pixel,cursor_y);
+        glVertex2f(cursorLeft+pixel,cursor_y-cheight);glVertex2f(cursorLeft,cursor_y-cheight);
+#else
         BeginLines();
         glVertex2f(cursor_x,cursor_y);
         glVertex2f(cursor_x,cursor_y-cheight);
+#endif
         RenderEnd();
     }
 #endif
@@ -308,11 +337,20 @@ void rTextField::FlushLine(int len,bool newline){
     REAL g = color_.g_;
     REAL b = color_.b_;
     REAL a = color_.a_;
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    // Legacy messages often request white text. Keep their hues readable on ivory.
+    const REAL lightLuma=.2126f*r+.7152f*g+.0722f*b;
+    if(lightLuma>.64f) {const REAL scale=.38f/lightLuma;r*=scale;g*=scale;b*=scale;}
+#endif
 
     if (sr_glOut)
     {
         // render bright background
-        if ( color_.IsDark() )
+        if ( color_.IsDark()
+#ifdef AA_LIGHT_EDITION
+             && false // Dark text is the normal light-theme foreground, without a white box.
+#endif
+           )
         {
             RenderEnd(true);
             glDisable(GL_TEXTURE_2D);
@@ -353,7 +391,11 @@ void rTextField::FlushLine(int len,bool newline){
             sr_lastSelected = 0;
         }
         for (i=0;i<=len;i++){
+#ifdef AA_LIGHT_EDITION
+            REAL l=left+lightAdvance;
+#else
             REAL l=left+realx*cwidth;
+#endif
             REAL t=top-y*cheight;
             
             if (0 <= cursorPos--){
@@ -361,7 +403,12 @@ void rTextField::FlushLine(int len,bool newline){
                 cursor_y=t;
             }
             if (i<len){
+#ifdef AA_LIGHT_EDITION
+                sr_LightGlyph(static_cast<unsigned char>(buffer[realx]),l,t,lightFixedWidth ? lightFixedHeight : cheight);
+                lightAdvance+=lightFixedWidth ? cwidth : sr_LightGlyphAdvance(static_cast<unsigned char>(buffer[realx]),cheight);
+#else
                 F->Render(buffer[realx],l,t,l+cwidth,t-cheight);
+#endif
                 realx++;
             }
         }
@@ -376,6 +423,9 @@ void rTextField::FlushLine(int len,bool newline){
     */
 
     if (newline){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+        lightAdvance=0;
+#endif
         y++;
         realx=x=0;
     }
@@ -444,6 +494,13 @@ rTextField & rTextField::operator<<(unsigned char c){
 rTextField & rTextField::StringOutput(const char * c, ColorMode colorMode )
 {
 #ifndef DEDICATED
+#ifdef AA_LIGHT_EDITION
+    auto pendingWidth=[this]() {
+        float value=lightAdvance;
+        for(int k=realx;k<x;++k) value+=sr_LightGlyphAdvance(static_cast<unsigned char>(buffer[k]),cheight);
+        return value;
+    };
+#endif
     // run through string
     while (*c!='\0')
     {
@@ -453,6 +510,9 @@ rTextField & rTextField::StringOutput(const char * c, ColorMode colorMode )
             // count number of nonblank characters following
             char const * nextSpace = c+1;
             int wordLen = 0;
+#ifdef AA_LIGHT_EDITION
+            float wordWidth=sr_LightGlyphAdvance(' ',cheight);
+#endif
             while ( *nextSpace != '\0' && *nextSpace != '\n' && !isblank(*nextSpace) )
             {
                 if (*nextSpace=='0' && my_strnlen(nextSpace, 8)>=8 && nextSpace[1]=='x' && colorMode != COLOR_IGNORE )
@@ -463,13 +523,22 @@ rTextField & rTextField::StringOutput(const char * c, ColorMode colorMode )
                 else
                 {
                     // count letter
+#ifdef AA_LIGHT_EDITION
+                    wordWidth+=sr_LightGlyphAdvance(static_cast<unsigned char>(*nextSpace),cheight);
+#endif
                     nextSpace++;
                     wordLen++;
                 }
             }
 
             // see if the word plus the space fit into the current line
-            if ( wordLen + x + 1 >= width )
+            if (
+#ifdef AA_LIGHT_EDITION
+                (lightFixedWidth ? wordLen+x+1>=width : pendingWidth()+wordWidth>=width*cwidth)
+#else
+                wordLen + x + 1 >= width
+#endif
+               )
             {
                 // no. Skip to the next line
                 WriteChar('\n');
@@ -484,7 +553,13 @@ rTextField & rTextField::StringOutput(const char * c, ColorMode colorMode )
         }
 
         // linebreak if line has gotten too long anyway
-        if ( x >= width )
+        if (
+#ifdef AA_LIGHT_EDITION
+            (lightFixedWidth ? x>=width : pendingWidth()>=width*cwidth)
+#else
+            x>=width
+#endif
+           )
         {
             WriteChar('\n');
             cursorPos += 1;
@@ -543,6 +618,17 @@ rTextField & rTextField::StringOutput(const char * c, ColorMode colorMode )
 }
 
 void DisplayText(REAL x,REAL y,REAL w,REAL h,const char *text,int center,int cursor,int cursorPos, rTextField::ColorMode colorMode ){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    center=-1;
+    const float available=center<0 ? .9f-x : center>0 ? x+.9f : 1.9f;
+    sr_LightFitText(text,h,available,colorMode==rTextField::COLOR_USE);
+    float measured=sr_LightTextWidth(text,h,colorMode==rTextField::COLOR_USE);
+    rTextField field(x-(center+1)*measured*.5f,y+h*.5f,w,h);
+    field.SetWidth(10000);
+    if(cursor) field.SetCursor(cursor,cursorPos);
+    field.StringOutput(text,colorMode);
+    return;
+#endif
     int colorlen = strlen(text);
 
     if ( colorMode == rTextField::COLOR_USE )

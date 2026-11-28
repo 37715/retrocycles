@@ -1,0 +1,1 @@
+PASS: 50/67/85/100% scale changes actual 3D raster dimensions, restores full output and native 1px UI strokes; disabled reflections and deferred shadows skip drawing; GL state remains valid.

@@ -1,0 +1,1 @@
+PASS: Esc during NetSyncIdle opens pause; settings open/close; resume restores game callback; Esc also opens pause during IdleInput reset wait. Cursor remains enabled.

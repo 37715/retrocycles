@@ -1,0 +1,1 @@
+ui16-camera-menu exit=0

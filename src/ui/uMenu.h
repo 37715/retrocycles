@@ -80,14 +80,30 @@ public:
     static bool          exitToMain;
 
     tOutput              title;
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    bool plainBackground=false;
+    void SetPlainBackground(bool plain=true) {plainBackground=plain;}
+    REAL rowSpacing=.078f;
+    double presentationStart=0,focusTime=0;
+    float focusY=0;
+    int lastFocus=-1;
+    void SetRowSpacing(REAL spacing) {rowSpacing=spacing;}
+    static bool BackgroundHasArtwork();
+#endif
 
-    FUNCPTR IdleFunc(){return idle;}
+    static FUNCPTR IdleFunc(){return idle;}
     static void SetIdle(FUNCPTR idle_func) {idle=idle_func;}
 
     // poll input, return true if ESC was pressed
     static bool IdleInput( bool processInput );
 
-    void SetCenter(REAL c) {center=c;}
+    void SetCenter(REAL c) {
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+        center=c>=0 ? -.55f : c;
+#else
+        center=c;
+#endif
+    }
     void SetTop(REAL t) {menuTop=t;}
     void SetBot(REAL b) {menuBot=b;spaceBelow=1+menuBot;}
     REAL GetTop() const {return menuTop;}
@@ -152,7 +168,7 @@ protected:
     tOutput helpText;
 
     void DisplayText(REAL x,REAL y,const char *text,bool selected,
-                     REAL alpha=1,int center=0,int cursor=0,int cursorPos=0, rTextField::ColorMode colorMode = rTextField::COLOR_USE );
+                     REAL alpha=1,int center=0,int cursor=0,int cursorPos=0, rTextField::ColorMode colorMode = rTextField::COLOR_USE, bool preserveCase=false );
     void DisplayTextSpecial(REAL x,REAL y,const char *text,bool selected,
                             REAL alpha=1,int center=0);
 public:
@@ -196,6 +212,21 @@ public:
     virtual void Enter(){} // if the user presses enter/space on menu
 
     virtual bool Event(SDL_Event &){return false;} // if the key c is
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    virtual bool CapturesPointer() const { return false; }
+    // Bounds are recorded by the actual draw path, including custom row transforms.
+    bool pointerValid = false;
+    REAL pointerLeft, pointerRight, pointerBottom, pointerTop;
+    void PointerBounds(REAL left, REAL bottom, REAL right, REAL top) {
+        if(!pointerValid) {
+            pointerLeft=left; pointerRight=right; pointerBottom=bottom; pointerTop=top;
+        } else {
+            pointerLeft=std::min(pointerLeft,left); pointerRight=std::max(pointerRight,right);
+            pointerBottom=std::min(pointerBottom,bottom); pointerTop=std::max(pointerTop,top);
+        }
+        pointerValid=true;
+    }
+#endif
     // pressed,mouse moved ...
     // while menuitem is active; return value: key was used
 

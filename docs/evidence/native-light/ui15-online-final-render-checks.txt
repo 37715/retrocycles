@@ -1,0 +1,2 @@
+60 GL=0 samples=4 menu=0 cursor=1 size=1280x720
+61 GL=0 samples=4 menu=1 cursor=1 size=1280x720

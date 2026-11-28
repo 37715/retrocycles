@@ -1,0 +1,1 @@
+PASS: START_FOV_1 changed from 90 to 160 and 30 during a running session, applied on following renders without a new round; bound zoom survives subsequent rendering.

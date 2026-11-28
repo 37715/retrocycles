@@ -1,0 +1,56 @@
+LINE preview 08 - pause, discovery and round transitions - 3 October 2026
+
+SHIPPED CHANGE
+Pause menus show the rendered game beneath a gentle separable Gaussian blur and
+continuous light veil; menu text is rendered afterward at native resolution.
+Discovery stays on the menu background with three constant-speed pastel circuit
+segments. The browser uses a quiet canvas, neutral server-name display, an
+obvious full-row selection tint and side accent. Hit rectangles and highlights
+share bounds; adjacent rows no longer overlap. General UI remains lowercase
+and left aligned; player/server identities retain authored case.
+Round setup uses the previous scene while rebuilding, then the live new arena
+beneath the existing countdown. The overlay clears at time zero and softens out
+over its last 0.35 seconds. No fixed minimum display time or simulation delay is
+introduced. Existing net synchronization/idle waits service presentation at up
+to 60Hz, guarded against recursive presentation and menu/error-dialog overlap.
+
+EXECUTED VERIFICATION
+- Light release (105 units), Light smoke (106), Classic release (102): built.
+- Native framebuffer blur regression: an edge is softened while scene contrast
+  remains visible beneath the veil. Loading renders through the real idle/swap.
+- Reset wait regression: at least 10 frames presented during 0.55 seconds of
+  actual gGame::NetSyncIdle calls. Negative countdown active, zero inactive;
+  error-dialog suspension and immediate loading completion verified.
+- ESC against an unreachable localhost master: returns to standalone and clears
+  discovery/presentation state. This test failed with exit72 before the new
+  master acceptance scope, then passed with exit0.
+- Live public master discovery and native browser opened successfully. Actual
+  mouse hover selected a populated server row; no public match was joined.
+- Loading and loaded-browser background pixels both RGB(243,248,252).
+- 40-second local gameplay run: steering, death, repeated round preparation,
+  pause/resume, fullscreen/window resize 1920x1080 to 1280x720 and back, camera
+  changes and score display. Captures report GL=0 with 4x MSAA. Cursor visible in
+  the pause menu and hidden while driving. See ui08-gameplay-trace.csv.
+- Real server-row dispatch regression covers transformed bounds, rightmost
+  columns, rejection of the old untransformed position, and activation.
+- Runtime maps, default controls, isolated profile and generated audio: PASS.
+- Seven core objects byte-identical with Classic: gCycleMovement, eGrid,
+  eGameObject, gAIBase, gAICharacter, nNetwork, nNetObject. Hashes in
+  ui08-core-hashes.json. The discovery loop's idle/render cadence and cancellation
+  cleanup change in nServerInfo; packet formats and gameplay rules do not.
+- Read-only code review: identified reset wait pumping gap, fixed and regression
+  checked. Follow-up found no remaining important preview08 issues.
+
+RELEASE
+No test driver in distributed binary. Complete modified native sources supplied.
+LINE.exe SHA256: a274f94fceaaf2da8e7bf8c5a31026b5dfba22831eb03c32f9a908edb8e3db44
+GPL-2.0-or-later and bundled dependency/font notices retained.
+
+LIMITS
+Checks cover this machine, not every GPU/driver or a long multiplayer session.
+Unsupported shader hardware retains a translucent pause veil without blur.
+An individual blocking computation with no idle callback cannot animate until
+it yields. Existing synchronization waits now do. UI remains native legacy-menu
+code; this is a presentation pass, not a new engine. Core object equality is not
+an exhaustive deterministic gameplay parity proof. Preview07 renderer evidence
+and planar reflection limitations are retained in acceptance-preview07.txt.

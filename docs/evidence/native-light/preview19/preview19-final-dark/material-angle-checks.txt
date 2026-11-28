@@ -1,0 +1,1 @@
+PASS: four camera quadrants render with fixed world lighting; GL clean.

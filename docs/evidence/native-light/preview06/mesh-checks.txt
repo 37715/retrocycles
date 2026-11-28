@@ -1,0 +1,3 @@
+cycle_body.mod: 152 faces, independent face normals, no degenerate triangles
+cycle_front.mod: 188 faces, independent face normals, no degenerate triangles
+cycle_rear.mod: 188 faces, independent face normals, no degenerate triangles

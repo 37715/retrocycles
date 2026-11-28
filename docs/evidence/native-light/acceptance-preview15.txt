@@ -1,0 +1,69 @@
+LINE preview 15 - ceramic dart, camera, stereo sound and browser - 4 October 2026
+
+CHANGES
+The vehicle is an original faceted ceramic dart: neutral shell, coloured crown
+and shoulder inlays, static keel and restrained glow. Its total length, width
+and height match the original vehicle. No exposed wheels or wheel animation.
+316 closed, outward-facing triangles; flat normals retain the facets. Soft sky
+and fill lighting keep the ceramic readable away from the sun. Wall materials
+are unchanged. Physics, collision endpoints and network protocol are retained.
+
+Height and distance now cover 5-100. Fresh profiles use height/distance 30,
+pitch -0.7 and FOV 90. The first visible custom-camera pose uses those values;
+opening sliders no longer clamps valid values below 30. Turn smoothing covers
+10-1000 ms: lower swings faster, higher follows more slowly. Default 250 ms
+maps to the existing engine coefficient 4. Saved smoothing is no longer
+overwritten by legacy visual defaults. Explicit server overrides still apply.
+Meter size affects rubber/brake only; speed, ping, FPS, score, kills, deaths,
+activity feed and menu hints keep their existing size and placement.
+
+The newest tail follows the original five-segment rising/leaning attachment
+profile instead of the preview14 clearance gap. After death its curve stays
+fixed while height collapses. Collision endpoints and lifetime are unchanged.
+
+Six sounds now use original stereo material noise and pressure transients:
+focus, activate, turn, crash, scrape and propulsion. Propulsion is a seamless
+two-second noise loop, not a pitched motor. Scrape is band-limited for the
+native 4x playback rate. Impacts remain centred; texture adds modest width.
+Source positions, event timing and engine pitch modulation remain intact.
+Fresh profiles select stereo output.
+
+Browser: searchable server/player names and details; clickable ping/users
+headers toggle sorting direction; score and host-game controls removed.
+Rows have more space, server colours are retained and wheel scroll is bounded.
+Selection remains safe across filtering, re-sorting and disappearing servers.
+
+EXECUTED VERIFICATION
+- Camera native UI: all ranges, inverse smoothing mapping, pointer capture,
+  meter choices and back navigation. Independent process restart verifies
+  height/distance/pitch/smoothing/FOV/meter preferences persist.
+- First visible native camera pose: distance 30, height 30. All recorded
+  default poses pass. 0.5x versus 2x meter pixel comparison: zero changed
+  pixels in the fixed statistics regions; central meters visibly change.
+- Browser native fixture: both sort directions, typed/case-insensitive search,
+  empty results, preserved server colours/data, disappearing selected server,
+  keyboard focus/editing and wheel bounds. Live master browser also opened.
+- Actual native WAV decoder/mixer: six distinct stereo sources, positional
+  gains, scrape playback and propulsion wrap. PCM checks cover peak headroom,
+  attack/decay, mono compatibility, loop seams and tonal/aliasing guardrails.
+- Dart export checks: same original bounds, closed/outward faces, nondegenerate
+  triangles, flat normals and inset area. Native studio rendered and inspected;
+  reflected winding/matrix restoration and opaque glow occlusion checks pass.
+- Close gameplay captures inspected through turns and death. Reset tests open
+  nested menus, type chat and show scores inside real transfer-state waits.
+  Countdown stays clear. Death pause/chat/scores and shared glance settings
+  were exercised in a running practice game. Live FOV and zoom tests pass.
+- Native text and quality checks pass. Light and Classic release builds pass;
+  seven core simulation/AI/network objects remain byte-identical.
+- Portable release excludes the smoke driver, has a fresh empty profile,
+  complete DLL dependency closure and the corresponding modified source ZIP.
+
+LIMITS
+This is a native Windows OpenGL preview, not a new Unreal engine implementation.
+Audio received signal/mixer verification; subjective listening remains for the
+player. Browser discovery is tested, not every public server. Prior preview14
+RCL joining evidence is retained separately. Hardware, high-DPI and extended
+multiplayer testing remain limited to the existing scope. Matching core objects
+is strong scoped evidence, not a full deterministic gameplay parity proof.
+
+Release executable SHA256: 48bc65bd40f329512009b6820ac7f4651adfc7fc6ad89020593655dbbf389109

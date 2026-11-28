@@ -1,0 +1,1 @@
+PASS: actual SCORE binding toggles during StateUpdate reset; 748 dark scoreboard glyph pixels remain visible above reset backdrop.

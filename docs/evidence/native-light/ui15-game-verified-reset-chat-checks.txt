@@ -1,0 +1,1 @@
+PASS: configured chat binding opens native input during GS_TRANSFER_OBJECTS; typed message submitted and observed in real console; original idle callback restored; unrelated deferred callback retained without dispatch.

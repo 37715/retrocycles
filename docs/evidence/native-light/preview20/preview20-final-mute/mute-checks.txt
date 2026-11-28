@@ -1,0 +1,1 @@
+PASS: settings contains one direct mute toggle, no audio submenu; Enter and left/right update saved LINE_MUTE; real postmix output is exactly silent while muted and resumes immediately on unmute.

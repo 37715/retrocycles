@@ -56,6 +56,7 @@ fb("FLOOR_BLUE",floor_blue);
 #include "rTexture.h"
 #include "rRender.h"
 #include "uMenu.h"
+#include "rLightTheme.h"
 #include "tSysTime.h"
 
 #include "nConfig.h"
@@ -159,6 +160,10 @@ public:
 static gFloor GFLOOR;
 
 static void MenuBackground(){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    aaLightMenuArt(uMenu::BackgroundHasArtwork());
+    return;
+#endif
     if (rTextureGroups::TextureMode[rTextureGroups::TEX_FLOOR]>=0){
         se_glFloorTexture();
         se_glFloorColor(1,1);

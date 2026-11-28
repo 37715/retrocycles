@@ -1,0 +1,1 @@
+PASS: California Sumobar ordinary core-dump messages credited in the real connected client. Does not reproduce all personal kills being missed.

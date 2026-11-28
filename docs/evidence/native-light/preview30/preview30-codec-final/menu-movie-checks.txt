@@ -1,0 +1,1 @@
+PASS: native JPEG playback, oversized/foreign image preflight rejection, crossfade boundary and long-running wrap, dirty pixel-store preservation, two texture slots, texture recreation; mean decode/upload/draw 7.61065 ms per recorded frame.

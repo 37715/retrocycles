@@ -1,0 +1,74 @@
+connecting to 185.127.17.61...
+login information sent. waiting for reply...
+Got address.
+got conf message for unknown setting CAMERA_FORBID_MER.
+
+you probably should upgrade armagetron advanced!!!
+CAMERA_SERVER_CUSTOM_TURN_SPEED_180 changed from 2 to 4 on server order.
+login succeeded. user nr. 1 
+syncing with server...
+PING_CHARITY_SERVER changed from 0 to 120 on server order.
+CYCLE_RUBBER_WALL_SHRINK changed from 0 to 1 on server order.
+RESOURCE_REPOSITORY_SERVER changed from  to http://resource.armagetronad.net/resource/ on server order.
+WIN_ZONE_INITIAL_SIZE changed from 5 to 0 on server order.
+MAP_FILE changed from Anonymous/polygon/regular/square-1.0.1.aamap.xml to tourney/sumobar/8player_sumo-1.aamap.xml on server order.
+SPAM_MAXLEN changed from 80 to 180 on server order.
+CYCLE_RUBBER changed from 1 to 5 on server order.
+CYCLE_SOUND_SPEED changed from 15 to 30 on server order.
+CYCLE_WALLS_LENGTH changed from -1 to 400 on server order.
+VOTING_TIMEOUT changed from 300 to 60 on server order.
+VOTING_TIMEOUT_PER_VOTER changed from 0 to 15 on server order.
+WIN_ZONE_EXPANSION changed from 1 to 0 on server order.
+CYCLE_ACCEL changed from 10 to 20 on server order.
+CYCLE_BRAKE_DEPLETE changed from 0 to 1 on server order.
+CYCLE_BRAKE_REFILL changed from 0 to 0.1 on server order.
+CYCLE_EXPLOSION_RADIUS changed from 4 to 2 on server order.
+CYCLE_RUBBER_LEGACY changed from 1 to 0 on server order.
+CYCLE_RUBBER_MINDISTANCE changed from 0 to 0.000999987 on server order.
+CYCLE_RUBBER_MINDISTANCE_RATIO changed from 0 to 9.99868e-05 on server order.
+CYCLE_RUBBER_MINDISTANCE_RESERVOIR changed from 0 to 0.005 on server order.
+CYCLE_RUBBER_MINDISTANCE_UNPREPARED changed from 0 to 0.005 on server order.
+CYCLE_SPEED changed from 10 to 30 on server order.
+REAL_ARENA_SIZE_FACTOR changed from 0.5 to 1.41421 on server order.
+relabeling netobjects...
+syncing again...
+done!
+waiting for gamestate...
+received! syncing gamestate...
+Waiting for real players...
+Waiting for real players (only spectators online)...
+
+Message of the Day
+Solo mazing #1 - up to 32 can connect; only one player slot. hub.retrocyclesleague.com/mazing
+
+
+Welcome Player 1! This server is running version 0.2.9-sty+ct+ap+rcl.3_alpha_z3888.
+
+You arenot on the ladder, number 1 of 1 on the won multiplayer matches list, number 1 of 1 on the won multiplayer rounds list and number 57 of 201 on the single player highscores.
+
+
+Waiting for real players...
+Waiting for real players (only spectators online)...
+
+Player 1 entered the game.
+
+resource tourney/sumobar/8player_sumo-1.aamap.xml not found in cache. downloading it, please be patient...
+downloading http://resource.armagetronad.net/resource/tourney/sumobar/8player_sumo-1.aamap.xml ...
+OK
+time:     25.9797 seconds
+sent:     5454 bytes in 96 packets (209.933 bytes/s)
+received: 14294 bytes in 153 packets (550.2 bytes/s)
+creating grid...
+Resetting scores...
+
+New Match
+Go (round 1 of 100)!
+
+SBT 21 signups are open! Saturday, September 26 - retrocyclesleague.com/event/sbt-21
+
+Player 1 committed suicide.
+
+Player 1 committed suicide.
+
+logging out...
+done!

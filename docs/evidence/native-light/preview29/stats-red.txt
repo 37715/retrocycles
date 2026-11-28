@@ -1,0 +1,1 @@
+FAIL: server-trimmed detach kill did not match saved trailing-space name

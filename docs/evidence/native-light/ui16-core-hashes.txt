@@ -1,0 +1,22 @@
+cyclrun: PASS | peak 0.210, width 0.190, correlation 0.930, strongest 12 Hz band 2.4%
+turn: impact RMS20 0.300, 99% energy by 23.3 ms, four-turn+engine bound 0.927
+turn: PASS | peak 0.875, width 0.160, correlation 0.950, tail/head 0.000
+scrape: PASS | peak 0.360, width 0.210, correlation 0.916, tail/head 0.017
+crash: PASS | peak 0.840, width 0.270, correlation 0.864, tail/head 0.000
+focus: PASS | peak 0.280, width 0.150, correlation 0.956, tail/head 0.001
+activate: PASS | peak 0.500, width 0.200, correlation 0.923, tail/head 0.000
+cycle_body.mod: 128 flat triangles; closed, outward winding; volume=1.52276
+cycle_front.mod: 132 flat triangles; closed, outward winding; volume=0.06890
+cycle_rear.mod: 56 flat triangles; closed, outward winding; volume=0.12531
+PASS: same original bounds ((-0.7435, 2.27977), (-0.39315, 0.39412), (0.01175, 1.54688)); inset top area=0.9411; all three meshes use static body coordinates
+Runtime assets: PASS
+{
+  "gCycleMovement": "8495620c3c3a07d946f4ed5f7796d5372e0f1783d0cf9663e85330358f84b253",
+  "eGrid": "9adf25fa51b36d34dd17b0ea7da872fb9697c62a79542f2ac81b427efafe2838",
+  "eGameObject": "4f494054f29cf12fbf5be19edf51fe9364195da889792f3a2e92ddebb4de5573",
+  "gAIBase": "af7ad68cf93719660f7abd745ddcc5c4d668a51af9f08e1c4dc4ba0bba87fba8",
+  "gAICharacter": "0241a1327c7133b9a2cd31753a2f107afd2b0963c0714546d06c0aba712128af",
+  "nNetwork": "9cd7324a6bf1f85bd31564dbd167271c2bc0d2eee0761f746284f31c76adafbd",
+  "nNetObject": "25ab87441f4a5a58e2285b0274b4a4291ee182400b61a97162e76b042daf19cb"
+}
+Seven core simulation/network objects are byte-identical: PASS

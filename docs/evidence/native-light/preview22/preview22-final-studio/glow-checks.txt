@@ -1,0 +1,1 @@
+PASS: the bike halo is completely occluded by opaque foreground geometry; depth-write mask, shader and blend state are restored.

@@ -39,6 +39,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gGame.h"
 #include "rScreen.h"
 #include "rRender.h"
+#include "rLightTheme.h"
+#include "rLightRenderer.h"
 #include "eCamera.h"
 #include "tConfiguration.h"
 #include "gExplosion.h"
@@ -232,6 +234,27 @@ static REAL sg_arenaWallShadowDist = 100.0;
 static tSettingItem<REAL> sg_arenaWallShadowDistConf("ARENA_WALL_SHADOW_DIST",sg_arenaWallShadowDist);
 
 void gWallRim::RenderReal(const eCamera *cam){
+#ifdef AA_LIGHT_EDITION
+    // Only a nearby boundary cue: the collision edge itself is unchanged.
+    if(Edge() && cam) {
+        RenderEnd(true); glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glDisable(GL_TEXTURE_2D); glDisable(GL_CULL_FACE);
+        glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(GL_FALSE);
+        const eCoord a=EndPoint(0), b=EndPoint(1), delta=b-a;
+        const int steps=std::max(1,int(delta.Norm()/4)+1);
+        BeginQuadStrip();
+        for(int i=0;i<=steps;++i) {
+            const eCoord p=a+delta*(REAL(i)/steps);
+            const REAL distance=(p-cam->CenterPos()).Norm();
+            const REAL fade=std::max(REAL(0),std::min(REAL(1),(REAL(75)-distance)/45));
+            glColor4f(.56f,.69f,.81f,fade*.75f);
+            glVertex3f(p.x,p.y,.015f); glVertex3f(p.x,p.y,.32f);
+        }
+        RenderEnd(true); glPopAttrib();
+    }
+    return;
+#endif
     if ( Edge() ){
         const eCoord *p1=&EndPoint(0);
         const eCoord *p2=&EndPoint(1);
@@ -912,7 +935,11 @@ void gNetPlayerWall::RenderList(bool list, gWallRenderMode renderMode ){
     // clear list if walls are vanishing
     // or if the wall end was reached
     // or this is the cycle's first wall
+#ifdef AA_LIGHT_EDITION
+    if ( gWallRenderMode_Quads == renderMode )
+#else
     if ( gWallRenderMode_Lines == renderMode )
+#endif
     {
         if ( gCycleWallsDisplayListManager::CannotHaveList( dbegin, cycle_ ) ||
              this == cycle_->currentWall )
@@ -949,7 +976,12 @@ void gNetPlayerWall::RenderList(bool list, gWallRenderMode renderMode ){
                 return;
             }
 
+#ifdef AA_LIGHT_EDITION
+            aaLightPastel(r,g,b);
+            REAL intensity = 1; // Identical top-face colour where orthogonal ribbons meet.
+#else
             REAL intensity = .7 + .3 * xs/denom;
+#endif
             r *= intensity;
             g *= intensity;
             b *= intensity;
@@ -988,8 +1020,12 @@ void gNetPlayerWall::RenderList(bool list, gWallRenderMode renderMode ){
                     time = cycle_->currentWall->EndPos()/SEGLEN;
                 else
                     time=cycle_->GetDistance()/SEGLEN;
+                // Keep the attachment shape fixed after death; hfrac below
+                // handles its collapse without advancing the curve toward us.
+#ifndef AA_LIGHT_EDITION
                 if ( !cycle_->Alive() )
                     time += se_GameTime() - cycle_->deathTime;
+#endif
             }
             else
                 time=0;
@@ -1136,17 +1172,28 @@ void gNetPlayerWall::RenderNormal(const eCoord &p1,const eCoord &p2,REAL ta,REAL
             if (alpha>1) alpha=1;
             hfrac=1-dt;
 
+#ifndef AA_LIGHT_EDITION
             r+=ca;
             b+=ca;
             g+=ca;
+#endif
 
+#ifndef AA_LIGHT_EDITION
             a*=alpha;
+#endif
         }
     }
     REAL h=1;
 
 
     if (hfrac>0){
+#ifdef AA_LIGHT_EDITION
+        if(mode & gWallRenderMode_Quads) {
+            const srLightRibbonPoint start={p1.x,p1.y,h*hfrac,0,0},end={p2.x,p2.y,h*hfrac,0,0};
+            sr_LightRibbon(start,end,r,g,b,a,a);
+        }
+        return;
+#endif
         if ( ( mode & gWallRenderMode_Lines && sg_renderBulkLines  ) ){
 
             BeginLines();
@@ -1193,7 +1240,13 @@ void gNetPlayerWall::RenderNormal(const eCoord &p1,const eCoord &p2,REAL ta,REAL
 
 static inline REAL hfunc(REAL x){return 1-(x*x)/2;}
 //static inline REAL hfunc(REAL x){return 1-(x*x);}
-static inline REAL cfunc(REAL x){return (x*x);}
+static inline REAL cfunc(REAL x){
+#ifdef AA_LIGHT_EDITION
+    return 0;
+#else
+    return (x*x);
+#endif
+}
 //static inline REAL afunc(REAL x){return 1-(x*x)/2;}
 static inline REAL afunc(REAL x){return 1-(x*x);}
 static inline REAL sfunc(REAL x){return (x*x);}
@@ -1220,7 +1273,11 @@ void gNetPlayerWall::RenderBegin(const eCoord &p1,const eCoord &pp2,REAL ta,REAL
         re= 1;
     }
 
-    if (bool(cycle_) && !cycle_->Alive()){
+    if (bool(cycle_) && !cycle_->Alive()
+#ifdef AA_LIGHT_EDITION
+        && gCycle::WallsStayUpDelay() >= 0
+#endif
+       ){
         REAL dt=(se_GameTime()-cycle_->deathTime-gCycle::WallsStayUpDelay())*2;
         if (dt>1) dt=1;
         if (dt>0)
@@ -1230,9 +1287,11 @@ void gNetPlayerWall::RenderBegin(const eCoord &p1,const eCoord &pp2,REAL ta,REAL
             if (alpha>1) alpha=1;
             hfrac=1-dt;
 
+#ifndef AA_LIGHT_EDITION
             r+=ca;
             b+=ca;
             g+=ca;
+#endif
         }
         //a*=alpha;
     }
@@ -1287,6 +1346,24 @@ void gNetPlayerWall::RenderBegin(const eCoord &p1,const eCoord &pp2,REAL ta,REAL
 
     if( mode & gWallRenderMode_Quads && sg_renderBeginQuads )
     {
+#ifdef AA_LIGHT_EDITION
+        // Restore the original rising, leaning attachment profile. Sample the
+        // same curve as Classic, then give each segment the Light material.
+        // Simulation endpoints and lifetime are independent of this geometry.
+        srLightRibbonPoint previous={};REAL previousAlpha=0;
+        for(int i=0;i<=segs;++i) {
+            const REAL frag=i*seginv,rat=ra+frag*(re-ra),bend=xfunc(rat);
+            const REAL H=h*hfrac*hfunc(rat);
+            srLightRibbonPoint point={
+                (p1.x+frag*(p2.x-p1.x))*(1-bend)+ppos.x*bend,
+                (p1.y+frag*(p2.y-p1.y))*(1-bend)+ppos.y*bend,
+                H,H*cycle_->skew*sfunc(rat)*cycle_->dir.y,
+                -H*cycle_->skew*sfunc(rat)*cycle_->dir.x};
+            const REAL opacity=a*afunc(rat);
+            if(i && hfrac>0) sr_LightRibbon(previous,point,r,g,b,previousAlpha,opacity);
+            previous=point;previousAlpha=opacity;
+        }
+#else
         BeginQuadStrip();
 
         for (int i=0;i<=segs;i++){
@@ -1309,6 +1386,7 @@ void gNetPlayerWall::RenderBegin(const eCoord &p1,const eCoord &pp2,REAL ta,REAL
                        y-H*cycle_->skew*sfunc(rat)*cycle_->dir.x,
                        H);
         }
+#endif
     }
 
     // don't mix strips of different wall segments

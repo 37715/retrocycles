@@ -1,0 +1,80 @@
+LINE preview 14 - rendering, reset interface and camera corrections - 4 October 2026
+
+CHANGES
+Restored the original native-pixel perspective. Removed the panoramic capture
+and cylindrical resampling responsible for softness and bent straight lines.
+FOV is 30-160 using the original aspect-ratio convention (the actual horizontal
+span at 160 is 163.076 degrees on 16:9). Live adjustment and zoom are retained.
+The framebuffer requests 24-bit depth instead of the observed 16-bit default;
+a stable 0.5 near-plane minimum protects thin wall surfaces from depth fighting.
+Recent trail geometry is clipped around the original bike mesh with 1.15 units
+of clearance, including turns. Collision endpoints and wall lifetime are untouched.
+
+Text drawing now disables inherited face culling. The missing-letter bug was
+reproduced: bike rendering enabled culling, hiding glyph quads while slider
+rectangles remained. Reset/death menus, chat and scores stay sharp and usable.
+
+Camera menu adds 0.5x / 1x / 1.5x / 2x interface size for the HUD and activity
+feed. Large meters stack to avoid statistics. Feed hides while scores are shown.
+Ordinary glances share custom camera height, distance, angle and FOV. Explicit
+server-enforced glance settings remain authoritative. Move bindings are removed
+from the binds menu and their old saved actions no longer displace the camera.
+Height/distance/pitch are now saved preferences; legacy visual defaults are
+removed from the Light staging configuration so they do not overwrite user.cfg.
+
+Pause menu: resume, team menu, settings, leave match. Advanced is removed.
+RCL Mazing Practice UK 1 was waiting for a team choice, not a map-rendering
+failure. The waiting screen now says 'choose a team to play' and explains
+esc -> team menu. The native client successfully joined, downloaded the map
+and played after selecting create new team/join any. No protocol bypass added.
+The initial diagnostic HTTP failure was caused by restricted test-network
+access; the original downloader worked when normal network access was granted.
+
+EXECUTED VERIFICATION
+- Font/depth RED: zero visible glyph pixels, 16-bit depth, native exit 165.
+  GREEN: 7,140 visible glyph pixels, 24-bit depth, native exit 0.
+- Actual turns checked recent rendered endpoints: minimum 1.14999 clearance
+  versus the rear wheel extent 1.122. Initial direction-only clipping failed
+  the turn regression; the radial correction passed.
+- Native camera UI: six rows, all ranges, pointer dragging beyond window edge,
+  interface-size choices and back navigation. Separate process restart confirms
+  height, distance, pitch, FOV and interface size persisted.
+- Native glances exercised left/right/back with intentionally conflicting old
+  glance settings; effective custom values remain 60 / 50 / -0.7. Move actions
+  are inert and missing from binds. Gameplay/camera/global rebinding still works.
+- Native 40-second sessions cover steering, death, pause, typed chat, scoreboard,
+  and actual StateUpdate reset waits. Reset chat reaches the local console;
+  nested menus restore the original idle callback and defer unrelated tasks.
+  Reset scoreboard glyphs remain above the backdrop. Captures visually inspected.
+- Four HUD sizes captured. At 2x, feed contributes zero pixels over the open
+  scoreboard. Menu, chat and scoreboard remain legible after death and reset.
+- Live FOV changes to 160 and 30 apply without a new round. Actual projection
+  rays match the original viewport convention; zoom remains effective.
+- Render-scale raster checks, presentation ordering/countdown/cancellation,
+  windowed performance/quality application and MSAA context changes pass.
+- RCL Mazing Practice UK 1: waiting state, Esc/team menu, team request, map
+  download, rendered arena and observed respawns; clean disconnect after test.
+- Focused independent code review; server override and enlarged-feed findings
+  corrected. Light and Classic release builds pass. Asset/audio validation and
+  seven simulation/network object hash comparisons pass. Git diff --check passes.
+
+LIMITS
+Checked on this Windows/OpenGL machine and the named live server. This is not
+an exhaustive driver/server test. K/D attribution limits remain in READ-ME.
+Matching core objects are not a complete deterministic gameplay parity proof.
+
+RELEASE SHA256
+f7d46e18e908221441833d1272f0a74fde9df43c6b7ef966367c0005856df059
+
+RELEASE GATES
+Runtime assets: PASS
+{
+  "gCycleMovement": "8495620c3c3a07d946f4ed5f7796d5372e0f1783d0cf9663e85330358f84b253",
+  "eGrid": "9adf25fa51b36d34dd17b0ea7da872fb9697c62a79542f2ac81b427efafe2838",
+  "eGameObject": "4f494054f29cf12fbf5be19edf51fe9364195da889792f3a2e92ddebb4de5573",
+  "gAIBase": "af7ad68cf93719660f7abd745ddcc5c4d668a51af9f08e1c4dc4ba0bba87fba8",
+  "gAICharacter": "0241a1327c7133b9a2cd31753a2f107afd2b0963c0714546d06c0aba712128af",
+  "nNetwork": "9cd7324a6bf1f85bd31564dbd167271c2bc0d2eee0761f746284f31c76adafbd",
+  "nNetObject": "25ab87441f4a5a58e2285b0274b4a4291ee182400b61a97162e76b042daf19cb"
+}
+Seven core simulation/network objects are byte-identical: PASS

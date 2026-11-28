@@ -1,0 +1,1 @@
+PASS: four sliders only; FOV clamps to 30 and 180; pitch/height/distance extremes match the actual console settings; mouse drag outside the window clamps and releases; exit returns to player & controls.

@@ -36,5 +36,16 @@ void st_ToDo_Signal(tTODO_FUNC *td); // postpone something, callable from a sign
 void st_ToDo(tTODO_FUNC *td); // postpone something
 void st_ToDoOnce(tTODO_FUNC *td); // postpone something, avoid double entries
 void st_DoToDo(); // do the things that have been postponed
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+void st_DoToDoOnly(tTODO_FUNC *td); // dispatch a safe UI task without draining world callbacks
+class stToDoSuspender {
+    bool enabled;
+public:
+    explicit stToDoSuspender(bool enabled=true);
+    ~stToDoSuspender();
+    stToDoSuspender(const stToDoSuspender&)=delete;
+    stToDoSuspender& operator=(const stToDoSuspender&)=delete;
+};
+#endif
 
 #endif

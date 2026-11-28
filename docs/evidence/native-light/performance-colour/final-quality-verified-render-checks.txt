@@ -1,0 +1,14 @@
+0 GL=0 samples=4 menu=1 cursor=1 size=1280x720
+17 GL=0 samples=4 menu=1 cursor=1 size=1280x720
+40 GL=0 samples=4 menu=0 cursor=1 size=1280x720
+55 GL=0 samples=4 menu=0 cursor=1 size=1280x720
+56 GL=0 samples=4 menu=0 cursor=1 size=1280x720
+57 GL=0 samples=4 menu=0 cursor=1 size=1280x720
+58 GL=0 samples=4 menu=0 cursor=1 size=1280x720
+1 GL=0 samples=4 menu=0 cursor=1 size=1280x720
+2 GL=0 samples=4 menu=0 cursor=1 size=1280x720
+3 GL=0 samples=4 menu=0 cursor=1 size=1280x720
+4 GL=0 samples=4 menu=1 cursor=1 size=1280x720
+5 GL=0 samples=4 menu=0 cursor=1 size=1280x720
+41 GL=0 samples=4 menu=0 cursor=1 size=1280x720
+42 GL=0 samples=4 menu=0 cursor=1 size=1280x720

@@ -1,0 +1,50 @@
+LINE preview 07 - sunlit polished floor - 3 October 2026
+
+PRESENTATION
+The previous pastel wash is replaced with a visible world-fixed sun, its broad
+specular floor highlight, complete mirrored trail/bike geometry, stronger coated
+material highlights and longer soft floor shadows cast away from the same sun.
+The lavender/turquoise palette supports the light source. Reduced nearby haze
+preserves contrast. The original faceted bike, typography, UI and game rules stay.
+
+RENDERING CORRECTNESS
+The atmosphere uses full world-ray reconstruction despite the engine storing
+its camera view in GL_PROJECTION. Sun position is directional: turning naturally
+moves it across the screen. Stability now compares matching world directions
+across translations, near-plane changes and full 360-degree wraparound.
+450 poses cover 25 yaw angles, three pitches, two camera positions and near
+planes 0.0001, 0.1 and 5. The native GPU result has maximum channel variation 0
+(allowed 2). Sun contrast is 87/255 and its floor highlight 40/255 against views
+at the same elevation facing away; both thresholds are 20. The previous renderer
+fails this new focal-light test with zero contrast (exit45).
+Mirrored bike geometry reverses face winding even inside model display lists.
+The regression failed exit47 before this fix; current state/pose checks pass.
+Reflected wall back faces are culled. Reflections composite against the analytic
+floor and write depth so the nearest reflected surface wins without repeated
+alpha accumulation. Bike and wall floor shadows run after all reflections via a
+frame-local callback queue. This replays render callbacks, not game-object update
+or physics. Matrix mode is selected explicitly before restoring saved transforms.
+Overlapping coloured walls rendered in reversed insertion order differ by at
+most 1/255 channel level, mean 0.000000643. This also exercises cached geometry
+(six cache hits), with shader uniforms set outside recorded display lists.
+
+RUNTIME CHECKS
+Fresh smoke/release and Classic builds are checked, alongside seven unchanged
+simulation/network object hashes, map/bindings/profile/audio runtime checks,
+native steering/collisions/rounds, pause/resume, camera changes and scores.
+Fullscreen1920x1080 -> window1280x720 -> fullscreen1920x1080 is exercised with
+USE_DISPLAYLISTS1. Native framebuffer captures are inspected for the sun,
+reflections, shadows, legibility and gameplay visibility. Detailed results are
+in preview07 evidence files. Distributed executables exclude the test driver.
+
+LIMITS
+This is a lightweight native renderer, not an Unreal or Steam release. Floor
+reflections are planar and shadows are projected/contact geometry; there is no
+full scene global illumination, shadow mapping or physically based transparency.
+A nearly transparent growing/fading wall reflection can temporarily mask a
+farther reflection; the order regression covers opaque source walls. Sun shadows
+fall on the floor, not on other objects. Shader fallback omits reflections and
+uses the existing gradient/fixed-function path. Extended online play, older GPU
+fallback, mixed-monitor DPI and long-session performance remain unvalidated.
+Seven identical core objects provide component evidence, not a complete gameplay
+parity proof. Earlier preview evidence is retained in the source archive.

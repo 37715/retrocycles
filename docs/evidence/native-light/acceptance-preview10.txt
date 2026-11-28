@@ -1,0 +1,81 @@
+LINE preview 10 - transparent scoreboard, clear countdown and reset chat - 3 October 2026
+
+SHIPPED CHANGE
+The scoreboard renders directly over the live arena: no background sheet or
+row fill. Pause order is resume, settings, leave match. Root and play menus
+keep quit/back last; settings order is player & controls, display, sound,
+advanced, exit menu. Text remains lowercase, proportional and left aligned.
+
+Loading animation and its blur are restricted to arena rebuild/sync waits.
+The synchronized start countdown renders the full live arena from its first
+negative-time frame, with only a small starts-in label. It applies no veil,
+loading graphic or blur. Camera input and simulation rules remain original.
+
+Server discovery preserves authored colour codes in server names, including
+on the selected row. Light defaults disable the two colour-name filters.
+The optional axes indicator now has three short, faint straight ticks, using
+one-pixel strokes and 32% opacity instead of the long black-ended bends.
+
+Configured chat, console and instant-chat keyboard bindings are accepted while
+the arena is rebuilding. Native chat input uses a network-only idle callback
+and the retained arena backdrop. Explicit dispatch executes only the requested
+text task; nested menus suspend unrelated deferred callbacks until returning.
+Scoped cleanup restores both dispatcher and idle state on exit/exception.
+Immediate instant-chat macros retain queued control releases; opening actual
+chat/console input clears bindings and stale deferred control input together.
+Physics, movement, scores, AI, collision and packet formats are unchanged.
+
+EXECUTED VERIFICATION
+- Light smoke 107 units and release 106 units built successfully.
+- Native actual StateUpdate at GS_TRANSFER_OBJECTS: configured chat binding
+  opened chat; typed reset chat passed was submitted and observed in the real
+  console. The idle callback was restored. An unrelated pending callback stayed
+  deferred during every nested chat frame and remained available afterward.
+- Dispatcher exception regression: a throwing selected callback was caught;
+  the same callback could then be queued with ToDoOnce and executed normally.
+- Native actual StateUpdate: Esc opened pause, nested settings opened/closed,
+  resume restored its callback; second Esc followed by leave-match safely
+  returned to the opening menu. Exit 0.
+- Native generic reset waits also accepted Esc; nested settings and resume
+  passed. A 121-event input batch reached actual GameLoop; its trailing brake
+  release cleared the held binding. Exit 0.
+- Forty-second native gameplay, steering, deaths, repeated rounds, pause,
+  camera changes, resize to 1280x720 and back to 1920x1080, scoreboard and
+  enabled axes cue were exercised. Captured frames: GL=0, MSAA=4, cursor=1.
+- Presentation regression: a sharp scene edge remained pixel-identical under
+  the start countdown, proving no blur/veil. Reset loading still animates;
+  pause blur, modal suspension, completion, and cancellation of an unreachable
+  localhost master all passed. Exit 0.
+- Native screenshots inspected: fully transparent scoreboard, resume/settings/
+  leave order, ordered settings, small axes ticks, clear countdown and typed
+  reset chat. A native server-list fixture preserved three distinct authored
+  name colours and the full-row hover/focus accent.
+- Independent read-only review identified reset callback/release edge cases;
+  fixes and native regressions were added. Final review: no remaining finding.
+- Git diff --check passed.
+
+LIMITATIONS
+Reset input paths were exercised offline within the actual arena rebuild stack.
+Extended live multiplayer latency/disconnect and hardware stress remain untested.
+K/D behavior is unchanged from preview 09: counts are session-observed, not
+server-provided historical statistics. Custom/localized server elimination
+notices can leave online kills uncounted. See READ-ME.txt.
+Matching compiled core hashes establish unchanged translation units, not a
+complete deterministic gameplay parity proof.
+
+RELEASE SHA256
+745cdb0cbb6781a48c137d300ccdc85a5d30c695604b96eaafc058df32607549
+
+RELEASE GATES
+Classic release built successfully (102 units).
+Runtime assets: PASS
+{
+  "gCycleMovement": "8495620c3c3a07d946f4ed5f7796d5372e0f1783d0cf9663e85330358f84b253",
+  "eGrid": "9adf25fa51b36d34dd17b0ea7da872fb9697c62a79542f2ac81b427efafe2838",
+  "eGameObject": "4f494054f29cf12fbf5be19edf51fe9364195da889792f3a2e92ddebb4de5573",
+  "gAIBase": "af7ad68cf93719660f7abd745ddcc5c4d668a51af9f08e1c4dc4ba0bba87fba8",
+  "gAICharacter": "0241a1327c7133b9a2cd31753a2f107afd2b0963c0714546d06c0aba712128af",
+  "nNetwork": "9cd7324a6bf1f85bd31564dbd167271c2bc0d2eee0761f746284f31c76adafbd",
+  "nNetObject": "25ab87441f4a5a58e2285b0274b4a4291ee182400b61a97162e76b042daf19cb"
+}
+Seven core simulation/network objects are byte-identical: PASS

@@ -1,3 +1,6 @@
+#include "../tron/gLightHUD.h"
+#include "uMenu.h"
+#include "rLightUI.h"
 /*
 
 *************************************************************************
@@ -92,6 +95,10 @@ static tConfigMigration migrate([](tString const &savedInVersion){
 }
 
 void rConsole::Render(){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    if(sr_LightRoundActive() || sr_LightLoadingActive()) return;
+    if(sg_LightSessionActive() && uMenu::MenuActive() && !rForceTextCallback::ForceText()) return;
+#endif
     if( sr_alreadyDisplayed )
     {
         return;
@@ -148,6 +155,10 @@ void rConsole::Render(){
         }
     }
 
+#ifdef AA_LIGHT_EDITION
+    rCHEIGHT_CON=std::max(20.f*2/H,.035f);
+    rCWIDTH_CON=rCHEIGHT_CON*.50f*rTextField::AspectWidthMultiplier();
+#endif
     if (sr_screen){
         Time=tSysTimeFloat();
 
@@ -164,12 +175,22 @@ void rConsole::Render(){
             if (needed > space)
                 fak = space/needed;
 
+#ifdef AA_LIGHT_EDITION
+            DisplayText(0,centerMessageY,.025f*rTextField::AspectWidthMultiplier(),.05f,sr_centerString);
+#else
             DisplayText(0,centerMessageY,rCWIDTH_CON*4*fak,rCHEIGHT_CON*4*fak,sr_centerString);
+#endif
             RenderEnd();
             rTextField::SetDefaultColor(tColor(1,1,1));
             sr_ResetRenderState(true);
         }
 
+#ifdef AA_LIGHT_EDITION
+        if(sg_LightSessionActive() && !fullscreen && !rForceTextCallback::ForceText() && lastCustomTimeout<Time-15) {
+            sg_LightFeed();
+            return;
+        }
+#endif
         if (sr_textOut || rForceTextCallback::ForceText()){
             if (lastCustomTimeout<Time-5 &&
                     lastTimeout+timeout<Time && currentTop<currentIn){
@@ -204,8 +225,10 @@ void rConsole::Render(){
             if( sr_alphaBlend )
             {
                 RenderEnd();
+#ifndef AA_LIGHT_EDITION
                 glColor4f(0, 0, 0, .5f);
                 glRectf(-1,predictBottom,1,1);
+#endif
             }
 
             int i;

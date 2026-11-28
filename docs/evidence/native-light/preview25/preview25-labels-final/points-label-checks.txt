@@ -1,0 +1,4 @@
+frame=0 changed=1250 bright=300 x=594..685
+frame=1 changed=1250 bright=300 x=1175..1266
+frame=2 changed=0 bright=0 x=1280..-1
+PASS: +30 pts bright, centred at projected death, legible at right edge, expired after 1.4s and GL state restored.

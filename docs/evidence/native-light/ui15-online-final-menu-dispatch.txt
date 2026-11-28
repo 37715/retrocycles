@@ -1,0 +1,1 @@
+PASS: actual server row transform, server columns, untransformed-row rejection, text bounds, click activation and active binding capture.

@@ -1,0 +1,1 @@
+PASS: zone alpha and height are both 0.3 at startup.

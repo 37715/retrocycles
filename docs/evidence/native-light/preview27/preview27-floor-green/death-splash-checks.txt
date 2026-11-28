@@ -1,0 +1,4 @@
+frame=0 changed=79322 bright=0 x=451..823
+frame=1 changed=79993 bright=0 x=452..822
+frame=2 changed=0 bright=0 x=1280..-1
+PASS: subtle floor wobble changes channels by at most 16/255, without kill credit label; expires after 1.6s and GL state restored.

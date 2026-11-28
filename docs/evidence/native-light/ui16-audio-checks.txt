@@ -1,0 +1,7 @@
+focus: PASS | peak 0.280, width 0.150, correlation 0.956, tail/head 0.001
+activate: PASS | peak 0.500, width 0.200, correlation 0.923, tail/head 0.000
+turn: impact RMS20 0.300, 99% energy by 23.3 ms, four-turn+engine bound 0.927
+turn: PASS | peak 0.875, width 0.160, correlation 0.950, tail/head 0.000
+crash: PASS | peak 0.840, width 0.270, correlation 0.864, tail/head 0.000
+scrape: PASS | peak 0.360, width 0.210, correlation 0.916, tail/head 0.017
+cyclrun: PASS | peak 0.210, width 0.190, correlation 0.930, strongest 12 Hz band 2.4%

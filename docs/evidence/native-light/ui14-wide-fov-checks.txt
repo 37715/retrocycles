@@ -1,0 +1,1 @@
+PASS: actual GL ray span = 163.076 degrees in the original perspective; no resampling or projection inversion.

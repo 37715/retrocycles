@@ -1,0 +1,1 @@
+PASS: 300 real local AI gameplay frames captured before HUD.

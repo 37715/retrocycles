@@ -1,0 +1,4 @@
+frame=0 changed=137350 bright=0 x=439..840
+frame=1 changed=135044 bright=0 x=441..838
+frame=2 changed=0 bright=0 x=1280..-1
+PASS: floor splash visible without kill credit label; expires after 1.6s and GL state restored.

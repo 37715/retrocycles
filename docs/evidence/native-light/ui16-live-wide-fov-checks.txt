@@ -1,0 +1,1 @@
+PASS: configured FOV=160, actual GL ray span=163.076, original formula=163.076, aspect=1.77778; no resampling or projection inversion.

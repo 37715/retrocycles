@@ -1,0 +1,4 @@
+pixels=604 projected=422.143,606,0.961625 texture=1,1,0,0
+pixels=602 projected=413.989,605.044,0.961025 texture=1,1,0,0
+pixels=622 projected=407.639,604.269,0.960385 texture=1,1,0,0
+PASS: own bike remains alive; only actual remote bike death position + server notice renders reward and floor wobble in gameplay frame.

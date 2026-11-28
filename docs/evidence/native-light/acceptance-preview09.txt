@@ -1,0 +1,84 @@
+LINE preview 09 - bike, persistent cursor, reset input and match UI - 3 October 2026
+
+SHIPPED CHANGE
+Pale glass/body-tinted bike trim and silver wheels replace dark surface patches.
+Fallback material swatches and the clear/loading canvas use cool tones instead
+of cream. The warm sun and sunset art remain. Loading circuits now use physical
+pixel aspect; their horizontal and vertical extent match at any window aspect.
+SDL's cursor remains enabled in gameplay, menus, loading and round transitions.
+
+Esc opens pause during round setup/sync waits. Its idle callback receives network
+updates and draws the retained scene without re-entering StateUpdate/GameLoop.
+Settings, resume and leave-match remain available; leaving deliberately clears
+the game idle callback. Non-menu input from reset waits is deferred until the
+normal GameLoop input phase, consumed directly without the old 99-event ring.
+This preserves trailing releases and avoids calling controls on half-built grids.
+
+The scoreboard uses normal proportional Manrope columns, with player/team,
+kills/deaths, original score, ping and riding state. Your row has a quiet accent.
+The personal HUD adds K/D beside score and ping/FPS beneath speed. A small
+vector-icon feed shows observed eliminations and crashes; chat/useful notices
+stay in a compact stack. Page Up retains the full unmodified console archive.
+An old dead-player label no longer overlaps the scoreboard. Presentation hooks
+read game events; they do not modify scores, collision rules or packet formats.
+
+K/D SEMANTICS
+Counts begin on joining and persist until leaving, independent of match points.
+Offline eliminations use the existing authoritative KillAt result. Online deaths
+use the observed alive-to-dead sync; recognizable stock English server notices
+supply killer attribution. Notices cannot create deaths. Each cycle lifetime is
+counted once, pending notices are tied to that lifetime, and player destruction
+clears pending identities. Missing/custom/localized announcements or ambiguous
+rapid-respawn notices can leave kills uncounted. Suicides and team kills do not
+award opponent kills. No historical totals are inferred from scores.
+
+EXECUTED VERIFICATION
+- Light release 106 units and smoke 107 units built successfully.
+- Standalone C++ stats checks: repeated death/credit dedup, suicide, team kill,
+  cycle-pointer reuse, exact names with spaces, duplicate-name/chat rejection,
+  sync-before-notice and notice-before-sync, stale notices, rapid-respawn
+  ambiguity, and departing killer/victim cleanup all passed.
+- 40-second native gameplay at 1920x1080 and 1280x720: steering, death, repeated
+  resets, pause/resume, resize, camera changes, scoreboard and K/D feed captured.
+  All captured frames report GL=0, 4x MSAA, SDL cursor enabled.
+- Native reset wait: Esc opened pause, settings opened/closed, resume restored
+  the original callback; generic IdleInput waits also accepted Esc.
+- Actual StateUpdate checkpoint at GS_TRANSFER_OBJECTS: a controlled wait
+  exercised pause, nested settings, resume and then leave-match. Exit 0.
+- 121-event reset batch: the last brake release reached real GameLoop input and
+  the held binding cleared. This covers the legacy ring overflow edge case.
+- Presentation regression: native blur preserves scene contrast, discovery
+  animates through idle/swap, error-dialog suspension and immediate completion
+  pass; Esc cancels an unreachable localhost master and restores discovery state.
+- Loading graphic measured 279x279 physical pixels at 1920x1080; corner/background
+  RGB(243,248,252), matching the cool menu canvas.
+- Native material studio, reflection/shadow draw-order and render-state checks
+  passed. Screenshots inspected for pale bike details, sharp text, compact
+  scoreboard, kill-feed icons and blurred scene under reset pause options.
+- Independent code review caught two input-queue edge cases and pending-player
+  identity cleanup; fixes and regressions were added. Final review: no findings.
+
+LIMITATIONS
+This is a native Windows preview. K/D is session-observed, not a server-provided
+historical statistic. Online custom server notices may not be recognized.
+New round-menu paths were exercised offline inside the actual rebuild stack;
+extended live multiplayer disconnect/latency and hardware stress remain untested.
+Seven matching core object hashes, when included below, establish unchanged
+compiled simulation/network units, not a complete deterministic parity proof.
+
+RELEASE SHA256
+d88dd15e242ccbb853fe08e7927315743ed727bf692fd58307b7d81611fc47f9
+
+RELEASE GATES
+Classic release built successfully (102 units).
+Runtime assets: PASS
+{
+  "gCycleMovement": "8495620c3c3a07d946f4ed5f7796d5372e0f1783d0cf9663e85330358f84b253",
+  "eGrid": "9adf25fa51b36d34dd17b0ea7da872fb9697c62a79542f2ac81b427efafe2838",
+  "eGameObject": "4f494054f29cf12fbf5be19edf51fe9364195da889792f3a2e92ddebb4de5573",
+  "gAIBase": "af7ad68cf93719660f7abd745ddcc5c4d668a51af9f08e1c4dc4ba0bba87fba8",
+  "gAICharacter": "0241a1327c7133b9a2cd31753a2f107afd2b0963c0714546d06c0aba712128af",
+  "nNetwork": "9cd7324a6bf1f85bd31564dbd167271c2bc0d2eee0761f746284f31c76adafbd",
+  "nNetObject": "25ab87441f4a5a58e2285b0274b4a4291ee182400b61a97162e76b042daf19cb"
+}
+Seven core simulation/network objects are byte-identical: PASS

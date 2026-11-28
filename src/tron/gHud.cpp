@@ -1,3 +1,4 @@
+#include "gLightHUD.h"
 /*
 
 *************************************************************************
@@ -46,6 +47,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <time.h>
 
 #include "gHud.h"
+#include "rLightTheme.h"
+#include "rLightUI.h"
+#include "rLightSettings.h"
 
 
 
@@ -303,6 +307,39 @@ static void display_hud_subby( ePlayer* player ){
     if ( !player )
         return;
     ePlayerNetID *me = player->netPlayer;
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    if(!me || !se_mainGameTimer || uMenu::MenuActive() || sr_LightRoundActive() || sr_LightLoadingActive()) return;
+    gCycle* cycle=dynamic_cast<gCycle*>(me->Object());
+    const float scale=std::max(.5f,std::min(2.f,sr_lightHudScale));
+    const float baseline=-.923f,valueY=baseline+.063f,barY=baseline+.043f*scale;
+    tString speed;if(cycle) speed << int(cycle->Speed()) << " m/s";else speed << "- m/s";
+    aaLightText(-.90f,valueY,.049f,speed,-1);
+    tString connection;connection << int(me->ping*1000) << " ms  /  " << int(se_FPS()+.5f) << " fps";
+    aaLightText(-.90f,baseline,.028f,connection,-1);
+    const float rubber=cycle && sg_rubberCycle>0 ? aaLightFraction(1-cycle->GetRubber()/sg_rubberCycle) : 0;
+    const float brake=cycle ? aaLightFraction(cycle->GetBrakingReservoir()) : 0;
+    // Only the two resource meters scale. Statistics keep a stable position
+    // and type size; larger meters stack within the centre of the screen.
+    const float meterWidth=.18f*scale;
+    const float meterX=scale>1.f?-.19f:-.20f;
+    const float brakeX=scale>1.f?meterX:.06f;
+    const float brakeY=scale>1.f?barY+.095f*scale:barY;
+    aaLightRect(meterX,barY,meterX+meterWidth,barY+.008f*scale,.81f,.86f,.91f);
+    aaLightRect(meterX,barY,meterX+meterWidth*rubber,barY+.008f*scale,.40f,.51f,.90f);
+    aaLightText(meterX,baseline,.028f*scale,tString("rubber"),-1);
+    aaLightRect(brakeX,brakeY,brakeX+meterWidth,brakeY+.008f*scale,.81f,.86f,.91f);
+    aaLightRect(brakeX,brakeY,brakeX+meterWidth*brake,brakeY+.008f*scale,.29f,.69f,.65f);
+    aaLightText(brakeX,brakeY-.043f*scale,.028f*scale,tString("brake"),-1);
+    auto stats=sg_LightStats(me);
+    const int values[]={me->TotalScore(),stats.kills,stats.deaths};
+    const char* labels[]={"score","kills","deaths"};
+    for(int i=0;i<3;++i) {
+        float x=.91f-(3-i)*.12f;tString value;value << values[i];
+        aaLightText(x,valueY,.049f,value,-1);aaLightText(x,baseline,.028f,tString(labels[i]),-1);
+    }
+    aaLightText(.80f,.91f,.030f,tString("esc / menu"),-1);
+    return;
+#endif
 
     if (se_mainGameTimer &&
             se_mainGameTimer->speed > .9 &&
@@ -614,7 +651,11 @@ static void display_hud_subby_all()
         ePlayer* player = ePlayer::PlayerConfig( playerID );
 
         // select the corrected viewport
+#ifdef AA_LIGHT_EDITION
+        viewportConfiguration->Port( viewport )->Select();
+#else
         viewportConfiguration->Port( viewport )->CorrectAspectBottom().Select();
+#endif
 
         // delegate
         display_hud_subby( player );

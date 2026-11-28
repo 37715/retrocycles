@@ -1,0 +1,1 @@
+PASS: 1071 glancing frames preserve height 50 / distance 60 / pitch -0.7 despite conflicting old glance values; move actions inert; four HUD scales; death -> pause -> chat -> scoreboard captures.

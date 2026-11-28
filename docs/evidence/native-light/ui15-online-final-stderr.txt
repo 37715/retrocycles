@@ -1,0 +1,3 @@
+LINE antialiasing: 4 samples
+LINE text: DirectWrite, Manrope Medium, native-pixel proportional glyphs
+LINE menu blur: ready

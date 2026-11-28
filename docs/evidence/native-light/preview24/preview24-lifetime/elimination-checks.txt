@@ -1,0 +1,1 @@
+PASS: ring and upright marker visible during lifetime; negative and expired ages draw nothing; depth state restored and GL clean.

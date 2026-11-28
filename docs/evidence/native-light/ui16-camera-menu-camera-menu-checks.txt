@@ -1,0 +1,1 @@
+PASS: five sliders and meter size; FOV 30-160; height/distance 5-100; pitch -1.5 to .5; turn smoothing 10-1000ms maps inversely to engine turn speed; pointer capture releases outside window; back returns to player & controls.

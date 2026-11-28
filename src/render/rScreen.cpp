@@ -37,6 +37,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rViewport.h"
 #include "tConfiguration.h"
 #include "tSysTime.h"
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+#include "uMenu.h"
+#endif
 
 #ifndef DEDICATED
 // #include "../network/nNetwork.h"
@@ -347,13 +350,36 @@ rScreenSettings::rScreenSettings( rResolution r, bool fs, rColorDepth cd, bool s
 }
 
 void sr_ReinitDisplay(){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    extern int sr_lightSamples;
+    int samples=0;
+    SDL_GL_GetAttribute(SDL_GL_MULTISAMPLESAMPLES,&samples);
+    const bool resetVideo=samples!=sr_lightSamples;
+    const int unicode=SDL_EnableUNICODE(-1);
+    const SDL_EventFilter eventFilter=SDL_GetEventFilter();
+    int repeatDelay=0,repeatInterval=0;
+    SDL_GetKeyRepeat(&repeatDelay,&repeatInterval);
+#endif
     sr_ExitDisplay();
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    // SDL 1.2 reuses a windowed WGL context even when its sample attributes
+    // change. Recreate the video subsystem to apply the new pixel format.
+    if(resetVideo) {
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        if(SDL_InitSubSystem(SDL_INIT_VIDEO)<0) tERR_ERROR("Unable to restart video: " << SDL_GetError());
+        SDL_EnableUNICODE(unicode);
+        SDL_EnableKeyRepeat(repeatDelay,repeatInterval);
+        SDL_SetEventFilter(eventFilter);
+    }
+#endif
     if (!sr_InitDisplay()){
         tERR_ERROR("Oops. Failed to reinit video hardware. "
                    "Resetting to defaults..\n");
         exit(-1);
     }
-
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    if(resetVideo) {extern void sg_SetIcon();sg_SetIcon();}
+#endif
 }
 
 
@@ -428,6 +454,30 @@ static void sr_SetGLAttributes( int rDepth, int gDepth, int bDepth, int zDepth )
 #endif
 }
 
+#ifndef DEDICATED
+static SDL_Surface* sr_EditionVideoMode(int w,int h,int depth,Uint32 flags) {
+#ifdef AA_LIGHT_EDITION
+    extern int sr_lightSamples;
+    const int requested=sr_lightSamples>=4?4:sr_lightSamples>=2?2:0;
+    const int samples[]={requested,requested>2?2:0,0};
+    for(int n=0;n<3;++n) {
+        if(n && samples[n]==samples[n-1]) continue;
+        SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS,samples[n]>0 ? 1 : 0);
+        SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES,samples[n]);
+        SDL_Surface* screen=SDL_SetVideoMode(w,h,depth,flags);
+        if(screen) {
+            int actual=0; SDL_GL_GetAttribute(SDL_GL_MULTISAMPLESAMPLES,&actual);
+            std::cerr << "detached antialiasing: " << actual << " samples\n";
+            return screen;
+        }
+    }
+    return NULL;
+#else
+    return SDL_SetVideoMode(w,h,depth,flags);
+#endif
+}
+#endif
+
 static bool lowlevel_sr_InitDisplay(){
 #ifndef DEDICATED
     rScreenSize & res = currentScreensetting.fullscreen ? currentScreensetting.res : currentScreensetting.windowSize;
@@ -492,7 +542,11 @@ static bool lowlevel_sr_InitDisplay(){
             tOutput o("$game_name");
             tString s;
             s << o;
+#ifdef AA_LIGHT_EDITION
+            SDL_WM_SetCaption("detached", "detached");
+#else
             SDL_WM_SetCaption(s, s);
+#endif
         }
 
         SDL_EnableUNICODE(1);
@@ -531,6 +585,9 @@ static bool lowlevel_sr_InitDisplay(){
         case ArmageTron_ColorDepth_32: zDepth = 32; break;
         default: break;
         }
+#ifdef AA_LIGHT_EDITION
+        zDepth=24; // Thin solid trails need more precision than the legacy 16-bit default.
+#endif
 
 #ifdef SDL_OPENGL
         if (currentScreensetting.useSDL)
@@ -636,12 +693,12 @@ static bool lowlevel_sr_InitDisplay(){
 
         // only reinit the screen if the desktop res detection hasn't left us
         // with a perfectly good one.
-        if ( !sr_screen && (sr_screen=SDL_SetVideoMode
+        if ( !sr_screen && (sr_screen=sr_EditionVideoMode
                         (sr_screenWidth, sr_screenHeight,   CD,
                          attrib))
                 == NULL)
         {
-            if((sr_screen=SDL_SetVideoMode
+            if((sr_screen=sr_EditionVideoMode
                           (sr_screenWidth, sr_screenHeight,    CD,
                            attrib^SDL_FULLSCREEN))==NULL )
             {
@@ -743,10 +800,14 @@ static bool lowlevel_sr_InitDisplay(){
     if(!strstr(gl_renderer,"Voodoo3"))
 #endif
     {
+#ifdef AA_LIGHT_EDITION
+        SDL_ShowCursor(SDL_ENABLE);
+#else
         if(currentScreensetting.fullscreen)
             SDL_ShowCursor(0);
         else
             SDL_ShowCursor(1);
+#endif
     }
 
 #ifdef WIN32
@@ -848,7 +909,7 @@ static bool lowlevel_sr_InitDisplay(){
     // invariant this guard buys: the browser client's wasm imports no
     // SDL_Delay, checkable in one line. Keep the flag as the escape hatch for
     // third-party code that cannot be edited.
-    // docs/porting/browser-runtime-notes.md § 8.
+    // docs/porting/browser-runtime-notes.md Â§ 8.
 #endif
 
     if (software_renderer && !last_software_renderer)
@@ -990,7 +1051,7 @@ bool sr_dither=true;
 // Still settable, but INERT in the browser: eDisplay.cpp forces the rim path
 // unconditionally under __EMSCRIPTEN__, because the infinity plane is the only
 // thing that reaches glTexCoord4f and Emscripten aborts the runtime on it.
-// See docs/porting/browser-runtime-notes.md § 4 before relying on this flag.
+// See docs/porting/browser-runtime-notes.md Â§ 4 before relying on this flag.
 bool sr_infinityPlane=false;
 bool sr_laggometer=true;
 bool sr_predictObjects=false;
@@ -1052,7 +1113,7 @@ void sr_LoadDefaultConfig(){
     }
     // The NVIDIA branch is compiled out of the browser client only -- the M0
     // dedicated build shares this file and must stay byte-identical, hence the
-    // DEDICATED half of the condition (browser-runtime-notes.md § 1).
+    // DEDICATED half of the condition (browser-runtime-notes.md Â§ 1).
     //
     // This is a clarity change, NOT a crash fix: gl_vendor is not a GPU driver
     // string under WebGL (Emscripten forwards GL_VENDOR to WebGL's own VENDOR
@@ -1060,7 +1121,7 @@ void sr_LoadDefaultConfig(){
     // the branch cannot fire. Removed anyway because both of its effects are
     // traps here, it runs on every page load until M4, and it runs after config
     // parsing so no .cfg can override it.
-    // docs/porting/browser-runtime-notes.md § 6.
+    // docs/porting/browser-runtime-notes.md Â§ 6.
 #if defined( DEDICATED ) || !defined( __EMSCRIPTEN__ )
     else if(strstr(gl_vendor,"NVIDIA")){
         // infinity , display lists and glFlush swapping work for NVIDIA
@@ -1096,6 +1157,9 @@ void sr_ResetRenderState(bool menu){
 
     if (menu){
         glDisable(GL_DEPTH_TEST);
+#ifdef AA_LIGHT_EDITION
+        glDisable(GL_CULL_FACE);
+#endif
 #ifdef __EMSCRIPTEN__
         // Do not call glHint(GL_PERSPECTIVE_CORRECTION_HINT, ...) here. WebGL 1
         // accepts only GL_GENERATE_MIPMAP_HINT as a hint target, and libglemu.js
@@ -1107,7 +1171,7 @@ void sr_ResetRenderState(bool menu){
         // devtools: once it is spent (M1 measured ~256 calls, 1.4s into boot),
         // Chrome silently drops every WebGL error for that context's remaining
         // lifetime -- including real ones later gameplay-rendering work needs to
-        // see. See docs/porting/browser-runtime-notes.md § 9.
+        // see. See docs/porting/browser-runtime-notes.md Â§ 9.
 #else
         glHint (GL_PERSPECTIVE_CORRECTION_HINT, GL_FASTEST);
 #endif
@@ -1124,6 +1188,9 @@ void sr_ResetRenderState(bool menu){
         glDisable(GL_DITHER);
 
     glDisable(GL_LIGHTING);
+#ifdef AA_LIGHT_EDITION
+    glEnable(0x809D); // GL_MULTISAMPLE, absent from some legacy GL headers.
+#endif
 
     // disable texture mapping (selecting textures will reactivate it)
 

@@ -40,6 +40,31 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <stdlib.h>
 #include "eGrid.h"
 #include "tException.h"
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+#include <atomic>
+static int se_lightVolume=80;
+static std::atomic<int> se_lightMixVolume(80);
+static tConfItem<int> se_lightVolumeConf("LIGHT_VOLUME",se_lightVolume);
+// Accept the old volume preference when loading existing profiles. The new UI
+// has one saved mute choice and a fixed, balanced master level.
+static bool se_lightMuted=false;
+static tConfItem<bool> se_lightMuteConf("DETACHED_MUTE",se_lightMuted);
+static tSettingItem<bool> se_lightMuteConfLegacy("LINE_MUTE",se_lightMuted);
+void se_LightSetMuted(bool muted) {
+    se_lightMuted=muted;
+    se_lightMixVolume.store(muted?0:80,std::memory_order_relaxed);
+}
+class seLightMuteToggle:public uMenuItemToggle {
+public:
+    explicit seLightMuteToggle(uMenu* menu):uMenuItemToggle(menu,tOutput("mute"),
+        tOutput("mute all game audio. click or use left/right to toggle."),se_lightMuted) {}
+    void LeftRight(int direction) override {
+        uMenuItemToggle::LeftRight(direction);se_LightSetMuted(se_lightMuted);
+    }
+};
+uMenuItem* se_LightMuteItem(uMenu* menu) {return new seLightMuteToggle(menu);}
+
+#endif
 
 #if defined( __EMSCRIPTEN__ ) && !defined( DEDICATED )
 // Named rather than inherited, matching src/emscripten/eCompat.cpp: everything
@@ -337,6 +362,12 @@ void fill_audio(void *udata, Uint8 *stream, int len)
 
     for(i=se_globalPlayers.Len()-1;i>=0;i--)
         se_globalPlayers(i)->Mix(stream,len,0,1,1);
+#ifdef AA_LIGHT_EDITION
+    // Apply one master gain after native spatial mixing, including menu feedback.
+    const int gain=se_lightMixVolume.load(std::memory_order_relaxed);
+    Sint16* pcm=reinterpret_cast<Sint16*>(stream);
+    for(int sample=0;sample<len/2;++sample) pcm[sample]=Sint16(int(pcm[sample])*gain/100);
+#endif
 
     if (real_sound_sources>sound_sources+4)
         loudness_thresh+=.01;
@@ -440,6 +471,12 @@ static bool se_SoundInitPrepare()
 
 void se_SoundInit()
 {
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    // Old profiles could disable the device through the removed quality menu.
+    // Preserve their silence as mute, but open a usable device for unmuting.
+    if(sound_quality==SOUND_OFF) {sound_quality=SOUND_HIGH;se_lightMuted=true;}
+    se_LightSetMuted(se_lightMuted);
+#endif
 #ifndef DEDICATED
     // save configuration file with sound disabled on first use so we don't try again
     bool needSave = false;
@@ -1747,6 +1784,7 @@ void eSoundPlayer::MakeGlobal(){
 
 // ***************************************************************
 
+#if !defined(AA_LIGHT_EDITION) || defined(DEDICATED)
 uMenu Sound_menu("$sound_menu_text");
 
 static uMenuItemInt sources_men
@@ -1826,11 +1864,17 @@ static uSelectEntry<int> be(bm_men,
 
 
 void se_SoundMenu(){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    uMenuItemInt volume(&Sound_menu,tOutput("Volume"),tOutput("0 is silent. Use left and right to adjust; applied when you leave."),se_lightVolume,0,100,5);
+#endif
     //	se_SoundPause(true);
     //	se_SoundLock();
     int oldsettings=sound_quality + 8 * sound_channels;
     int oldshift=buffer_shift;
     Sound_menu.Enter();
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    se_LightSetMuted(se_lightMuted);
+#endif
     if (oldsettings!=sound_quality + 8 * sound_channels || oldshift!=buffer_shift){
         se_SoundExit();
         se_SoundInit();
@@ -1838,6 +1882,12 @@ void se_SoundMenu(){
     //	se_SoundUnlock();
     //  se_SoundPause(false);
 }
+
+#else
+void se_SoundMenu() {
+    uMenu menu(tOutput("sound"));seLightMuteToggle mute(&menu);menu.Enter();
+}
+#endif
 
 eSoundLocker::eSoundLocker()
 {

@@ -68,6 +68,9 @@ static tSettingItem<REAL> sg_sparkIntervalConf( "SPARKS_INTERVAL", sg_sparkInter
 #include <map>
 bool gSpark::MayCreate( REAL time, void const * owner )
 {
+#ifdef AA_LIGHT_EDITION
+    return false;
+#endif
     static std::map< void const *, REAL > lastCreate;
     if ( sg_sparkInterval <= 0 )
         return true;
@@ -161,6 +164,9 @@ void gSpark::Kill(){createTime=lastTime-100000;}
 
 #ifndef DEDICATED
 void gSpark::Render(const eCamera *cam){
+#ifdef AA_LIGHT_EDITION
+    return;
+#endif
     glBlendFunc(GL_SRC_ALPHA,GL_ONE);
 
     //glMatrixMode(GL_MODELVIEW);

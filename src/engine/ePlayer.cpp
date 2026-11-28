@@ -1,3 +1,7 @@
+#include "../tron/gLightHUD.h"
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+#include "../tron/gGame.h"
+#endif
 /*
 
 *************************************************************************
@@ -3944,7 +3948,13 @@ static ePlayer * se_chatterPlanned=NULL;
 static ePlayer * se_chatter =NULL;
 static tString se_say;
 static void do_chat(){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    sgLightResetIdleScope resetIdle;
+#endif
     if (se_chatterPlanned){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+        sg_LightResetInputClear();
+#endif
         su_ClearKeys();
 
         se_chatter=se_chatterPlanned;
@@ -3969,6 +3979,10 @@ static void do_chat(){
     se_chatter=NULL;
     se_chatterPlanned=NULL;
 }
+
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+void se_LightResetChatDispatch() {st_DoToDoOnly(&do_chat);}
+#endif
 
 static void chat( ePlayer * chatter, tString const & say )
 {
@@ -4731,6 +4745,9 @@ bool ePlayerNetID::ClearToTransmit(int user) const{
 
 ePlayerNetID::~ePlayerNetID()
 {
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    sg_LightForgetPlayer(this);
+#endif
     // se_PlayerNetIDs.Remove(this,listID);
     if ( sn_GetNetState() == nSERVER && disconnected )
     {
@@ -6398,6 +6415,9 @@ void ePlayerNetID::SortByScore(){
 }
 
 void ePlayerNetID::ResetScore(){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    sg_LightMatchReset();
+#endif
     int i;
     for(i=se_PlayerNetIDs.Len()-1;i>=0;i--){
         se_PlayerNetIDs(i)->score=0;
@@ -6418,6 +6438,9 @@ void ePlayerNetID::ResetScore(){
 static bool se_alreadyDisplayedScores = false;
 
 static bool show_scores=false;
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+bool se_LightScoresShown() {return show_scores;}
+#endif
 
 void ePlayerNetID::DisplayScores()
 {
@@ -6428,6 +6451,10 @@ void ePlayerNetID::DisplayScores()
     se_alreadyDisplayedScores = true;
 
     sr_ResetRenderState(true);
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    if(sr_glOut) sg_LightScoreboard();
+    return;
+#endif
 
     REAL W=sr_screenWidth;
     REAL H=sr_screenHeight;
@@ -6446,6 +6473,9 @@ void ePlayerNetID::DisplayScores()
         ::Color(1,1,1);
         float wmult = rTextField::AspectWidthMultiplier();
         rTextField c(-.7*wmult,.6,(10/W)*wmult,18/H);
+#ifdef AA_LIGHT_EDITION
+        c.SetFixedWidth();
+#endif
 
         // print team ranking if there actually is a team with more than one player
         int maxPlayers = 20;

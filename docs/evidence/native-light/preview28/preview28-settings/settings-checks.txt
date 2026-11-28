@@ -1,0 +1,1 @@
+PASS: online above practice; twelve-row display page; real performance/quality and MSAA apply in windowed mode with input filter/Unicode preserved; unapplied edits discarded; cached walls cleared and re-rendered correctly when reflections/shadows switch off and on without context reset; back navigation.

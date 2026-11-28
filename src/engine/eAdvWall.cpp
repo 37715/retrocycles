@@ -138,11 +138,13 @@ void eWallRim::RenderAll( eCamera * camera )
 {
 #ifndef DEDICATED
     // call or fill display list
+#ifndef AA_LIGHT_EDITION
     if ( se_rimDisplayList.Call() )
     {
         return;
     }
     rDisplayListFiller filler( se_rimDisplayList );
+#endif
 
     glEnable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
@@ -153,7 +155,11 @@ void eWallRim::RenderAll( eCamera * camera )
     }
 
     for(int i=se_rimWalls.Len()-1;i>=0;i--){
+#ifdef AA_LIGHT_EDITION
+        se_rimWalls(i)->RenderReal(camera);
+#else
         se_rimWalls(i)->RenderReal( rDisplayList::IsRecording() ? 0 : camera );
+#endif
     }
     RenderEnd();
     

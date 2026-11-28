@@ -72,6 +72,11 @@ class rTextField{
     REAL cwidth,cheight; // character dimensions
     rFont *F;             // the font
     int  x,y,realx;      // current cursor position
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    REAL lightAdvance=0;
+    bool lightFixedWidth=false;
+    REAL lightFixedHeight=0;
+#endif
 
     tColor color_;               //!< current color
     static tColor defaultColor_; //!< default color
@@ -135,6 +140,11 @@ public:
     void SetWidth(int w){
         width=w;
     }
+
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    // Only for legacy preformatted tables whose columns use character padding.
+    void SetFixedWidth();
+#endif
 
     int GetWidth() const {
         return width;

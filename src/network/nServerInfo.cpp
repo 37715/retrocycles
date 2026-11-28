@@ -1501,6 +1501,11 @@ tString MasterFile( char const * suffix )
 void nServerInfo::GetFromMaster(nServerInfoBase *masterInfo, char const * fileSuffix )
 {
     sn_AcceptingFromMaster = true;
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    // Discovery can leave through cancel, no masters, denial or timeout too.
+    // Never leave the master-only packet acceptance mode armed on those paths.
+    struct MasterAcceptanceScope {~MasterAcceptanceScope(){sn_AcceptingFromMaster=false;}} acceptance;
+#endif
 
     if ( !fileSuffix )
     {
@@ -1596,7 +1601,14 @@ void nServerInfo::GetFromMaster(nServerInfoBase *masterInfo, char const * fileSu
     {
         sn_Receive();
         sn_SendPlanned();
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+        tAdvanceFrame(10000);
+        if(tConsole::Idle(true)) {
+            sn_SetNetState(nSTANDALONE);sn_AcceptingFromMaster=false;return;
+        }
+#else
         tAdvanceFrame(100000);
+#endif
         st_DoToDo();
         if (sn_ServerCount > lastReported + 9)
         {
@@ -1678,6 +1690,9 @@ void nServerInfo::GetFromLAN(unsigned int pollBeginPort, unsigned int pollEndPor
         sn_Receive();
         sn_SendPlanned();
         tAdvanceFrame(10000);
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+        if(tConsole::Idle(true)) break;
+#endif
         if (sn_ServerCount > lastReported)
         {
             tOutput o;

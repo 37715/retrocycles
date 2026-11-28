@@ -1,0 +1,1 @@
+PASS: actual spark and explosion renderers draw zero pixels; spark creation disabled during practice.

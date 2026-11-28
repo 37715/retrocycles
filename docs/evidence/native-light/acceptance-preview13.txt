@@ -1,0 +1,93 @@
+LINE preview 13 - camera controls and clear reset interface - 4 October 2026
+
+SHIPPED CHANGE
+Custom camera only: height 30-100, distance 30-100, angle -1.5 to 0.5
+(default -0.7), FOV 30-180. Four native sliders, mouse dragging and keyboard
+left/right, saved immediately. Live FOV applies without waiting for a new
+round. Existing zoom bindings remain effective. Server camera restrictions
+still apply. New profiles start at height/distance 30, FOV 90, no speed offset.
+Opening camera settings clamps imported values to the supported slider ranges.
+
+A continuous cylindrical arena projection supports actual selected FOV.
+Above 140, three views cover the arena without perspective inversion or a
+projection switch. This uses extra GPU rendering work. Menu/HUD text stays
+outside the arena projection. Unsupported shaders fall back to perspective
+capped at 160. Very wide world-space labels follow the arena projection.
+
+Reset blur/loading is composed below the interface. Esc, nested settings,
+typed chat, console and transparent scoreboard remain accessible during
+rebuild waits. SCORE binding is dispatched during those waits. Loading
+animation moves out of scoreboard columns. Start countdown remains clear.
+
+Newest tail follows its existing straight endpoints rather than the legacy
+decorative bend. Wall bevel width collapses with wall height. Light walls
+stay opaque while collapsing, avoiding blended-face artifacts and white
+death flashes. Direction-dependent seam brightness is removed. These are
+rendering changes; collision endpoints and wall lifetime remain unchanged.
+
+Windowed SDL context reuse no longer prevents an MSAA change from applying.
+Video is recreated only when sample attributes differ; graphics cleanup
+precedes teardown, and input filter, Unicode, key repeat and icon are retained.
+Audio subsystem is not restarted.
+
+EXECUTED VERIFICATION
+- Red/green reset composition: old ordering failed native sharp UI marker
+  (exit 143); corrected swap preserves the marker above presentation blur.
+- Red/green disappearing ribbon: old width failed exit 145; collapsed wall
+  width is now .020 at height .020 (gate .022).
+- Red/green camera menu: old menu failed exit 147; four sliders plus back
+  pass native navigation and real engine-setting endpoint assertions.
+- Mouse FOV drag past window edge clamps to 180 and releases capture.
+- Native 140/141 projection comparison: seven by five environment landmarks,
+  worst channel change 1 (maximum allowed 4). No transition jump in this gate.
+- Native actual GL ray span at 180: three 60-degree views, no inversion.
+- Forty-second quality match: steering, deaths, pause, scores, window resize,
+  actual StateUpdate rebuild, nested Esc/settings/resume, typed chat and
+  scoreboard during reset. Live FOV 180 then 30 applies on subsequent renders;
+  bound zoom survives later renders. Exit 0. Captured frames GL=0, cursor=1,
+  samples=4 at 1280x720 and 1920x1080.
+- Forty-second performance match: 67% render scale, simple materials, no
+  reflections/shadows, samples=0; steering, pause, score, resize and live
+  camera coverage. Exit 0. Captured frames GL=0 and cursor=1.
+- Reset scoreboard gate: real SCORE binding toggles in StateUpdate;
+  748 dark glyph pixels remain above the blurred arena. Typed chat reaches
+  the real console; original idle and unrelated deferred callback preserved.
+- Presentation regression passes native blur, modal suspension, cancellation,
+  immediate completion and clear start countdown. Native studio checks pass
+  floor ordering and occluded glow. Render-scale checks pass 50/67/85/100%
+  raster dimensions, native UI stroke, disabled reflections/shadows and GL state.
+- Windowed settings regression first failed exit 123: requested 0 samples
+  retained SDL's original 4-sample context. Corrected context restart passes
+  performance/quality apply (0/4 samples), input-filter/Unicode preservation,
+  staged-edit cancellation, cached reflection/shadow off/on and navigation.
+- Camera screenshot inspected: lowercase compact text, four aligned sliders,
+  plain ASCII help, correct defaults. Reset chat/score screenshots inspected.
+- Independent read-only review checked camera projection, zoom, renderer state,
+  reset layering, slider bounds, Classic guards and SDL restart lifecycle.
+  Event-filter restore added following review; no important findings remain.
+- Light and Classic release builds pass. Runtime assets and six audio assets
+  pass their validation. Seven core simulation/network object hashes match.
+- Git diff --check passes.
+
+LIMITATIONS
+This checks local native behavior, not every driver or live server. Extra
+wide-angle views cost more rendering work; performance varies by hardware.
+Existing K/D tracking limits are documented in READ-ME. Matching core objects
+are not a complete deterministic gameplay parity proof. Extended multiplayer,
+high-DPI and audio-device testing remain outside this pass.
+
+RELEASE SHA256
+54202312b1eb3dd5741a1a39b744c050f067a74ba50a9e08b47eec363cacb03d
+
+RELEASE GATES
+Runtime assets: PASS
+{
+  "gCycleMovement": "8495620c3c3a07d946f4ed5f7796d5372e0f1783d0cf9663e85330358f84b253",
+  "eGrid": "9adf25fa51b36d34dd17b0ea7da872fb9697c62a79542f2ac81b427efafe2838",
+  "eGameObject": "4f494054f29cf12fbf5be19edf51fe9364195da889792f3a2e92ddebb4de5573",
+  "gAIBase": "af7ad68cf93719660f7abd745ddcc5c4d668a51af9f08e1c4dc4ba0bba87fba8",
+  "gAICharacter": "0241a1327c7133b9a2cd31753a2f107afd2b0963c0714546d06c0aba712128af",
+  "nNetwork": "9cd7324a6bf1f85bd31564dbd167271c2bc0d2eee0761f746284f31c76adafbd",
+  "nNetObject": "25ab87441f4a5a58e2285b0274b4a4291ee182400b61a97162e76b042daf19cb"
+}
+Seven core simulation/network objects are byte-identical: PASS

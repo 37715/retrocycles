@@ -1,0 +1,2 @@
+PASS: native two-pass blur softens a scene edge without hiding the scene; loading animates through the real idle/swap path; dialog suspension, cancellation, immediate finish and countdown-zero cleanup.
+PASS: reset animation swaps during the real NetSyncIdle wait; native menu activation and round-dialog suspension; ESC aborts an unreachable localhost master and restores standalone discovery state.

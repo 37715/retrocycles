@@ -1,0 +1,34 @@
+detached preview 30 - verification, 2026-10-13
+
+Built on latest combined preview 29, preserving camera and kill-count fixes.
+Replaced the menu sculpture with an original recording of six local AI bikes
+in this native client. The test-only capture camera slowly overlooks the arena;
+capture runs before HUD drawing. No live match or audio runs behind the menus.
+
+The 1024x576, 24 fps recording retains two decoded GPU textures and approximately
+9 MB of compressed frames. The final 1.25 seconds blend into the opening. The
+recording is drawn at window aspect ratio without stretching. A warm veil keeps
+navigation readable; settings and server discovery use a stronger veil.
+Playback respects the Windows menu animation setting. Invalid or missing data
+falls back to a warm static background. Textures are released on display reset.
+
+Native checks passed for baseline JPEG playback, rejecting oversized/foreign
+image headers before decoding, GL unpack state preservation, long-running time
+wrap and loop transition, two texture slots, and texture recreation. Measured
+mean decode/upload/draw was 7.61 ms per recorded frame in this test environment;
+this is not a universal menu FPS benchmark. Frames decode only when changed.
+
+Root menu animation and mouse navigation, settings/play/back, preference import,
+display and MSAA application passed. Server browser rendered with GL error 0.
+Native screenshots were visually checked for menu text readability. Review of
+the decoder preflight, rendering state and lifecycle found no remaining issues.
+The preview 29 console pipeline regression still passes: server-trimmed local
+name awards one kill, duplicates and ambiguous names do not. No new live server
+match was used to validate kill attribution.
+
+Light and Classic release builds and runtime asset checks passed. Seven core
+simulation/network objects remain byte-identical between editions. The package
+gate verifies fresh profile, camera defaults, source/main equality, clip hash,
+release executable hash, dependency closure, and ZIP integrity. The separate
+smoke driver is excluded. Original footage metadata and regeneration tool are
+supplied in the source. Prior verification remains under preview28/preview29.

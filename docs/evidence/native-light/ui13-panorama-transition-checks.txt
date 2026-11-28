@@ -1,0 +1,1 @@
+140->141 composed environment: maximum channel change=1 (allowed 4); one-view/three-view transition preserves sky and ground landmarks.

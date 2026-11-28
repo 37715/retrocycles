@@ -267,6 +267,12 @@ void sg_StartupPlayerMenu()
 
 #ifndef DEDICATED
 static void welcome(){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    // Edition default.cfg includes keys_cursor.cfg. Enter the title menu directly;
+    // retain normal match settings rather than the old forced tutorial overrides.
+    st_FirstUse = false;
+    return;
+#endif
     bool textOutBack = sr_textOut;
     sr_textOut = false;
 
@@ -504,10 +510,17 @@ int filter(const SDL_Event *tEvent){
             return false;
         }
 
-        if (tEvent->type==SDL_MOUSEMOTION)
+        if (tEvent->type==SDL_MOUSEMOTION
+#ifdef AA_LIGHT_EDITION
+            && su_mouseGrab && !uMenu::MenuActive()
+#endif
+           )
             if (tEvent->motion.x==sr_screenWidth/2 && tEvent->motion.y==sr_screenHeight/2)
                 return 0;
         if (su_mouseGrab &&
+#ifdef AA_LIGHT_EDITION
+                !uMenu::MenuActive() && tEvent->type==SDL_MOUSEMOTION &&
+#endif
                 tEvent->type!=SDL_MOUSEBUTTONDOWN &&
                 tEvent->type!=SDL_MOUSEBUTTONUP &&
                 ((tEvent->motion.x>=sr_screenWidth-10  || tEvent->motion.x<=10) ||
@@ -617,7 +630,12 @@ struct SDLSoundCleanup
 #endif
 }
 
+// The Light UI rasterizes directly into physical pixels.
+#include "rLightFont.h"
 int main(int argc,char **argv){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    sr_LightEnableDpi();
+#endif
     //std::cout << "enter\n";
     //  net_test();
 

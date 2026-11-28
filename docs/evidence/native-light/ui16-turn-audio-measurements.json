@@ -1,0 +1,27 @@
+{
+  "before": {
+    "duration_ms": 104.98866213151928,
+    "peak": 0.639984130859375,
+    "RMS20": 0.1213633589759415,
+    "RMS50": 0.07687173136376145,
+    "peak_attack_ms": 1.9274376417233559,
+    "energy99_ms": 12.766439909297052,
+    "stereo_correlation": 0.9500787208057628,
+    "mono_loss_db": -0.10977852344016262
+  },
+  "after": {
+    "duration_ms": 104.98866213151928,
+    "peak": 0.874969482421875,
+    "RMS20": 0.2995837110439615,
+    "RMS50": 0.19132727119738532,
+    "peak_attack_ms": 3.9909297052154193,
+    "energy99_ms": 23.310657596371883,
+    "stereo_correlation": 0.9500776453634084,
+    "mono_loss_db": -0.10978091849705983
+  },
+  "RMS20_increase_db": 7.8486121660419705,
+  "RMS50_increase_db": 7.920204294809686,
+  "four_turns_plus_engine_peak": 0.87091064453125,
+  "four_turns_plus_engine_bound": 0.9274673461914062,
+  "rapid_turns_50ms_at_native_gain_peak": 0.23844146728515625
+}

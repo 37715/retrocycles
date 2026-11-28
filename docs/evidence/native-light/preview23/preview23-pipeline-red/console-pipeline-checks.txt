@@ -1,0 +1,1 @@
+FAIL: repeated kill 11 counted=10

@@ -1,0 +1,1 @@
+text ink after world culling=7140; framebuffer depth=24

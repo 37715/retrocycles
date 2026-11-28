@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
 #include "tConsole.h"
+#include "../tron/gLightHUD.h"
 #include "tLocale.h"
 #include <iostream>
 
@@ -189,6 +190,10 @@ void tConsole::PrintLine(tString const & line, int repetitions)
 
 tConsole & tConsole::Print(tString const & s)
 {
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    // Observe server events before display filters and repetition compression.
+    sg_LightConsoleOutput(s);
+#endif
     // append to line
     line_ += s;
 

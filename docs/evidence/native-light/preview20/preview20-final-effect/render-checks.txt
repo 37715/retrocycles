@@ -1,0 +1,6 @@
+140 GL=0 samples=4 menu=1 cursor=1 size=1280x720
+141 GL=0 samples=4 menu=1 cursor=1 size=1280x720
+142 GL=0 samples=4 menu=1 cursor=1 size=1280x720
+143 GL=0 samples=4 menu=1 cursor=1 size=1280x720
+144 GL=0 samples=4 menu=1 cursor=1 size=1280x720
+145 GL=0 samples=4 menu=1 cursor=1 size=1280x720

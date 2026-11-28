@@ -1,0 +1,1 @@
+PASS: root -> play -> online directly opens master discovery and Server Browser, without the legacy network menu.

@@ -1,0 +1,1 @@
+PASS: saved mute or legacy disabled quality restores silence after restart; audio device stays available and unmuting restores the real postmix output.

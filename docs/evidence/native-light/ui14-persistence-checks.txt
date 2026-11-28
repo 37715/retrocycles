@@ -1,0 +1,1 @@
+PASS: height / distance / pitch / fov / interface size survive a complete process restart.
