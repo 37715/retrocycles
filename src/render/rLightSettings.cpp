@@ -22,6 +22,9 @@ static tSettingItem<float> oldHudScale("DETACHED_HUD_SCALE",sr_lightHudScale);
 static tConfItem<bool> legacyUI("RETROCYCLES_LEGACY_UI",sr_lightLegacyUI);
 extern void sr_ClassicImportMenu();
 namespace {
+int menuFontSize=1;
+bool validMenuFontSize(const int& value) {return value==0 || value==1;}
+tConfItem<int> menuFontSizeConfig("RETROCYCLES_MENU_FONT_SIZE",menuFontSize,validMenuFontSize);
 bool muted=false;
 std::atomic<bool> muteAudio(false);
 class MuteConfig:public tConfItem<bool> {
@@ -49,6 +52,17 @@ public:
     void LeftRight(int direction) override {current();uMenuItemSelection<T>::LeftRight(direction);}
     void Enter() override {current();this->LeftRight(this->select+1>=this->choices.Len()?1-this->choices.Len():1);}
     void Render(REAL x,REAL y,REAL alpha=1,bool selected=false) override {current();uMenuItemSelection<T>::Render(x,y,alpha,selected);}
+};
+class FontSizeChoice:public Choice<int> {
+public:
+    explicit FontSizeChoice(uMenu* menu):Choice<int>(menu,tOutput("font size"),tOutput("small or normal menu text; changes immediately."),menuFontSize) {
+        this->NewChoice("small","",0);this->NewChoice("normal","",1);
+    }
+    void LeftRight(int direction) override {
+        const int previous=menuFontSize;
+        Choice<int>::LeftRight(direction);
+        if(previous!=menuFontSize)sr_ClassicSaveImportedOverrides();
+    }
 };
 struct Draft {
     bool fullscreen=currentScreensetting.fullscreen;
@@ -99,6 +113,10 @@ public:
     void Enter() override {if(draft.pending())draft.apply();}
 };
 }
+float sr_ClassicMenuTextHeight(bool home,bool primary) {
+    if(menuFontSize==0)return .050f;
+    return home?(primary?.110f:.065f):.078f;
+}
 void sr_RetroSetMuted(bool value) {muted=value;muteAudio.store(value,std::memory_order_relaxed);}
 bool sr_RetroMuted() {return muteAudio.load(std::memory_order_relaxed);}
 void sr_RetroFilterAudio(unsigned char* stream,int length) {if(stream && length>0 && sr_RetroMuted())std::memset(stream,0,size_t(length));}
@@ -109,6 +127,8 @@ void sr_LightDisplayMenu() {
     uMenuItemExit back(&menu,tOutput("back"),tOutput("return to visuals."));
     Apply apply(&menu,draft);
     menu.SetGroupGapBefore(apply.GetID(),.04f);
+    FontSizeChoice fontSize(&menu);
+    menu.SetGroupGapBefore(fontSize.GetID(),.04f);
     Choice<int> fps(&menu,tOutput("frame rate limit"),tOutput("maximum frames per second."),draft.fps);
     fps.KeepCurrent([](const int& value){return value?std::to_string(value)+" fps":"unlimited";});
     bool present=false;
@@ -137,7 +157,7 @@ void sr_ClassicVisualsMenu() {
     menu.SetGroupGapBefore(import.GetID(),.04f);
     uMenuItemFunction graphics(&menu,tOutput("graphics"),tOutput("wall, floor and bike appearance."),sr_ClassicGraphicsMenu);
     uMenuItemFunction camera(&menu,tOutput("camera setup"),tOutput("camera views, values, axes indicator and hud settings."),sr_ClassicCameraMenu);
-    uMenuItemFunction display(&menu,tOutput("display"),tOutput("resolution, window mode and frame rate."),sr_LightDisplayMenu);
+    uMenuItemFunction display(&menu,tOutput("display"),tOutput("resolution, window mode, frame rate and font size."),sr_LightDisplayMenu);
     menu.Enter();
 }
 #ifdef AA_TEST_DRIVER
@@ -162,8 +182,22 @@ void aaTestRetroMute() {
     const auto originalResolution=untouched.resolution;untouched.resolution=rScreenSize(3840,2160);
     if(originalResolution==untouched.resolution)untouched.resolution=rScreenSize(1280,720);
     displayOk=displayOk && untouched.pending();untouched.resolution=originalResolution;
+    const int previousFont=menuFontSize;
+    FontSizeChoice fontSize(&feedback);
+    menuFontSize=1;fontSize.LeftRight(-1);
+    displayOk=displayOk && menuFontSize==0 && sr_ClassicMenuTextHeight()==.050f && !untouched.pending();
+    std::ostringstream savedFont;menuFontSizeConfig.WriteVal(savedFont);
+    fontSize.Enter();
+    displayOk=displayOk && menuFontSize==1 && sr_ClassicMenuTextHeight()==.078f && !untouched.pending();
+    std::istringstream restoredFont(savedFont.str());menuFontSizeConfig.ReadVal(restoredFont);
+    displayOk=displayOk && menuFontSize==0 && menuFontSizeConfig.Save();
+    std::istringstream invalidFont("2");menuFontSizeConfig.ReadVal(invalidFont);
+    displayOk=displayOk && menuFontSize==0;
+    menuFontSize=1;
+    displayOk=displayOk && sr_ClassicMenuTextHeight(true,true)==.110f && sr_ClassicMenuTextHeight(true,false)==.065f;
+    menuFontSize=previousFont;sr_ClassicSaveImportedOverrides();
     currentScreensetting.vSync=previousSync;
-    std::ofstream("display-checks.txt")<<(displayOk?"PASS":"FAIL")<<": applying unchanged display settings preserves default v-sync and both mode resolutions; apply/applied follows pending and active settings.\n";
+    std::ofstream("display-checks.txt")<<(displayOk?"PASS":"FAIL")<<": applying unchanged display settings preserves default v-sync and both mode resolutions; apply/applied follows pending and active settings; font size changes immediately, round-trips saved configuration, rejects invalid values, and restores normal home typography.\n";
     if(!displayOk)std::exit(106);
     const bool previous=sr_RetroMuted();unsigned char audio[64],original[64];
     for(int i=0;i<64;++i)audio[i]=original[i]=static_cast<unsigned char>(i+1);

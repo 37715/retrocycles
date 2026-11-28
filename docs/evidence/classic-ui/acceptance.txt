@@ -1,4 +1,4 @@
-retrocycles competitive - classic UI preview 05
+retrocycles competitive - classic UI preview 06
 Verified 2026-11-28 on Windows, native x86 SDL 1.2/OpenGL build.
 
 BASELINE
@@ -69,6 +69,20 @@ PASSED
   restoration; backups, rollback, source overlap rejection and preservation.
 - Native Windows folder picker opens and cancels cleanly.
 - Browser filtering, refresh, pointer and all sorts returning to the top.
+  Real menu-loop fixture covers asynchronous arrivals, changing user counts,
+  top anchoring and deliberate selection preservation. Score UI/shortcuts removed.
+  Stars toggle without joining; address+port persistence, all sort directions,
+  offline/master-omitted favourites, reopening and removal pass native fixtures.
+  Open table title/count/search/header and visible Back/Refresh inspected at
+  1280x800 and 800x600.
+- Restored normal font default with an immediate small choice in display;
+  native click-through and process-restart persistence passed at 800x600.
+  Compact row/footer checks pass at both sizes. Sound stays with its siblings.
+- Native lowercase tutorials follow the three RCL topics, with diagrams,
+  controls/source links, clickable Back and Escape. All routes pass at 1280x800
+  and 800x600. Fixed source destinations are checked without opening external
+  browser windows during automated tests. Sidebar/title/Back remain pixel-identical
+  and visible across the three guide captures.
 - Console kill ledger: repeated/fragmented/localized notices, duplication,
   spoof/ambiguity rejection, match reset and inactive callbacks.
 - Native release build and upstream source boundary verification.

@@ -1,0 +1,1 @@
+PASS: default normal font, clicked small choice changes immediately, compact rows and back routes; GL=0

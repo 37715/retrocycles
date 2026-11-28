@@ -41,6 +41,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rLightFont.h"
 #include "rLightUI.h"
 #include "rLightTheme.h"
+#include "rLightSettings.h"
 #include <string>
 #include <algorithm>
 #include <cctype>
@@ -48,6 +49,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <cstdio>
 #include <memory>
 #include <vector>
+#include <set>
+#include <sstream>
 
 #include "uMenu.h"
 #include "uInputQueue.h"
@@ -79,6 +82,18 @@ class gServerInfo: public nServerInfo
 {
 public:
     gServerMenuItem *menuItem;
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    bool favoriteOnly=false;
+    void RestoreFavorite(std::string const& address,unsigned int port) {
+        SetConnectionName(tString(address.c_str()));SetPort(port);
+        name=address.c_str();name<<":"<<port;
+        favoriteOnly=true;timesNotAnswered=0;
+    }
+    void PrepareFavoriteQuery() {
+        if(timesNotAnswered>0) advancedInfoSetEver=false;
+        timesNotAnswered=0;
+    }
+#endif
 	bool show; //for server browser hiding
 
     gServerInfo():menuItem(NULL), show(true)
@@ -118,6 +133,7 @@ class gServerMenu: public uMenu
     int sortKey_;
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
     bool sortAscending_;
+    bool followTop_;
     bool searchFocused_;
     bool searchSelectAll_;
     std::string search_;
@@ -127,6 +143,7 @@ class gServerMenu: public uMenu
     double nextRefresh_;
 
     void SortBy(int key);
+    void ResetToTop();
     void InvalidateRows();
 #endif
 
@@ -151,6 +168,7 @@ public:
     int TestSelected() const {return selected;}
     REAL TestOffset() const {return yOffset;}
     bool TestExited() const {return exitFlag;}
+    bool TestFollowsTop() const {return followTop_;}
 #endif
 #endif
 
@@ -360,10 +378,19 @@ void gServerBrowser::BrowseLAN()
     nServerInfo::SetCreator(cback);
 }
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+static void sg_BrowserSeedFavorites();
+static void sg_BrowserPrepareFavorites();
+#endif
+
 void gServerBrowser::BrowseServers()
 {
     //nServerInfo::CalcScoreAll();
     //nServerInfo::Sort();
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    sg_BrowserSeedFavorites();
+    sg_BrowserPrepareFavorites();
+#endif
     nServerInfo::StartQueryAll( sg_queryType );
     continuePoll = true;
 
@@ -402,6 +429,85 @@ void gServerBrowser::BrowseServers()
 
 
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+// Store opaque, whitespace-free address/port keys in the normal user config.
+// Hex encoding also handles IPv6 literals without ambiguous delimiters.
+static tString sg_browserFavorites;
+static tConfItemLine sg_browserFavoritesConf("RETROCYCLES_SERVER_FAVORITES",sg_browserFavorites);
+#ifdef AA_TEST_DRIVER
+static bool sg_browserFixture=false;
+#endif
+static std::string sg_BrowserFavoriteKey(nServerInfoBase const* server)
+{
+    if(!server) return std::string();
+    static const char hex[]="0123456789abcdef";
+    const std::string address=static_cast<char const*>(server->GetConnectionName());
+    std::string key;
+    for(unsigned char c:address) {
+        c=static_cast<unsigned char>(std::tolower(c));
+        key+=hex[c>>4];key+=hex[c&15];
+    }
+    return key+":"+std::to_string(server->GetPort());
+}
+static std::set<std::string> sg_BrowserFavoriteKeys()
+{
+    std::istringstream input(static_cast<char const*>(sg_browserFavorites));
+    std::set<std::string> keys;
+    std::string key;
+    while(input>>key) keys.insert(key);
+    return keys;
+}
+static bool sg_BrowserIsFavorite(nServerInfoBase const* server)
+{
+    return server && sg_BrowserFavoriteKeys().count(sg_BrowserFavoriteKey(server))!=0;
+}
+static void sg_BrowserToggleFavorite(nServerInfoBase const* server)
+{
+    if(!server) return;
+    auto keys=sg_BrowserFavoriteKeys();
+    const auto key=sg_BrowserFavoriteKey(server);
+    const bool removed=keys.erase(key)!=0;
+    if(!removed) keys.insert(key);
+    sg_browserFavorites="";
+    for(auto const& value:keys) sg_browserFavorites<<value.c_str()<<" ";
+#ifdef AA_TEST_DRIVER
+    if(!sg_browserFixture)
+#endif
+        st_SaveConfig();
+    auto info=dynamic_cast<gServerInfo const*>(server);
+    if(removed && info && info->favoriteOnly) delete info;
+}
+static void sg_BrowserSeedFavorites()
+{
+    auto missing=sg_BrowserFavoriteKeys();
+    for(auto server=gServerInfo::GetFirstServer();server;server=server->Next())
+        missing.erase(sg_BrowserFavoriteKey(server));
+    for(auto const& key:missing) {
+        const auto separator=key.find(':');
+        if(separator==std::string::npos || separator==0 || separator%2) continue;
+        std::string address;
+        const auto nibble=[](char c) {return c>='0' && c<='9' ? c-'0' : c>='a' && c<='f' ? c-'a'+10 : -1;};
+        bool valid=true;
+        for(size_t i=0;i<separator;i+=2) {
+            const int hi=nibble(key[i]),lo=nibble(key[i+1]);
+            if(hi<0 || lo<0) {valid=false;break;}
+            const unsigned char c=static_cast<unsigned char>(hi*16+lo);
+            if(c<=32 || c==127) {valid=false;break;}
+            address+=static_cast<char>(c);
+        }
+        unsigned int port=0;char extra;
+        std::istringstream input(key.substr(separator+1));
+        if(!valid || !(input>>port) || (input>>extra) || port==0 || port>65535) continue;
+        auto server=tNEW(gServerInfo);
+        server->RestoreFavorite(address,port);
+    }
+}
+static void sg_BrowserPrepareFavorites()
+{
+    const auto favorites=sg_BrowserFavoriteKeys();
+    for(auto server=gServerInfo::GetFirstServer();server;server=server->Next())
+        if(favorites.count(sg_BrowserFavoriteKey(server))) server->PrepareFavoriteQuery();
+}
+static void Refresh();
 static std::string sg_BrowserSearchText(tString const& text)
 {
     std::string plain(static_cast<char const*>(tColoredString::RemoveColors(text)));
@@ -414,6 +520,14 @@ void gServerMenu::InvalidateRows()
     for(int i=0;i<items.Len();++i) items(i)->pointerValid=false;
 }
 
+void gServerMenu::ResetToTop()
+{
+    followTop_=true;
+    selected=items.Len()-1;
+    yOffset=menuTop;
+    InvalidateRows();
+}
+
 void gServerMenu::SortBy(int key)
 {
     if(sortKey_==key) sortAscending_=!sortAscending_;
@@ -422,9 +536,8 @@ void gServerMenu::SortBy(int key)
         sortAscending_=key==nServerInfo::KEY_PING || key==nServerInfo::KEY_NAME;
     }
     searchFocused_=false;
+    ResetToTop();
     Update();
-    selected=items.Len()-1;
-    yOffset=menuTop;
 }
 #endif
 
@@ -437,6 +550,7 @@ void gServerMenu::HandleEvent( SDL_Event event )
         // pointer dispatcher consumes the event as a non-activating click.
         if(event.button.button==SDL_BUTTON_WHEELUP || event.button.button==SDL_BUTTON_WHEELDOWN) {
             const int direction=event.button.button==SDL_BUTTON_WHEELUP ? 1 : -1;
+            followTop_=false;
             const int before=selected;
             selected=std::max(0,std::min(items.Len()-1,selected+direction*3));
             yOffset-=rowSpacing*(selected-before);
@@ -448,26 +562,52 @@ void gServerMenu::HandleEvent( SDL_Event event )
             const REAL aspect=rTextField::AspectWidthMultiplier();
             const REAL x=(2.f*event.button.x/sr_screenWidth-1)/aspect;
             const REAL y=1-2.f*event.button.y/sr_screenHeight;
+            if(y>=-.95f && y<=-.865f) {
+                if(x>=-.925f && x<=-.64f) {Exit();return;}
+                if(x>=.60f && x<=.925f) {ResetToTop();Refresh();Update();return;}
+                return;
+            }
             if(x>=-.925f && x<=.925f && y>=.61f && y<=.70f) {
                 searchFocused_=true;
                 searchSelectAll_=false;
                 searchCursor_=search_.size();
                 if(x>=.82f && !search_.empty()) {
-                    search_.clear();searchCursor_=0;Update();yOffset=menuTop;
+                    search_.clear();searchCursor_=0;ResetToTop();Update();
                 }
                 return;
             }
             searchFocused_=false;
             if(y>=.50f && y<=.57f) {
-                if(x>=-.925f && x<.105f) {SortBy(nServerInfo::KEY_NAME);return;}
-                if(x>=.105f && x<.36f) {SortBy(nServerInfo::KEY_SCORE);return;}
-                if(x>=.36f && x<=.62f) {SortBy(nServerInfo::KEY_PING);return;}
-                if(x>=.64f && x<=.925f) {SortBy(nServerInfo::KEY_USERS);return;}
+                if(x>=-.82f && x<.40f) {SortBy(nServerInfo::KEY_NAME);return;}
+                if(x>=.40f && x<.67f) {SortBy(nServerInfo::KEY_USERS);return;}
+                if(x>=.67f && x<=.925f) {SortBy(nServerInfo::KEY_PING);return;}
                 if(x>=-.925f && x<=.925f) return;
+            }
+            if(x>=-.925f && x<=-.82f) {
+                for(int i=0;i<items.Len();++i) {
+                    auto row=static_cast<gServerMenuItem*>(items(i));
+                    if(row->pointerValid && y>=row->pointerBottom && y<=row->pointerTop) {
+                        sg_BrowserToggleFavorite(row->GetServer());
+                        Update();return; // A star click can never fall through to join.
+                    }
+                }
+                return;
             }
         }
     }
-    if(event.type==SDL_MOUSEMOTION && searchFocused_) return;
+    if(event.type==SDL_MOUSEBUTTONUP && (event.button.button==SDL_BUTTON_WHEELUP || event.button.button==SDL_BUTTON_WHEELDOWN)) return;
+    if(event.type==SDL_MOUSEMOTION && (searchFocused_ ||
+       (followTop_ && event.motion.xrel==0 && event.motion.yrel==0))) return;
+    if(event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
+        const REAL x=2.f*event.button.x/sr_screenWidth-1;
+        const REAL y=1-2.f*event.button.y/sr_screenHeight;
+        for(int i=0;i<items.Len();++i) {
+            auto row=items(i);
+            if(row->pointerValid && x>=row->pointerLeft && x<=row->pointerRight && y>=row->pointerBottom && y<=row->pointerTop) {
+                followTop_=false;break;
+            }
+        }
+    }
     if(event.type==SDL_KEYDOWN) {
         SDL_keysym const& key=event.key.keysym;
         if((key.sym==SDLK_f && (key.mod & KMOD_CTRL)) || key.sym==SDLK_TAB ||
@@ -480,13 +620,13 @@ void gServerMenu::HandleEvent( SDL_Event event )
         if(searchFocused_) {
             if(key.sym==SDLK_ESCAPE) {
                 if(search_.empty()) searchFocused_=false;
-                else {search_.clear();searchCursor_=0;Update();yOffset=menuTop;}
+                else {search_.clear();searchCursor_=0;ResetToTop();Update();}
                 searchSelectAll_=false;
                 return;
             }
             if(key.sym==SDLK_RETURN || key.sym==SDLK_KP_ENTER || key.sym==SDLK_DOWN || key.sym==SDLK_UP) {
                 searchFocused_=false;searchSelectAll_=false;
-                selected=items.Len()-1;yOffset=menuTop;return;
+                ResetToTop();followTop_=false;return;
             }
             if(key.sym==SDLK_a && (key.mod & KMOD_CTRL)) {searchSelectAll_=true;return;}
             if(key.sym==SDLK_HOME) {searchCursor_=0;searchSelectAll_=false;return;}
@@ -500,14 +640,17 @@ void gServerMenu::HandleEvent( SDL_Event event )
                 else if(key.sym==SDLK_BACKSPACE && searchCursor_) search_.erase(--searchCursor_,1);
                 else if(key.sym==SDLK_DELETE && searchCursor_<search_.size()) search_.erase(searchCursor_,1);
                 if(insert && search_.size()<64) search_.insert(searchCursor_++,1,static_cast<char>(key.unicode));
-                Update();yOffset=menuTop;
+                ResetToTop();Update();
             }
             return; // Search text must never trigger refresh, favorite, or connect shortcuts.
         }
         if(key.sym==SDLK_LEFT) {SortBy(nServerInfo::KEY_PING);return;}
         if(key.sym==SDLK_RIGHT) {SortBy(nServerInfo::KEY_USERS);return;}
         if((key.mod & KMOD_CTRL) && key.sym==SDLK_n) {SortBy(nServerInfo::KEY_NAME);return;}
-        if((key.mod & KMOD_CTRL) && key.sym==SDLK_s) {SortBy(nServerInfo::KEY_SCORE);return;}
+        // Score tuning belongs to the stock browser, never this table.
+        if(((key.mod & KMOD_CTRL) && key.sym==SDLK_s) || key.unicode=='+' || key.unicode=='-') return;
+        if(key.sym==SDLK_UP || key.sym==SDLK_DOWN || key.sym==SDLK_PAGEUP || key.sym==SDLK_PAGEDOWN || key.sym==SDLK_HOME || key.sym==SDLK_END) followTop_=false;
+        if(key.sym==SDLK_r) {ResetToTop();Refresh();Update();return;}
         if(key.sym==SDLK_m) {FriendsToggle();Update();return;}
     }
 #else
@@ -547,7 +690,7 @@ void gServerMenu::OnRender()
 
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
     center=-.9f*rTextField::AspectWidthMultiplier();
-    SetBot(-.78f);
+    SetBot(-.665f);
     if(nextRefresh_<tSysTimeFloat()) {
         Update();nextRefresh_=tSysTimeFloat()+2.0;
     }
@@ -572,7 +715,6 @@ void gServerMenu::Update()
     const int fromTop=std::max(0,items.Len()-1-selected);
     std::vector<gServerInfo*> servers;
     bool friendFound=false;
-    nServerInfo::CalcScoreAll();
     for(gServerInfo* run=gServerInfo::GetFirstServer();run;run=run->Next()) {
         run->show=!getFriendsEnabled();
         if(getFriendsEnabled()) {
@@ -595,16 +737,15 @@ void gServerMenu::Update()
             sg_BrowserSearchText(server->UserNames())+" "+sg_BrowserSearchText(server->Options());
         return searchable.find(query)==std::string::npos;
     }),servers.end());
+    const auto favorites=sg_BrowserFavoriteKeys();
     std::stable_sort(servers.begin(),servers.end(),[&](gServerInfo* a,gServerInfo* b) {
-        // Keep unanswered servers below usable results in either direction.
-        const bool aUnavailable=!a->Reachable(),bUnavailable=!b->Reachable();
-        if(aUnavailable!=bUnavailable) return !aUnavailable;
+        const bool aFavorite=favorites.count(sg_BrowserFavoriteKey(a))!=0;
+        const bool bFavorite=favorites.count(sg_BrowserFavoriteKey(b))!=0;
+        if(aFavorite!=bFavorite) return aFavorite;
         if(sortKey_==nServerInfo::KEY_USERS && a->Users()!=b->Users())
             return sortAscending_ ? a->Users()<b->Users() : a->Users()>b->Users();
         if(sortKey_==nServerInfo::KEY_PING && a->Ping()!=b->Ping())
             return sortAscending_ ? a->Ping()<b->Ping() : a->Ping()>b->Ping();
-        if(sortKey_==nServerInfo::KEY_SCORE && a->Score()!=b->Score())
-            return sortAscending_ ? a->Score()<b->Score() : a->Score()>b->Score();
         const auto nameA=sg_BrowserSearchText(a->GetName());
         const auto nameB=sg_BrowserSearchText(b->GetName());
         return (sortKey_==nServerInfo::KEY_NAME && !sortAscending_) ? nameA>nameB : nameA<nameB;
@@ -621,7 +762,8 @@ void gServerMenu::Update()
     for(int i=0;i<visibleServers_;++i) static_cast<gServerMenuItem*>(items(i))->SetServer(servers[i]);
     ReverseItems();
     selected=std::max(0,items.Len()-1-fromTop);
-    if(selectedServer && selectedServer->menuItem) selected=selectedServer->menuItem->GetID();
+    if(followTop_) {selected=items.Len()-1;yOffset=menuTop;}
+    else if(selectedServer && selectedServer->menuItem) selected=selectedServer->menuItem->GetID();
     InvalidateRows();
 #else
     // get currently selected server
@@ -715,6 +857,9 @@ void gServerMenu::Update()
             nServerInfo::GetFromLANContinuously();
             if (!continuePoll)
             {
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+                sg_BrowserPrepareFavorites();
+#endif
                 nServerInfo::StartQueryAll( sg_queryType );
                 continuePoll = true;
             }
@@ -726,13 +871,15 @@ void gServerMenu::Update()
 gServerMenu::gServerMenu(const char *title)
         : uMenu(title, false)
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-        , sortKey_(nServerInfo::KEY_USERS),sortAscending_(false)
+        , sortKey_(nServerInfo::KEY_USERS),sortAscending_(false),followTop_(true)
         , searchFocused_(false),searchSelectAll_(false),searchCursor_(0)
         , visibleServers_(0),totalServers_(0),nextRefresh_(-1E32)
 {
     SetPlainBackground();
-    SetRowSpacing(.104f); // Custom browser projection scales row positions by .75.
-    SetBot(-.78f);
+    SetCustomChrome();
+    SetTop(.55f);
+    SetRowSpacing(.078f); // Use the same coordinates for layout, text and hit testing.
+    SetBot(-.665f);
     center=-.9f*rTextField::AspectWidthMultiplier();
     yOffset=menuTop;
     tNEW(gServerMenuItem)(this);
@@ -771,7 +918,7 @@ gServerMenu::~gServerMenu()
 #ifdef AA_LIGHT_EDITION
 static REAL text_height=.040f;
 static REAL text_width=.020f;
-static REAL shrink=.75f;
+static REAL shrink=1.f;
 static REAL displace=0;
 
 static void sg_BrowserText(REAL x,REAL y,REAL height,char const* value,REAL width=2.0f)
@@ -806,7 +953,10 @@ void gServerMenu::RenderChrome()
     if(HasSearch()) count<<visibleServers_<<" of "<<totalServers_<<" servers";
     else count<<visibleServers_<<(visibleServers_==1 ? " server" : " servers");
     if(getFriendsEnabled()) count<<" / friends";
-    sg_BrowserText(-.9f,.735f,.028f,count);
+    rTextField::SetDefaultColor(ink);
+    sg_BrowserText(-.9f,.855f,.078f,"server browser",1.8f);
+    rTextField::SetDefaultColor(muted);
+    sg_BrowserText(-.9f,.765f,.034f,count);
     sr_LightBrowserActivity(continuePoll);
 
     aaLightRect(-.925f*aspect,.61f,.925f*aspect,.70f,.035f,.045f,.075f);
@@ -833,7 +983,7 @@ void gServerMenu::RenderChrome()
 
     const auto sortLabel=[&](int key,REAL x,char const* label) {
         const bool active=sortKey_==key;
-        if(active) aaLightRect((x-.025f)*aspect,.504f,(x+.20f)*aspect,.566f,.12f,.16f,.25f);
+
         rTextField::SetDefaultColor(active ? accent : muted);
         sg_BrowserText(x,.535f,.031f,label,.15f);
         if(active) {
@@ -842,14 +992,14 @@ void gServerMenu::RenderChrome()
             BeginTriangles();glVertex2f(cx-.006f*aspect,cy-dy);glVertex2f(cx+.006f*aspect,cy-dy);glVertex2f(cx,cy+dy);RenderEnd(true);
         }
     };
-    sortLabel(nServerInfo::KEY_NAME,-.90f,"server");
-    sortLabel(nServerInfo::KEY_SCORE,.13f,"score");
-    sortLabel(nServerInfo::KEY_PING,.40f,"ping");
-    sortLabel(nServerInfo::KEY_USERS,.69f,"users");
+    sortLabel(nServerInfo::KEY_NAME,-.80f,"server");
+    sortLabel(nServerInfo::KEY_USERS,.43f,"users");
+    sortLabel(nServerInfo::KEY_PING,.71f,"ping");
     aaLightRect(-.925f*aspect,.49f,.925f*aspect,.492f,.16f,.20f,.29f);
     rTextField::SetDefaultColor(muted);
-    sg_BrowserText(-.9f,-.905f,.026f,"click a server to join   /   scroll to browse   /   r to refresh   /   esc to return",1.82f);
-    sg_BrowserText(-.9f,-.955f,.026f,"ctrl+n sort by name   /   ctrl+s sort by score   /   + or - adjust server score bias",1.82f);
+    sg_BrowserText(-.9f,-.91f,.045f,"back",.25f);
+    sg_BrowserText(.64f,-.91f,.045f,"refresh",.28f);
+    sg_BrowserText(-.44f,-.91f,.028f,"click to join / scroll to browse",1.0f);
 }
 
 void gServerMenu::RenderDetails(gServerInfo const* server)
@@ -868,7 +1018,11 @@ void gServerMenu::RenderDetails(gServerInfo const* server)
     else players<<"no one playing yet";
     sg_BrowserText(-.9f,-.735f,.031f,players,1.8f);
     tString details;
-    if(server->Release().Len()>1) details<<server->Release();
+    if(server->Polling()) details<<"checking connection";
+    else if(!server->Reachable()) details<<"unreachable";
+    else if(server->Compatibility()!=nServerInfo::Compat_Ok) details<<"incompatible version";
+    else if(server->Users()>=server->MaxUsers()) details<<"server full";
+    if(server->Release().Len()>1) {if(details.Len()>1) details<<" / ";details<<server->Release();}
     if(server->Options().Len()>1) {if(details.Len()>1) details<<"  /  ";details<<server->Options();}
     sg_BrowserText(-.9f,-.795f,.029f,details,1.8f);
     sg_BrowserText(-.9f,-.85f,.027f,server->Url(),1.8f);
@@ -892,10 +1046,10 @@ void gServerMenu::Render(REAL y,
         tString name=servername.Len()>1 ? servername : tString(tOutput("$network_master_unknown"));
         // Names keep the server author's colors and casing. Only browser chrome
         // is lowercase; the numeric columns have fixed proportional-font bounds.
-        sg_BrowserText(-.9f,y,text_height,name,.98f);
-        sg_BrowserText(.13f,y,text_height,score,.22f);
-        sg_BrowserText(.40f,y,text_height,ping,.22f);
-        sg_BrowserText(.69f,y,text_height,users,.21f);
+        const REAL height=std::min(.055f,sr_ClassicMenuTextHeight());
+        sg_BrowserText(-.80f,y,height,name,1.16f);
+        sg_BrowserText(.43f,y,height,users,.23f);
+        sg_BrowserText(.71f,y,height,ping,.21f);
         return;
 #endif
         rTextField c(-.9f * xAspectMultiplier, y+text_height*.5, text_width * xAspectMultiplier, text_height);
@@ -1007,32 +1161,34 @@ void gServerMenuItem::Render(REAL x,REAL y,REAL alpha, bool selected)
         return;
     }
     PointerBounds(-.925f*aspect,rowY-.039f,.925f*aspect,rowY+.039f);
-    if(selected) sr_LightServerFocus(pointerLeft,pointerBottom,pointerRight,pointerTop,alpha);
+    if(selected) {
+        aaLightRect(pointerLeft,pointerBottom,pointerRight,pointerTop,.045f,.055f,.075f,alpha);
+        aaLightRect(pointerLeft,pointerBottom,pointerLeft+.003f*aspect,pointerTop,.65f,.70f,.80f,alpha);
+    }
     rTextField::SetDefaultColor(tColor(.88f,.91f,.97f,alpha));
     rTextField::SetBlendColor(tColor(1,1,1,1));
-    tString status,users,ping,name,score;
-    if(server->Polling()) status="checking connection";
-    else if(!server->Reachable()) status="unreachable";
-    else if(server->Compatibility()!=nServerInfo::Compat_Ok) {
-        switch(server->Compatibility()) {
-        case nServerInfo::Compat_Upgrade: status="newer client required";break;
-        case nServerInfo::Compat_Downgrade: status="older server version";break;
-        default: status="incompatible version";break;
-        }
-    } else if(server->Users()>=server->MaxUsers()) status="server full";
+    tString users,ping,name;
     if(server->Reachable()) {
         users<<server->Users()<<"/"<<server->MaxUsers();
         ping<<std::max(0,std::min(10000,static_cast<int>(server->Ping()*1000)))<<" ms";
-        score<<static_cast<int>(server->Score());
-    } else {users="-";ping="-";score="-";}
+    } else {users="-";ping="-";}
     if(sg_filterServernameColorStrings) name=tColoredString::RemoveColors(server->GetName(),false);
     else if(sg_filterServernameDarkColorStrings) name=tColoredString::RemoveColors(server->GetName(),true);
     else name=server->GetName();
-    browser->Render(rowY+(status.Len()>1 ? .011f : 0),name,score,users,ping);
-    if(status.Len()>1) {
-        rTextField::SetDefaultColor(tColor(.45f,.48f,.54f,alpha));
-        sg_BrowserText(-.9f,rowY-.026f,.022f,status,1.21f);
+    browser->Render(rowY,name,tString(),users,ping);
+    const bool favorite=sg_BrowserIsFavorite(server);
+    RenderEnd(true);
+    glDisable(GL_TEXTURE_2D);
+    if(favorite) glColor4f(.88f,.72f,.36f,alpha);
+    else glColor4f(.35f,.40f,.48f,alpha);
+    if(favorite) BeginTriangleFan();else BeginLineLoop();
+    if(favorite) glVertex2f(-.875f*aspect,rowY);
+    for(int i=0;i<=(favorite?10:9);++i) {
+        const REAL angle=1.5707963f+i*3.14159265f/5;
+        const REAL radius=(i%2 ? .010f : .023f);
+        glVertex2f((-.875f+std::cos(angle)*radius)*aspect,rowY+std::sin(angle)*radius);
     }
+    RenderEnd(true);
     return;
 #else
     // REAL time=tSysTimeFloat()*10;
@@ -1185,6 +1341,9 @@ void gServerMenuItem::RenderBackground()
 #ifndef DEDICATED
 static void Refresh()
 {
+#ifdef AA_LIGHT_EDITION
+    sg_BrowserPrepareFavorites();
+#endif
     continuePoll = true;
     nServerInfo::StartQueryAll( sg_queryType );
 }
@@ -1243,6 +1402,13 @@ bool gServerMenuItem::Event( SDL_Event& event )
         default:
             break;
         }
+#ifdef AA_LIGHT_EDITION
+        if(event.key.keysym.unicode=='b' && server) {
+            sg_BrowserToggleFavorite(server);
+            static_cast<gServerMenu*>(menu)->Update();
+            return true;
+        }
+#else
         switch (event.key.keysym.unicode)
         {
         case '+':
@@ -1275,6 +1441,7 @@ bool gServerMenuItem::Event( SDL_Event& event )
         default:
             break;
         }
+#endif
     }
 #endif
 
@@ -1374,7 +1541,11 @@ void gServerMenuItem::SetServer(nServerInfo *s)
         server->menuItem = this;
     }
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    favorite_ = sg_BrowserIsFavorite(server);
+#else
     favorite_ = gServerFavorites::IsFavorite( server );
+#endif
 }
 
 gServerInfo *gServerMenuItem::GetServer()
@@ -1454,17 +1625,21 @@ class aaBrowserFixtureServer:public gServerInfo {
 public:
     aaBrowserFixtureServer(const char* title,int people,int ms) {
         name=title;users=people;maxUsers_=32;ping=ms*.001f;score=100;
+        static unsigned int fixturePort=20000;
+        SetConnectionName(tString("browser-fixture.invalid"));SetPort(fixturePort++);
         advancedInfoSet=advancedInfoSetEver=true;timesNotAnswered=0;
         version_=sn_MyVersion();release_="0.2.8";
         userNames_=userNamesOneLine_="atlas, June, cobalt";
         options_="preview15 fortress";url_="community server";
     }
     void SetStatus(int status) {
+        if(status==0) {advancedInfoSet=advancedInfoSetEver=true;timesNotAnswered=0;}
         if(status==1) {advancedInfoSet=advancedInfoSetEver=false;queried=0;timesNotAnswered=0;}
         if(status==2) {advancedInfoSet=advancedInfoSetEver=false;queried=5;timesNotAnswered=50;}
         if(status==3) users=maxUsers_;
     }
     void SetDetails(const char* details) {options_=details;}
+    void SetUsers(int people) {users=people;}
 };
 
 // Render the real browser rows/chrome with a deterministic local viewport. The
@@ -1475,16 +1650,14 @@ void gServerMenu::TestDraw()
     extern int menuentries;
     const int previousEntries=menuentries;
     menuentries=items.Len();
-    if(yOffset<menuTop+rowSpacing-.1f) yOffset=menuTop+rowSpacing-.1f;
+    UpdateLightLayout();
     sr_ResetRenderState(true);
     glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
     aaLightMenuArt(false);
     RenderChrome();
     RenderDetails(static_cast<gServerMenuItem*>(items(selected))->GetServer());
     InvalidateRows();
-    for(int i=items.Len()-1;i>=0;--i) items(i)->Render(center,YPos(i),1,i==selected);
-    rTextField::SetDefaultColor(tColor(.88f,.91f,.97f,1));
-    sg_BrowserText(-.9f,menuTop+.078f*1.2f,.078f*1.2f,sr_LightLower(tString(title)).c_str(),1.8f);
+    RenderLightItems();
     menuentries=previousEntries;
     RenderEnd(true);
 }
@@ -1497,6 +1670,8 @@ void aaTestServerPreview() {
 
 // Exercise the real server-row renderer and menu dispatch without a network request.
 void aaTestServerPointer() {
+    const bool previousFixture=sg_browserFixture;sg_browserFixture=true;
+    const tString previousFavorites=sg_browserFavorites;
     aaBrowserFixtureServer server("pointer target",4,24);
     class TestMenu:public gServerMenu {
     public: TestMenu():gServerMenu("Pointer regression") {}
@@ -1508,32 +1683,95 @@ void aaTestServerPointer() {
         void Enter() {++activations;}
     } row(&test);
     row.SetServer(&server);
-    row.Render(0,.5f,1,true);
+    row.Render(0,.42f,1,true);
     test.SetSelected(row.GetID());
     SDL_Event event={}; event.type=SDL_MOUSEBUTTONDOWN; event.button.button=SDL_BUTTON_LEFT;
     event.button.x=sr_screenWidth/2;
-    event.button.y=int((1-(.5f*shrink+displace))*sr_screenHeight/2);
+    event.button.y=int((1-(.42f*shrink+displace))*sr_screenHeight/2);
     test.HandleEvent(event);
     if(row.activations!=1) std::abort();
-    event.button.y=int((1-.5f)*sr_screenHeight/2);
+    event.button.y=int((1-.58f)*sr_screenHeight/2);
     test.HandleEvent(event);
     if(row.activations!=1) std::abort();
+    // A star toggles the address/port favorite without activating its row.
+    event.button.x=int((1-.875f*rTextField::AspectWidthMultiplier())*sr_screenWidth/2);
+    event.button.y=int((1-.42f)*sr_screenHeight/2);
+    test.HandleEvent(event);
+    if(row.activations!=1 || !sg_BrowserIsFavorite(&server)) std::abort();
+    sg_BrowserToggleFavorite(&server);
+    row.Render(0,.42f,1,true);
     // Server columns at the right must target the same row as the server name.
-    event.type=SDL_MOUSEMOTION;
+    event.type=SDL_MOUSEMOTION;event.motion.xrel=1;
     event.motion.x=int((1+.8f*rTextField::AspectWidthMultiplier())*sr_screenWidth/2);
-    event.motion.y=int((1-(.5f*shrink+displace))*sr_screenHeight/2);
+    event.motion.y=int((1-(.42f*shrink+displace))*sr_screenHeight/2);
     test.SetSelected(0); test.HandleEvent(event);
     if(test.Selected()!=row.GetID()) std::abort();
+    sg_browserFavorites=previousFavorites;sg_browserFixture=previousFixture;
 }
 
 // Called by the native smoke driver; failures abort before a screenshot can
 // claim success. It leaves a complete browser frame ready for the driver's frame().
 void aaTestBrowser15() {
+    const tString previousFavorites=sg_browserFavorites;
+    sg_browserFavorites="";sg_browserFixture=true;
     const bool previousPoll=continuePoll,previousLAN=sg_RequestLANcontinuously;
     const bool previousFriends=getFriendsEnabled();
     continuePoll=false;sg_RequestLANcontinuously=false;
     if(previousFriends) FriendsToggle();
+    // Enter the production menu loop, allowing discovery/population changes on
+    // separate rendered frames before a user makes an intentional selection.
+    {
+        class DiscoveryMenu:public gServerMenu {
+            int phase=0;
+            std::vector<std::unique_ptr<aaBrowserFixtureServer>> discovered;
+            gServerInfo* chosen=nullptr;
+            void Check(bool value) {if(!value) {std::fprintf(stderr,"browser06 discovery phase %d failed\n",phase);std::abort();}}
+            void OnRender() override {
+                if(phase==0) {
+                    for(int i=0;i<35;++i) discovered.emplace_back(new aaBrowserFixtureServer("discovering",i,30));
+                    Update();
+                    Check(TestSelected()==NumItems()-1 && TestOffset()==GetTop());
+                } else if(phase==1) {
+                    Check(Item(NumItems()-1)->pointerValid);
+                    discovered.front()->SetUsers(50);Update();
+                    Check(TestSelected()==NumItems()-1 && TestOffset()==GetTop());
+                    Check(static_cast<gServerMenuItem*>(Item(TestSelected()))->GetServer()==discovered.front().get());
+                    SDL_Event event={};event.type=SDL_KEYDOWN;event.key.keysym.sym=SDLK_DOWN;HandleEvent(event);
+                    chosen=static_cast<gServerMenuItem*>(Item(TestSelected()))->GetServer();
+                } else if(phase==2) {
+                    discovered.emplace_back(new aaBrowserFixtureServer("late arrival",60,10));Update();
+                    Check(!TestFollowsTop());
+                    Check(static_cast<gServerMenuItem*>(Item(TestSelected()))->GetServer()==chosen);
+                    SDL_Event event={};event.type=SDL_KEYDOWN;event.key.keysym.sym=SDLK_RIGHT;HandleEvent(event);
+                    Check(TestFollowsTop() && TestSelected()==NumItems()-1 && TestOffset()==GetTop());
+                } else {Check(Item(NumItems()-1)->pointerValid);Exit();}
+                ++phase;
+            }
+        public: DiscoveryMenu():gServerMenu("discovery regression") {}
+        } discovery;
+        discovery.Enter();
+    }
     aaTestServerPointer();
+    {
+        auto saved=std::unique_ptr<aaBrowserFixtureServer>(new aaBrowserFixtureServer("omitted favorite",4,20));
+        const auto key=sg_BrowserFavoriteKey(saved.get());
+        sg_BrowserToggleFavorite(saved.get());saved.reset();
+        const auto findSaved=[&]() -> gServerInfo* {
+            gServerInfo* found=nullptr;
+            for(auto server=gServerInfo::GetFirstServer();server;server=server->Next()) {
+                if(sg_BrowserFavoriteKey(server)==key) {if(found) std::abort();found=server;}
+            }
+            return found;
+        };
+        sg_BrowserSeedFavorites();sg_BrowserSeedFavorites();
+        auto restored=findSaved();
+        if(!restored || restored->Reachable() || !restored->favoriteOnly || !sg_BrowserIsFavorite(restored)) std::abort();
+        delete restored; // Closing discovery/reopening after the master omits it.
+        sg_BrowserSeedFavorites();restored=findSaved();
+        if(!restored) std::abort();
+        sg_BrowserToggleFavorite(restored);sg_BrowserSeedFavorites();
+        if(findSaved() || !sg_BrowserFavoriteKeys().empty()) std::abort();
+    }
     std::vector<std::unique_ptr<aaBrowserFixtureServer>> servers;
     const char* names[]={"0x5b7cc2Pastel0xRESETT / fortress","0x388f89Open Space0xRESETT / sumo",
         "0xc86e68Slow Lines0xRESETT / classic","0x725fb0Night Shift0xRESETT / fortress",
@@ -1578,42 +1816,60 @@ void aaTestBrowser15() {
         scrollDown();
         const int retained=browser.TestSelected();const REAL retainedOffset=browser.TestOffset();
         browser.Update();require(browser.TestSelected()==retained && browser.TestOffset()==retainedOffset);
-        click(.44f,.535f);
+        click(.73f,.535f);
         require(browser.TestSortKey()==nServerInfo::KEY_PING && browser.TestSortAscending());
         require(top()==servers.front().get());
         atTop();scrollDown();
-        click(.44f,.535f);
+        click(.73f,.535f);
         require(!browser.TestSortAscending() && top()==servers.back().get());
         atTop();scrollDown();
-        click(.73f,.535f);
+        click(.44f,.535f);
         require(browser.TestSortKey()==nServerInfo::KEY_USERS && !browser.TestSortAscending());
-        atTop();scrollDown();click(.73f,.535f);require(browser.TestSortAscending() && top()==servers.back().get());
+        atTop();scrollDown();click(.44f,.535f);require(browser.TestSortAscending() && top()==servers.back().get());
         atTop();scrollDown();key(SDLK_LEFT);require(browser.TestSortKey()==nServerInfo::KEY_PING);
         atTop();scrollDown();key(SDLK_RIGHT);require(browser.TestSortKey()==nServerInfo::KEY_USERS);atTop();
 
         scrollDown();key(SDLK_n,'n',KMOD_CTRL);
         require(browser.TestSortKey()==nServerInfo::KEY_NAME && browser.TestSortAscending());
         require(top()==servers[5].get()); // Amber Room, ignoring the leading color code
-        atTop();scrollDown();click(-.82f,.535f);
+        atTop();scrollDown();click(-.70f,.535f);
         require(!browser.TestSortAscending() && top()==servers[2].get()); // Slow Lines
         atTop();
 
-        // The combined score must include the stock bias, independently of population.
-        servers[7]->SetScoreBias(1000);
-        servers[8]->SetScoreBias(-1000);
-        scrollDown();key(SDLK_s,'s',KMOD_CTRL);
-        require(browser.TestSortKey()==nServerInfo::KEY_SCORE && !browser.TestSortAscending());
-        require(top()==servers[7].get());
-        atTop();scrollDown();click(.17f,.535f);
-        require(browser.TestSortAscending() && top()==servers[8].get());
-        atTop();
-        const REAL oldScore=servers[8]->Score();
-        key(SDLK_PLUS,'+');
-        require(servers[8]->GetScoreBias()==-990 && servers[8]->Score()==oldScore+10);
-        key(SDLK_MINUS,'-');
-        require(servers[8]->GetScoreBias()==-1000 && servers[8]->Score()==oldScore);
-        servers[7]->SetScoreBias(0);
-        servers[8]->SetScoreBias(0);
+        // Score shortcuts do nothing in the modern browser.
+        const int previousSort=browser.TestSortKey();
+        const int oldBias=top()->GetScoreBias();
+        key(SDLK_s,'s',KMOD_CTRL);key(SDLK_PLUS,'+');key(SDLK_MINUS,'-');
+        require(browser.TestSortKey()==previousSort && top()->GetScoreBias()==oldBias);
+        key(SDLK_RIGHT);
+
+        // Favorites are keyed by address AND port, survive config serialization,
+        // and stay above every normal server under both directions of all sorts.
+        sg_BrowserToggleFavorite(servers[7].get());sg_BrowserToggleFavorite(servers[8].get());
+        require(!sg_BrowserIsFavorite(servers[9].get()));
+        std::ostringstream savedFavorites;sg_browserFavoritesConf.WriteVal(savedFavorites);
+        sg_browserFavorites="";
+        require(!sg_BrowserIsFavorite(servers[7].get()));
+        std::istringstream restoredFavorites(savedFavorites.str());sg_browserFavoritesConf.ReadVal(restoredFavorites);
+        require(sg_BrowserIsFavorite(servers[7].get()) && sg_BrowserIsFavorite(servers[8].get()));
+        servers[8]->SetStatus(2);
+        const auto favoritesFirst=[&]() {
+            require(sg_BrowserIsFavorite(top()));
+            require(sg_BrowserIsFavorite(static_cast<gServerMenuItem*>(browser.Item(browser.NumItems()-2))->GetServer()));
+            require(!sg_BrowserIsFavorite(static_cast<gServerMenuItem*>(browser.Item(browser.NumItems()-3))->GetServer()));
+        };
+        for(REAL column:{.73f,.44f,-.70f}) {
+            for(int i=0;i<2;++i) {
+                click(column,.535f);favoritesFirst();
+                const bool ascending=browser.TestSortAscending();
+                const bool firstSeven=browser.TestSortKey()==nServerInfo::KEY_USERS ? !ascending : ascending;
+                require(top()==servers[firstSeven?7:8].get());
+            }
+        }
+        browser.TestDraw();
+        const auto starred=top();click(-.875f,.45f);
+        require(!sg_BrowserIsFavorite(starred) && !browser.TestExited());
+        sg_browserFavorites="";servers[8]->SetStatus(0);
         key(SDLK_RIGHT);
 
         click(-.4f,.655f);require(browser.TestSearchFocused());type("pREVIEW15");
@@ -1663,6 +1919,7 @@ void aaTestBrowser15() {
     }
     if(previousFriends) FriendsToggle();
     continuePoll=previousPoll;sg_RequestLANcontinuously=previousLAN;
+    sg_browserFavorites=previousFavorites;sg_browserFixture=false;
 }
 #endif
 

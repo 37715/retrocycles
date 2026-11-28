@@ -2783,12 +2783,8 @@ public:
         if (sg_lightMenuIngame && sg_RequestedDisconnection) Exit();
     }
 };
-static void sg_LightHelp() {
-    uMenu::Message(tOutput("how to play"),tOutput(
-        "Turn with the left and right arrow keys. Hold the down arrow to brake.\n\n"
-        "Avoid hitting walls and trails. Riding close to a wall increases speed.\n\n"
-        "Press Escape to open the in-game menu. Change bindings in player & controls."),300);
-}
+extern void sr_ClassicHelpMenu();
+static void sg_LightHelp() {sr_ClassicHelpMenu();}
 
 class sg_LightLoginItem : public uMenuItemFunction {
 public:
@@ -2827,7 +2823,6 @@ static void sg_LightSettings() {
     std::unique_ptr<uMenuItem> sound(sr_ClassicSoundItem(&settings));
     uMenuItemFunction visuals(&settings,tOutput("visuals"),tOutput("display, camera and graphics."),sr_ClassicVisualsMenu);
     uMenuItemFunction player(&settings,tOutput("player & controls"),tOutput("name, colour and driving controls."),sg_PlayerMenu);
-    settings.SetGroupGapBefore(sound->GetID(),.04f);
     settings.Enter();
 }
 static void sg_LightPlay() {

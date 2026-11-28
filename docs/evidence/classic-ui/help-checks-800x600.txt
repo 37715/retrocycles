@@ -1,0 +1,1 @@
+PASS: lowercase guide content fits above diagrams at both font sizes; fixed source links and no arbitrary launch targets.

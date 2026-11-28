@@ -1,0 +1,1 @@
+PASS: font size selected in the real menu survived a process restart.

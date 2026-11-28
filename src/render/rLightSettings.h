@@ -14,6 +14,8 @@ void sr_RetroFilterAudio(unsigned char* stream,int length);
 void sr_ClassicApplyLiveCamera(int playerSlot);
 void sr_ClassicSaveCameraFov(int playerSlot);
 void sr_ClassicApplyLiveCamera();
+// 0 = small, 1 = the original normal menu typography.
+float sr_ClassicMenuTextHeight(bool home=false,bool primary=false);
 void sr_LightDisplayMenu();
 void sr_ClassicVisualsMenu();
 void sr_ClassicGraphicsMenu();

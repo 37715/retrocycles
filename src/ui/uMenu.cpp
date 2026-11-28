@@ -52,6 +52,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifdef AA_TEST_DRIVER
 #include <fstream>
 #include <set>
+#include <sstream>
+#include "tConfiguration.h"
 #endif
 #include "rLightTheme.h"
 #include "rLightFont.h"
@@ -59,6 +61,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
 #include "eSound.h"
 #include "rClassicAudio.h"
+#include "rLightSettings.h"
 static void lightMenuSound(bool activate) {sr_ClassicMenuSound(activate);}
 
 #endif
@@ -120,11 +123,14 @@ void uMenu::ReverseItems(){
 //static REAL text_height=rCHEIGHT_NORMAL;
 //static REAL text_width=rCWIDTH_NORMAL;
 
+static REAL MenuTextHeight() {
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-static REAL text_height=.050;
+    // Resolve every frame so the display preference updates the current menu.
+    return sr_ClassicMenuTextHeight();
 #else
-static REAL text_height=.11;
+    return .11;
 #endif
+}
 #ifndef DEDICATED
 #ifdef AA_LIGHT_EDITION
 static REAL text_width=.050;
@@ -142,7 +148,7 @@ REAL uMenu::YPos(int num){
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
     return num==FooterIndex()?FooterY():ContentTop()-RowOffset(num)+yOffset-menuTop;
 #else
-    return yOffset-text_height*(menuentries-num);
+    return yOffset-MenuTextHeight()*(menuentries-num);
 #endif
 }
 
@@ -291,8 +297,11 @@ void aaTestClassicMenuLayout() {
             const REAL y=(back->pointerTop+back->pointerBottom)*.5f;
             if(phase==2)footerY=y;
             else Check(std::abs(y-footerY)<.001f,"back stays pinned while the list scrolls");
-            for(int i=1;i<NumItems();++i)if(Item(i)->pointerValid)
+            for(int i=1;i<NumItems();++i)if(Item(i)->pointerValid) {
                 Check(Item(i)->pointerBottom>back->pointerTop+.025f,"visible row text and hitboxes stay clear of footer");
+                if(i+1<NumItems() && Item(i+1)->pointerValid)
+                    Check(Item(i+1)->pointerBottom>Item(i)->pointerTop+.008f,"adjacent compact rows have separate glyph hitboxes at the selected font size");
+            }
         }
         void OnRender() override {
             switch(phase++) {
@@ -337,21 +346,33 @@ void aaTestClassicMenuLayout() {
             default:Check(false,"fixture completes without a menu loop");
             }
         }
-    } menu;
-    std::vector<std::unique_ptr<FixtureRow>> rows;
-    for(int i=0;i<70;++i)rows.emplace_back(new FixtureRow(&menu));
-    uMenuItemExit back(&menu,tOutput("back"),tOutput("return to fixture caller"));
-    menu.SetGroupGapBefore(rows[1]->GetID());
-    menu.ReverseItems(); // Same construction/reversal as the combined binds menu.
-    menu.Check(menu.Footer()==back.GetID(),"footer identity survives item reversal");
-    menu.SetSelected(menu.NumItems()-1);menu.Enter();
-    menu.Check(menu.complete,"long-list top, middle, bottom and footer interaction completed");
-    FixtureMenu small;
-    uMenuItemExit smallBack(&small,tOutput("back"));FixtureRow first(&small),second(&small);
-    small.CheckCompact();
-    FixtureMenu other;
-    uMenuItemExit resume(&other,tOutput("resume"));
-    other.Check(other.Footer()==-1,"resume is not automatically pinned as back");
+    };
+    // A render callback has no config-command access context. Exercise the
+    // registered preference directly, as the display and help fixtures do.
+    auto fontConfig=tConfItemBase::GetConfItemMap().at(tString("RETROCYCLES_MENU_FONT_SIZE"));
+    std::ostringstream previousFont;fontConfig->WriteVal(previousFont);
+    for(int fontSize:{0,1}) {
+        std::istringstream config(std::to_string(fontSize));
+        fontConfig->ReadVal(config);
+        FixtureMenu menu;
+        menu.Check(sr_ClassicMenuTextHeight()==(fontSize?.078f:.050f),"layout fixture applies requested font size");
+        std::vector<std::unique_ptr<FixtureRow>> rows;
+        for(int i=0;i<70;++i)rows.emplace_back(new FixtureRow(&menu));
+        uMenuItemExit back(&menu,tOutput("back"),tOutput("return to fixture caller"));
+        menu.SetGroupGapBefore(rows[1]->GetID());
+        menu.ReverseItems(); // Same construction/reversal as the combined binds menu.
+        menu.Check(menu.Footer()==back.GetID(),"footer identity survives item reversal");
+        menu.SetSelected(menu.NumItems()-1);menu.Enter();
+        menu.Check(menu.complete,"long-list top, middle, bottom and footer interaction completed");
+        FixtureMenu small;
+        uMenuItemExit smallBack(&small,tOutput("back"));FixtureRow first(&small),second(&small);
+        small.CheckCompact();
+        FixtureMenu other;
+        uMenuItemExit resume(&other,tOutput("resume"));
+        other.Check(other.Footer()==-1,"resume is not automatically pinned as back");
+    }
+    std::istringstream restore(previousFont.str());
+    fontConfig->ReadVal(restore);
 }
 #endif
 static rNoAutoDisplayAtNewlineCallback su_noNewline( uMenu::MenuActive );
@@ -566,7 +587,7 @@ void uMenu::OnEnter(){
             for(int i=0;i<items.Len();++i) items[i]->pointerValid=false;
 #endif
 #if defined(AA_LIGHT_EDITION)
-            if(!plainBackground && GetTop()>-.5f) {
+            if(!lightCustomChrome && !plainBackground && GetTop()>-.5f) {
                 const double now=tRealSysTimeFloat();
                 const float target=YPos(selected);
                 if(lastFocus<0 || !sr_LightMenuMotion()) focusY=target;
@@ -604,48 +625,52 @@ void uMenu::OnEnter(){
 #ifdef AA_LIGHT_EDITION
             rTextField::SetDefaultColor(tColor(.88f,.91f,.97f,1));
             rTextField::SetBlendColor(tColor(1,1,1,1));
-            const tString menuTitle(sr_LightLower(tString(title)).c_str());
-            const bool home=menuTitle==su_productName;
-            const float entrance=sr_LightMenuMotion()?std::exp(-float(tRealSysTimeFloat()-presentationStart)*9):0;
-            const float titleX = center + .025f * entrance;
-            if (home) {
-                constexpr char qualifier[] = "competitive";
-                constexpr float qualifierHeight = .058f;
-                constexpr float gap = .028f;
-                constexpr float titleY = .48f;
-                const float qualifierWidth = sr_LightTextWidth(qualifier, qualifierHeight);
-                const float available = std::min(1.34f, .9f - titleX) - qualifierWidth - gap;
-                float titleHeight = .215f;
-                sr_LightFitText(menuTitle, titleHeight, available);
-                const float qualifierX = titleX + sr_LightTextWidth(menuTitle, titleHeight) + gap;
-                const float qualifierY = titleY - .24f * (titleHeight - qualifierHeight);
-                ::DisplayTextAutoWidth(titleX, titleY, menuTitle, titleHeight, -1);
-                rTextField::SetDefaultColor(tColor(.65f,.72f,.83f,1));
-                ::DisplayTextAutoWidth(qualifierX, qualifierY, qualifier, qualifierHeight, -1);
-                rTextField::SetDefaultColor(tColor(.88f,.91f,.97f,1));
-            } else {
-                ::DisplayTextAutoWidth(titleX, menuTop + text_height * titlefac, menuTitle, text_height * titlefac, -1);
+            if(!lightCustomChrome) {
+                const tString menuTitle(sr_LightLower(tString(title)).c_str());
+                const bool home=menuTitle==su_productName;
+                const float entrance=sr_LightMenuMotion()?std::exp(-float(tRealSysTimeFloat()-presentationStart)*9):0;
+                const float titleX = center + .025f * entrance;
+                if (home) {
+                    constexpr char qualifier[] = "competitive";
+                    constexpr float qualifierHeight = .058f;
+                    constexpr float gap = .028f;
+                    constexpr float titleY = .48f;
+                    const float qualifierWidth = sr_LightTextWidth(qualifier, qualifierHeight);
+                    const float available = std::min(1.34f, .9f - titleX) - qualifierWidth - gap;
+                    float titleHeight = .215f;
+                    sr_LightFitText(menuTitle, titleHeight, available);
+                    const float qualifierX = titleX + sr_LightTextWidth(menuTitle, titleHeight) + gap;
+                    const float qualifierY = titleY - .24f * (titleHeight - qualifierHeight);
+                    ::DisplayTextAutoWidth(titleX, titleY, menuTitle, titleHeight, -1);
+                    rTextField::SetDefaultColor(tColor(.65f,.72f,.83f,1));
+                    ::DisplayTextAutoWidth(qualifierX, qualifierY, qualifier, qualifierHeight, -1);
+                    rTextField::SetDefaultColor(tColor(.88f,.91f,.97f,1));
+                } else {
+                    ::DisplayTextAutoWidth(titleX, menuTop + MenuTextHeight() * titlefac, menuTitle, MenuTextHeight() * titlefac, -1);
+                }
             }
 
 #else
             Color(.6,.6,1,1);
-            ::DisplayText(0,menuTop+text_height*titlefac,text_width*titlefac*rTextField::AspectWidthMultiplier(),text_height*titlefac,title,0);
+            ::DisplayText(0,menuTop+MenuTextHeight()*titlefac,text_width*titlefac*rTextField::AspectWidthMultiplier(),MenuTextHeight()*titlefac,title,0);
 #endif
 
             glDisable(GL_TEXTURE_2D);
             //glDisable(GL_TEXTURE);
 #ifdef AA_LIGHT_EDITION
-            glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_LINE_BIT|GL_COLOR_BUFFER_BIT);
-            glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glLineWidth(1.5f);
-            Color(.40f,.49f,.57f,.8f);
-            auto chevron=[](REAL y,REAL direction) {
-                const REAL dx=16.f/sr_screenWidth,dy=8.f/sr_screenHeight;
-                BeginLineStrip();glVertex2f(.88f-dx,y-direction*dy);
-                glVertex2f(.88f,y+direction*dy);glVertex2f(.88f+dx,y-direction*dy);RenderEnd(true);
-            };
-            if(ContentTop()-ContentHeight()+yOffset-menuTop<ContentBottom()-.001f)chevron(ContentBottom(),-1);
-            if(yOffset>menuTop+.001f)chevron(ContentTop(),1);
-            glPopAttrib();
+            if(!lightCustomChrome) {
+                glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_LINE_BIT|GL_COLOR_BUFFER_BIT);
+                glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glLineWidth(1.5f);
+                Color(.40f,.49f,.57f,.8f);
+                auto chevron=[](REAL y,REAL direction) {
+                    const REAL dx=16.f/sr_screenWidth,dy=8.f/sr_screenHeight;
+                    BeginLineStrip();glVertex2f(.88f-dx,y-direction*dy);
+                    glVertex2f(.88f,y+direction*dy);glVertex2f(.88f+dx,y-direction*dy);RenderEnd(true);
+                };
+                if(ContentTop()-ContentHeight()+yOffset-menuTop<ContentBottom()-.001f)chevron(ContentBottom(),-1);
+                if(yOffset>menuTop+.001f)chevron(ContentTop(),1);
+                glPopAttrib();
+            }
 #else
             Color(1,.2,.2,.5);
             if (YPos(0)<menuBot+smallborder && (int(tSysTimeFloat()))%2)
@@ -661,6 +686,9 @@ void uMenu::OnEnter(){
             }
             
             disphelp = helpAlpha > 0;
+#ifdef AA_LIGHT_EDITION
+            if(!lightCustomChrome)
+#endif
             if ( items[selected]->DisplayHelp( disphelp, menuBot, helpAlpha ) )
             {
                 if (sr_alphaBlend)
@@ -994,7 +1022,7 @@ void uMenuItem::DisplayText(REAL x,REAL y,const char *text,
         SetColor( selected, alpha );
 
         REAL tw = text_width;
-        REAL th = text_height;
+        REAL th = MenuTextHeight();
 #ifdef AA_LIGHT_EDITION
         if(menu && menu->GetTop()<-.5f) th=.054f; // Compact inline chat composer.
 #endif
@@ -1023,6 +1051,8 @@ void uMenuItem::DisplayText(REAL x,REAL y,const char *text,
         const float column=menu && menu->GetTop()<-.5f ? .14f : .70f*rTextField::AspectWidthMultiplier();
         if(menu) x=menu->center+(value ? column : 0);
         if(menu && !menu->plainBackground && menu->GetTop()>-.5f) {
+            const bool home=tString(menu->title)==su_productName;
+            th=sr_ClassicMenuTextHeight(home,std::string(text)=="play");
             const double age=std::max(0.,tRealSysTimeFloat()-menu->presentationStart);
             const float remaining=sr_LightMenuMotion()?std::exp(-float(age)*9):0;
             x+=.025f*remaining;
@@ -1079,7 +1109,7 @@ void uMenuItem::DisplayTextSpecial(REAL x,REAL y,const char *text,
      else
        glColor3f(.7,.7,1);
 
-     ::DisplayText(x,y,text_width,text_height,text,center);
+     ::DisplayText(x,y,text_width,MenuTextHeight(),text,center);
      */
 
     DisplayText(x,y,text,selected,alpha,center);

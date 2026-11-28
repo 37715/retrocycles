@@ -83,6 +83,7 @@ public:
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
     bool plainBackground=false;
     void SetPlainBackground(bool plain=true) {plainBackground=plain;}
+    void SetCustomChrome(bool custom=true) {lightCustomChrome=custom;}
     REAL rowSpacing=.078f;
     double presentationStart=0,focusTime=0;
     float focusY=0;
@@ -95,6 +96,7 @@ public:
 protected:
     uMenuItem* footerItem=nullptr;
     bool drawingItems=false;
+    bool lightCustomChrome=false; // Derived menus render their own title and help.
     int FooterIndex() const;
     REAL RowOffset(int index) const;
     REAL ContentHeight() const;

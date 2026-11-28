@@ -20,10 +20,11 @@ visuals | 3 | camera setup
 visuals | 2 | graphics
 visuals | 1 | import settings
 visuals | 0 | back
-display | 5 | window mode
-display | 4 | resolution
-display | 3 | v-sync
-display | 2 | frame rate limit
+display | 6 | window mode
+display | 5 | resolution
+display | 4 | v-sync
+display | 3 | frame rate limit
+display | 2 | font size
 display | 1 | applied
 display | 0 | back
 display | 1 | apply display changes

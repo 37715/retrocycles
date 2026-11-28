@@ -16,7 +16,7 @@ There are no host/LAN, multiple-player or duplicate legacy menu routes.
 
 ## Run
 
-Extract `retrocycles-classic-ui-preview-05.zip` into a fresh folder and run
+Extract `retrocycles-classic-ui-preview-06.zip` into a fresh folder and run
 `Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
 fresh profile to get the original defaults and first-run keyboard setup.
 The earlier preview is preserved on GitHub main and tag detached-preview-30.
@@ -59,6 +59,8 @@ Brake is blue and rubber green; both fade toward red as charge drops.
 All choices save and take precedence over earlier imported values.
 
 Menu rows share compact spacing, with small gaps between groups and actions.
+Normal text size is restored by default. Visuals > display > font size selects
+normal or small (preview05 size) immediately and saves the choice.
 Back stays separate from scrolling lists and is always visible. Use mouse,
 arrow keys, wheel, Page Up/Down or Home/End to navigate lists.
 
@@ -99,9 +101,29 @@ preview 30 engine, turn, scrape, death hitmarker and menu feedback. Legacy uses
 the original sound bank; off mutes everything. The selection saves and existing
 style/mute preferences remain compatible.
 
+## How to play
+
+The how to play menu has lowercase guides for speed/control, turn timing and
+rubber/wall contact, with diagrams and a visible back button. Player controls
+opens the settings page; league tutorials and game modes open the default web
+browser. Topics follow https://retrocyclesleague.com/resources?section=tutorials;
+wording and diagrams are adapted for the native interface. Web content is not
+embedded or required to read the in-game guides.
+
+## Server browser
+
+The table shows a favourite star, server name, users and ping. Click a star to
+pin/unpin that address and port without joining. Favourites are saved and always
+sort above other matching results, including offline or master-omitted addresses.
+The selected name/users/ping order applies within each group; score is removed.
+
+Discovery starts at the top, ordered by users. New replies keep the viewport at
+the top until you navigate deliberately; then your selected server is preserved.
+Sort and search changes return to the top. Back and refresh stay visible.
+
 ## Build
 
-The matching `retrocycles-classic-ui-source-05.zip` includes native sources,
+The matching `retrocycles-classic-ui-source-06.zip` includes native sources,
 assets and pinned dependency sources. Install Python 3 and Git. From
 `retrocycles-source/armagetronad`, run in PowerShell:
 

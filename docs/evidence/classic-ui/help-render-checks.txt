@@ -1,0 +1,14 @@
+Native help screenshot pixel verification
+Reference: work/evidence/retrocycles-help06/help-speed.png
+Coordinates are image pixels, origin top left; rectangles exclude right/bottom edges.
+
+PASS: help-turning.png title (50, 90, 300, 150): 0 differing pixels, 1625 foreground pixels.
+PASS: help-turning.png lower navigation (50, 290, 300, 390): 0 differing pixels, 4736 foreground pixels.
+PASS: help-turning.png back (50, 400, 300, 440): 0 differing pixels, 548 foreground pixels.
+PASS: help-rubber.png title (50, 90, 300, 150): 0 differing pixels, 1625 foreground pixels.
+PASS: help-rubber.png lower navigation (50, 290, 300, 390): 0 differing pixels, 4736 foreground pixels.
+PASS: help-rubber.png back (50, 400, 300, 440): 0 differing pixels, 548 foreground pixels.
+
+All title, lower navigation and back-button pixels are identical and present on all three pages.
+The apparent disappearing sidebar in sequential tool image previews is not present in the PNG artifacts.
+No production rendering change was made for this preview artifact.

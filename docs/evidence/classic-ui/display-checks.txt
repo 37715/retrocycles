@@ -1,1 +1,1 @@
-PASS: applying unchanged display settings preserves default v-sync and both mode resolutions; apply/applied follows pending and active settings.
+PASS: applying unchanged display settings preserves default v-sync and both mode resolutions; apply/applied follows pending and active settings; font size changes immediately, round-trips saved configuration, rejects invalid values, and restores normal home typography.

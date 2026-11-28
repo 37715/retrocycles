@@ -181,7 +181,7 @@ const std::map<std::string,Range>& preferenceRanges() {
     static const std::map<std::string,Range> ranges=[] {
         std::map<std::string,Range> result;
         auto add=[&](Range range,std::initializer_list<const char*> keys) {for(auto key:keys)result[key]=range;};
-        add({0,1,true},{"AXES_INDICATOR","PREDICT_OBJECTS","PREDICT_WALLS","ALPHA_BLEND","SMOOTH_SHADING","TEXT_OUT","SHOW_FPS",
+        add({0,1,true},{"RETROCYCLES_MENU_FONT_SIZE","AXES_INDICATOR","PREDICT_OBJECTS","PREDICT_WALLS","ALPHA_BLEND","SMOOTH_SHADING","TEXT_OUT","SHOW_FPS",
             "SHOW_RECORDING_TIME","HIGH_RIM","DITHER","UPPER_SKY","LOWER_SKY","SKY_WOBBLE","INFINITY_PLANE","LAG_O_METER","LAG_O_METER_USE_OLD",
             "TEXTURES_HI","KEEP_WINDOW_ACTIVE","SIMPLE_TRAIL","MOVIEPACK","EXPLOSION","SPARKS","WHITE_SPARKS","MOUSE_GRAB","PNG_SCREENSHOT",
             "SHOW_HUD","SHOW_FASTEST","SHOW_SCORE","SHOW_ALIVE","SHOW_PING","SHOW_SPEED","SHOW_BRAKE","SHOW_RUBBER","SHOW_TIME","SHOW_TIME_24",
