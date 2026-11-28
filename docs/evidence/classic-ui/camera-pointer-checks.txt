@@ -1,1 +1,1 @@
-PASS: FOV pointer click=1 drag=1 release and one-degree step=1
+PASS: FOV pointer click=1 drag=1 release and one-degree step=1 typed=1 cancel=1 invalid=1 numeric click=1 driving isolation=1 axes immediate=1

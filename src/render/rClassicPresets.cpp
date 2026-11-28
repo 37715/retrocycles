@@ -5,6 +5,7 @@
 #include "rLightSettings.h"
 #include "rLightTheme.h"
 #include "rTexture.h"
+#include "rScreen.h"
 #include "tDirectories.h"
 #include "uMenu.h"
 
@@ -19,6 +20,7 @@
 #include <fstream>
 #include <iterator>
 #include <sstream>
+#include <chrono>
 #endif
 
 namespace
@@ -76,20 +78,20 @@ const std::vector<Preset>& cameras()
     // Original uses the effective stock defaults loaded by settings_visual.cfg.
     // See presets/sources.json for that source and each RCL preset.
     static const std::vector<Preset> presets={
-        {"legacy","presets/camera-previews/original.png",1280,800,
+        {"legacy","presets/camera-previews/legacy.png",768,432,
          "custom camera / 90 fov","armagetron advanced 0.2.9.3.1",
          cameraSettings({"4","6","-.58"},{"4","6","-.58"},"90","4",".4",".5")},
-        {"balanced","presets/camera-previews/koala.png",1919,1079,
-         "custom camera / 85 fov","retrocycles league",
+        {"balanced","presets/camera-previews/balanced.png",768,432,
+         "custom camera / 85 fov","camera settings: koala",
          cameraSettings({"19.5","20","-0.75"},{"19.5","20","-0.75"},"85")},
-        {"elevated","presets/camera-previews/ellis.png",1593,816,
-         "custom camera / 50 fov","retrocycles league",
+        {"elevated","presets/camera-previews/elevated.png",768,432,
+         "custom camera / 50 fov","camera settings: ellis",
          cameraSettings({"34","44","-0.7"},{"53","58","-0.75"},"50")},
-        {"steady","presets/camera-previews/olive.jpg",1920,1080,
-         "custom camera / keeps your fov","retrocycles league",
+        {"steady","presets/camera-previews/steady.png",768,432,
+         "keeps your fov / preview at 90","camera settings: olive",
          cameraSettings({"22","20","-.8"},{"22","20","-.8"},nullptr,"5","0","0")},
-        {"close","presets/camera-previews/kronkleberry.png",2030,1522,
-         "custom camera / keeps your fov","retrocycles league",
+        {"close","presets/camera-previews/close.png",768,432,
+         "keeps your fov / preview at 90","camera settings: kronkleberry",
          cameraSettings({"18","18","-.7"},{"18","18","-.7"},nullptr,"4.5")},
     };
     return presets;
@@ -98,17 +100,17 @@ const std::vector<Preset>& cameras()
 const std::vector<Preset>& walls()
 {
     static const std::vector<Preset> presets={
-        {"legacy","presets/wall-textures/original/dir_wall.png",256,256,
+        {"legacy","presets/wall-previews/legacy.png",768,432,
          "stock wall texture","armagetron advanced 0.2.9.3.1",
          {},"presets/wall-textures/original/dir_wall.png",stockWallFilter},
-        {"glossy","presets/wall-previews/elliswall.png",711,659,
-         "textured trails","retrocycles league",
+        {"glass","presets/wall-previews/glass.png",768,432,
+         "textured trails","wall texture: ellis",
          {},"presets/wall-textures/ellis/dir_wall.png",stockWallFilter},
-        {"smooth","presets/wall-previews/koalawall.png",690,632,
-         "textured trails","retrocycles league",
+        {"smooth","presets/wall-previews/smooth.png",768,432,
+         "textured trails","wall texture: koala",
          {},"presets/wall-textures/koala/dir_wall.png",stockWallFilter},
-        {"neon","presets/wall-previews/synwall.png",554,526,
-         "wall textures off","retrocycles league",
+        {"neon","presets/wall-previews/neon.png",768,432,
+         "wall textures off","original engine / untextured trails",
          {},nullptr,noWallTextures},
     };
     return presets;
@@ -143,13 +145,60 @@ void text(float x,float y,float height,const char* value,bool muted=false)
     RenderEnd(true);
 }
 
+// CPU pixels survive screen/context resets. Unlike rFileTexture, re-uploading
+// these never reopens a PNG. All entries are decoded and uploaded before Enter.
+unsigned previewDecodes=0,previewUploads=0;
+class PreviewTexture:public rSurfaceTexture
+{
+public:
+    explicit PreviewTexture(const rSurface& pixels):rSurfaceTexture(rTextureGroups::TEX_FONT,pixels) {}
+protected:
+    void OnSelect() override {++previewUploads;rSurfaceTexture::OnSelect();}
+};
+struct Preview
+{
+    rSurface pixels;
+    PreviewTexture texture;
+    explicit Preview(const char* path):pixels(path),texture(pixels) {++previewDecodes;}
+};
+using PreviewCache=std::map<const Preset*,std::unique_ptr<Preview>>;
+PreviewCache& previewCache()
+{
+    static PreviewCache cache;
+    return cache;
+}
+void warmPreviews()
+{
+    if(!sr_glOut) return;
+    glPushAttrib(GL_ENABLE_BIT|GL_TEXTURE_BIT);
+    auto& cache=previewCache();
+    for(const auto* group:{&cameras(),&walls()})
+        for(const auto& preset:*group)
+        {
+            auto& entry=cache[&preset];
+            if(!entry)
+            {
+                const tString path=tDirectories::Data().GetReadPath(preset.preview);
+                if(path.Len()>1) entry.reset(new Preview(preset.preview));
+            }
+            if(entry && entry->pixels.GetSurface()) entry->texture.Select(true);
+        }
+    glPopAttrib();
+}
+void restorePreviews()
+{
+    // The engine unloads registered textures before destroying the old context.
+    // Only restore an already-used gallery, without doing file I/O on startup.
+    if(!previewCache().empty()) warmPreviews();
+}
+rCallbackAfterScreenModeChange restorePreviewContext(&restorePreviews);
+
 struct Browser
 {
     uMenu menu;
     const Preset* chosen;
     const Preset* applied=nullptr;
     int applyRow=-1;
-    std::map<const Preset*,std::unique_ptr<rFileTexture>> previews;
 
     Browser(const char* title,const Preset& first):menu(tOutput(title),false),chosen(&first)
     {
@@ -166,16 +215,9 @@ struct Browser
         aaLightRect(left,bottom,right,top,.025f,.035f,.062f);
         text(left,.53f,.064f,preset.name);
 
-        if(!previews.count(&preset))
-        {
-            const tString path=tDirectories::Data().GetReadPath(preset.preview);
-            if(path.Len()>1)
-                previews[&preset].reset(new rFileTexture(rTextureGroups::TEX_FONT,preset.preview));
-            else
-                previews[&preset]=nullptr;
-        }
-        auto& image=previews[&preset];
-        if(image)
+        const auto found=previewCache().find(&preset);
+        Preview* image=found==previewCache().end()?nullptr:found->second.get();
+        if(image && image->pixels.GetSurface())
         {
             GLint viewport[4];
             glGetIntegerv(GL_VIEWPORT,viewport);
@@ -187,7 +229,7 @@ struct Browser
 
             glPushAttrib(GL_ENABLE_BIT|GL_TEXTURE_BIT|GL_CURRENT_BIT|GL_COLOR_BUFFER_BIT);
             glDisable(GL_CULL_FACE);
-            image->Select(true);
+            image->texture.Select(true);
             glTexEnvi(GL_TEXTURE_ENV,GL_TEXTURE_ENV_MODE,GL_MODULATE);
             glColor4f(1,1,1,1);
             BeginQuads();
@@ -250,7 +292,12 @@ public:
             {
                 std::string error;
                 if(apply(*browser.chosen,error))
+                {
                     browser.applied=browser.chosen;
+                    // Applying a wall invalidates the engine texture registry.
+                    // Refill every gallery texture before returning to input.
+                    warmPreviews();
+                }
                 else
                     uMenu::Message(tOutput("could not apply preset"),tOutput(error.c_str()));
             }
@@ -261,6 +308,7 @@ public:
 
 void browse(const char* title,const std::vector<Preset>& presets)
 {
+    warmPreviews();
     Browser browser(title,presets.front());
     Row back(browser,RowKind::Back,"back","return to settings.");
     Row confirm(browser,RowKind::Apply,"apply","save the selected preset.");
@@ -278,6 +326,43 @@ void sr_ClassicCameraPresets() {browse("camera presets",cameras());}
 void sr_ClassicWallPresets() {browse("wall presets",walls());}
 
 #ifdef AA_TEST_DRIVER
+std::map<std::string,std::string> aaTestPresetCamera(unsigned index) {return cameras().at(index).camera;}
+const char* aaTestPresetName(bool camera,unsigned index) {return (camera?cameras():walls()).at(index).name;}
+const char* aaTestPresetWall(unsigned index) {return walls().at(index).wall;}
+
+void aaTestClassicPreviewCache()
+{
+    std::ofstream report("preset-cache-checks.txt");
+    auto require=[&](bool ok,const char* label)
+    {
+        report<<(ok?"PASS: ":"FAIL: ")<<label<<'\n';
+        if(!ok) {report.close();std::exit(109);}
+    };
+    warmPreviews();
+    require(previewCache().size()==9 && previewDecodes==9,"all nine previews decoded before interaction");
+    for(const auto& entry:previewCache())
+        require(entry.second && entry.second->pixels.GetSurface() && entry.second->texture.Loaded(),
+                "packaged preview uploaded");
+    const unsigned decodes=previewDecodes,uploads=previewUploads;
+    for(int reopen=0;reopen<10;++reopen) warmPreviews();
+    glFinish();
+    const auto start=std::chrono::steady_clock::now();
+    for(int pass=0;pass<1000;++pass)
+        for(const auto& entry:previewCache()) entry.second->texture.Select(true);
+    glFinish();
+    const auto elapsed=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
+    require(previewDecodes==decodes && previewUploads==uploads,"9000 selections and 10 reopenings perform zero decodes/uploads");
+    // Exercise the same unload/after-screen-change path used for a lost GL context.
+    for(const auto& entry:previewCache()) entry.second->texture.Unload();
+    restorePreviews();
+    require(previewDecodes==decodes && previewUploads==uploads+9,"context restore uploads nine retained surfaces without decoding");
+    const auto restored=previewUploads;
+    for(const auto& entry:previewCache()) entry.second->texture.Select(true);
+    require(previewUploads==restored,"first selection after context restore needs no upload");
+    report<<"9000 cached selections: "<<elapsed<<" ms; mean "<<elapsed/9.0<<" us/selection.\n"
+          <<"decode count="<<previewDecodes<<", upload count="<<previewUploads<<" (includes nine reset uploads).\n";
+}
+
 namespace
 {
 std::string configValue(const char* name)

@@ -86,6 +86,17 @@ public:
     void Enter() override {LeftRight(select+1>=choices.Len()?1-choices.Len():1);}
 };
 
+class AxesToggle : public uMenuItemToggle {
+    const StockCameraSetting& setting;
+public:
+    AxesToggle(uMenu* menu,bool& enabled,const StockCameraSetting& stock)
+        :uMenuItemToggle(menu,tOutput("axes indicator"),tOutput("show the arena direction indicator."),enabled),setting(stock) {}
+    void LeftRight(int direction) override {
+        uMenuItemToggle::LeftRight(direction);
+        setting.Set(*target?1.f:0.f);
+    }
+};
+
 class PresetsEntry : public uMenuItemAction {
     std::function<CameraValues()> snapshot;
     CameraValues& saved;
@@ -108,7 +119,9 @@ void sr_ClassicCameraMenu() {
     if(!player)return;
     try {
         const StockCameraSetting height("CAMERA_CUSTOM_RISE"),distance("CAMERA_CUSTOM_BACK"),
-            angle("CAMERA_CUSTOM_PITCH"),turnSpeed("CAMERA_CUSTOM_TURN_SPEED");
+            angle("CAMERA_CUSTOM_PITCH"),turnSpeed("CAMERA_CUSTOM_TURN_SPEED"),axes("AXES_INDICATOR");
+        bool showAxes=axes.Get()!=0;
+        const bool savedAxes=showAxes;
         const auto snapshot=[&](){
             return CameraValues{{height.name,height.Text()},{distance.name,distance.Text()},
                 {angle.name,angle.Text()},{turnSpeed.name,turnSpeed.Text()},
@@ -118,7 +131,8 @@ void sr_ClassicCameraMenu() {
         auto saved=snapshot();
         uMenu menu(tOutput("camera setup"),false);
         menu.SetPlainBackground();menu.SetCenter(-.42f);
-        uMenuItemExit back(&menu,tOutput("back"),tOutput("return to player & controls."));
+        uMenuItemExit back(&menu,tOutput("back"),tOutput("return to visuals."));
+        AxesToggle axesToggle(&menu,showAxes,axes);
         InitialCamera initial(&menu,player->startCamera);
         FovSlider fov(&menu,*player);
         uLightSlider smoothing(&menu,"turn smoothing","custom camera response in milliseconds. lower values turn faster.",10,1000,10,0,
@@ -138,6 +152,8 @@ void sr_ClassicCameraMenu() {
         std::string error;
         if(!changed.empty() && !sr_ClassicApplyPreset(changed,"",-2,error))
             uMenu::Message(tOutput("could not save camera settings"),tOutput(error.c_str()));
+        if(showAxes!=savedAxes && !sr_ClassicApplyPreferences({{axes.name,showAxes?"1":"0"}},error))
+            uMenu::Message(tOutput("could not save axes indicator"),tOutput(error.c_str()));
     } catch(const std::exception& error) {
         uMenu::Message(tOutput("could not open camera setup"),tOutput(error.what()));
     }
@@ -158,6 +174,7 @@ void aaTestClassicCameraPointer() {
     struct TestMenu : uMenu {
         TestMenu():uMenu(tOutput("camera slider test"),false){SetCenter(-.42f);SetPlainBackground();}
         using uMenu::HandleEvent;
+        bool Exited() const {return exitFlag;}
     } menu;
     FovSlider fov(&menu,*player);
     menu.SetSelected(0);
@@ -187,13 +204,59 @@ void aaTestClassicCameraPointer() {
     arrow.type=SDL_KEYDOWN;
     arrow.key.keysym.sym=SDLK_LEFT;
     menu.HandleEvent(arrow);
-    aaTestRestoreMenuActive(previousMenu);
     const bool stepped=!fov.CapturesPointer() && player->startFOV==159 && camera->FieldOfView()==159;
+
+    const auto key=[&](SDLKey symbol,Uint16 unicode=0,int modifiers=KMOD_NONE) {
+        SDL_Event event={};event.type=SDL_KEYDOWN;
+        event.key.keysym.sym=symbol;event.key.keysym.unicode=unicode;event.key.keysym.mod=static_cast<SDLMod>(modifiers);
+        menu.HandleEvent(event);
+        event.type=SDL_KEYUP;menu.HandleEvent(event);
+    };
+    const auto text=[&](const char* value) {
+        key(SDLK_a,0,KMOD_CTRL);key(SDLK_BACKSPACE);
+        while(*value) {key(static_cast<SDLKey>(*value),static_cast<Uint16>(*value));++value;}
+    };
+    key(SDLK_RETURN);text("94");key(SDLK_RETURN);
+    const bool typed=player->startFOV==94 && camera->FieldOfView()==94 && !fov.CapturesPointer();
+    key(SDLK_RETURN);text("120");key(SDLK_ESCAPE);
+    bool cancelled=player->startFOV==94 && !menu.Exited() && !fov.CapturesPointer();
+    key(SDLK_RETURN);SDL_Event heldEscape={};heldEscape.type=SDL_KEYDOWN;heldEscape.key.keysym.sym=SDLK_ESCAPE;
+    menu.HandleEvent(heldEscape);menu.HandleEvent(heldEscape);
+    cancelled=cancelled && !menu.Exited() && !fov.CapturesPointer();
+    heldEscape.type=SDL_KEYUP;menu.HandleEvent(heldEscape);
+    bool rejected=true;
+    for(const char* bad:{"29","161","nan","inf","1e999","94abc",""}) {
+        key(SDLK_RETURN);text(bad);key(SDLK_RETURN);
+        rejected=rejected && player->startFOV==94 && camera->FieldOfView()==94 && fov.CapturesPointer();
+        key(SDLK_ESCAPE);
+        rejected=rejected && !menu.Exited() && !fov.CapturesPointer();
+    }
+    // The numeric area is part of the row hit target, separate from the drag track.
+    pointer.type=SDL_MOUSEBUTTONDOWN;
+    pointer.button.x=Uint16((1+fov.pointerRight-.07f*rTextField::AspectWidthMultiplier())*sr_screenWidth*.5f);
+    pointer.button.y=Uint16(sr_screenHeight/2);
+    menu.HandleEvent(pointer);
+    pointer.type=SDL_MOUSEBUTTONUP;menu.HandleEvent(pointer);
+    text("108");key(SDLK_RETURN);
+    const bool pointerTyped=player->startFOV==108 && camera->FieldOfView()==108 && !fov.CapturesPointer();
+    // Every key is consumed while typing; movement controls never reach the input queue.
+    fov.Enter();SDL_Event driving={};driving.type=SDL_KEYDOWN;driving.key.keysym.sym=SDLK_LEFT;
+    const bool downConsumed=fov.Event(driving);driving.type=SDL_KEYUP;
+    const bool upConsumed=fov.Event(driving);key(SDLK_ESCAPE);
+    const bool isolated=downConsumed && upConsumed && player->startFOV==108 && !menu.Exited();
+    const StockCameraSetting axes("AXES_INDICATOR");
+    const float oldAxes=axes.Get();bool showAxes=oldAxes!=0;
+    AxesToggle axesToggle(&menu,showAxes,axes);axesToggle.Enter();
+    const bool axesApplied=(axes.Get()!=0)==showAxes && showAxes!=(oldAxes!=0);
+    axes.Set(oldAxes);
+    aaTestRestoreMenuActive(previousMenu);
     player->startFOV=oldStart;
     camera->SetFieldOfView(oldLive);
-    const bool passed=clicked && dragged && stepped;
+    const bool passed=clicked && dragged && stepped && typed && cancelled && rejected && pointerTyped && isolated && axesApplied;
     std::ofstream("camera-pointer-checks.txt")<<(passed?"PASS":"FAIL")
-        <<": FOV pointer click="<<clicked<<" drag="<<dragged<<" release and one-degree step="<<stepped<<'\n';
+        <<": FOV pointer click="<<clicked<<" drag="<<dragged<<" release and one-degree step="<<stepped
+        <<" typed="<<typed<<" cancel="<<cancelled<<" invalid="<<rejected<<" numeric click="<<pointerTyped
+        <<" driving isolation="<<isolated<<" axes immediate="<<axesApplied<<'\n';
     if(!passed)std::exit(107);
 }
 #endif

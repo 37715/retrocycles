@@ -85,12 +85,6 @@ public:
         if(previous!=draft.fullscreen)draft.changedMode(previous);
     }
 };
-class Import:public uMenuItemAction {
-    Draft& draft;
-public:
-    Import(uMenu* menu,Draft& value):uMenuItemAction(menu,tOutput("import your settings"),tOutput("copy your old game settings and textures.")),draft(value){}
-    void Enter() override {const Draft before;sr_ClassicImportMenu();const Draft after;if(!before.sameDisplay(after))draft=after;}
-};
 class Apply:public uMenuItemAction {
     Draft& draft;
 public:
@@ -105,7 +99,7 @@ uMenuItem* sr_RetroMuteItem(uMenu* menu) {return new MuteItem(menu);}
 void sr_LightDisplayMenu() {
     Draft draft;
     uMenu menu(tOutput("display"),false);menu.SetPlainBackground();menu.SetCenter(-.60f);menu.SetTop(.53f);
-    uMenuItemExit back(&menu,tOutput("back"),tOutput("return to settings."));
+    uMenuItemExit back(&menu,tOutput("back"),tOutput("return to visuals."));
     Apply apply(&menu,draft);
     Choice<float> scale(&menu,tOutput("hud meter size"),tOutput("scale the modern brake and rubber meters."),sr_lightHudScale);
     scale.NewChoice("small","",.75f);scale.NewChoice("normal","",1.f);scale.NewChoice("large","",1.5f);scale.NewChoice("extra large","",2.f);
@@ -128,10 +122,17 @@ void sr_LightDisplayMenu() {
     if(!present)resolution.NewChoice((std::to_string(draft.resolution.width)+" x "+std::to_string(draft.resolution.height)).c_str(),"",draft.resolution);
     WindowChoice window(&menu,draft);
     window.NewChoice("windowed","",false);window.NewChoice("fullscreen","",true);
-    Import import(&menu,draft);
-    uMenuItemFunction walls(&menu,tOutput("wall presets"),tOutput("preview and apply a wall style."),sr_ClassicWallPresets);
     menu.Enter();
     sr_ClassicSaveImportedOverrides();
+}
+void sr_ClassicVisualsMenu() {
+    uMenu menu(tOutput("visuals"),false);menu.SetPlainBackground();menu.SetCenter(-.60f);menu.SetTop(.43f);menu.SetRowSpacing(.12f);
+    uMenuItemExit back(&menu,tOutput("back"),tOutput("return to settings."));
+    uMenuItemFunction import(&menu,tOutput("import my settings"),tOutput("copy your old game settings and textures."),sr_ClassicImportMenu);
+    uMenuItemFunction graphics(&menu,tOutput("graphics"),tOutput("wall, floor and bike appearance."),sr_ClassicGraphicsMenu);
+    uMenuItemFunction camera(&menu,tOutput("camera setup"),tOutput("camera views, values and axes indicator."),sr_ClassicCameraMenu);
+    uMenuItemFunction display(&menu,tOutput("display"),tOutput("screen and HUD settings."),sr_LightDisplayMenu);
+    menu.Enter();
 }
 #ifdef AA_TEST_DRIVER
 void aaTestRetroMute() {

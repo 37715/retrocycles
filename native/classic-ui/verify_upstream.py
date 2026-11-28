@@ -7,7 +7,7 @@ manifest=json.loads((Path(__file__).parent/'upstream.json').read_text())
 allowed=set(manifest['presentation_integration'])
 changed=[]; errors=[]; identical=0
 extras={
-    'src/render/'+name for name in ['rLightFont.cpp','rLightFont.h','rLightSettings.cpp','rLightSettings.h','rLightTheme.h','rLightUI.cpp','rLightUI.h','rClassicImport.cpp','rClassicCamera.cpp','rClassicPresets.cpp','rClassicPresets.h']
+    'src/render/'+name for name in ['rLightFont.cpp','rLightFont.h','rLightSettings.cpp','rLightSettings.h','rLightTheme.h','rLightUI.cpp','rLightUI.h','rClassicImport.cpp','rClassicCamera.cpp','rClassicPresets.cpp','rClassicPresets.h','rClassicGraphics.cpp','rClassicAudio.cpp','rClassicAudio.h']
 } | {'src/tron/'+name for name in ['gClassicKillPatterns.h','gLightHUD.cpp','gLightHUD.h','gLightStats.h']} | {'src/ui/uLightMath.h','src/ui/uLightSlider.h','src/ui/uLegacyImport.h','src/ui/uLegacyImport.cpp'}
 for folder in ['src','config','language','models','sound','textures','resource']:
     for path in (root/folder).rglob('*'):

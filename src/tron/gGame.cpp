@@ -1,6 +1,7 @@
 #include "gLightHUD.h"
 #include "rLightUI.h"
 #include "rLightSettings.h"
+#include "rClassicAudio.h"
 /*
 
 *************************************************************************
@@ -2824,7 +2825,8 @@ static void sg_LightSettings() {
     settings.SetCenter(-.68f);settings.SetTop(.38f);settings.SetRowSpacing(.12f);
     uMenuItemExit back(&settings,tOutput("back"),tOutput("return to the previous menu."));
     std::unique_ptr<uMenuItem> mute(sr_RetroMuteItem(&settings));
-    uMenuItemFunction display(&settings,tOutput("display"),tOutput("change graphics and display settings."),sr_LightDisplayMenu);
+    std::unique_ptr<uMenuItem> soundStyle(sr_ClassicSoundStyleItem(&settings));
+    uMenuItemFunction visuals(&settings,tOutput("visuals"),tOutput("display, camera and graphics."),sr_ClassicVisualsMenu);
     uMenuItemFunction player(&settings,tOutput("player & controls"),tOutput("name, colour and driving controls."),sg_PlayerMenu);
     settings.Enter();
 }

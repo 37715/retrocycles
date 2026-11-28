@@ -1,0 +1,15 @@
+PASS: all nine previews decoded before interaction
+PASS: packaged preview uploaded
+PASS: packaged preview uploaded
+PASS: packaged preview uploaded
+PASS: packaged preview uploaded
+PASS: packaged preview uploaded
+PASS: packaged preview uploaded
+PASS: packaged preview uploaded
+PASS: packaged preview uploaded
+PASS: packaged preview uploaded
+PASS: 9000 selections and 10 reopenings perform zero decodes/uploads
+PASS: context restore uploads nine retained surfaces without decoding
+PASS: first selection after context restore needs no upload
+9000 cached selections: 0.357 ms; mean 0.0396667 us/selection.
+decode count=9, upload count=18 (includes nine reset uploads).

@@ -1,76 +1,17 @@
 {
   "league_source_bundle": "https://retrocyclesleague.com/_next/static/chunks/app/(hub)/resources/page-660570b2110fbfd9.js",
+  "original_wall": {
+    "local": "wall-textures/original/dir_wall.png",
+    "source": "pinned Armagetron Advanced v0.2.9.3.1 textures/dir_wall.png",
+    "sha256": "99166c0f5a29c0098303a4b7096edbbb339662e80d2892660c1bd4497bc0dfe9"
+  },
+  "original_camera_settings": {
+    "source": "effective startup defaults in pinned Armagetron Advanced v0.2.9.3.1",
+    "commit": "a59ab0cda54b8eb06fddbcd567824555812ca252",
+    "camera": "config/settings_visual.cfg (included by config/settings.cfg)",
+    "start_fov_1": "src/engine/ePlayer.cpp"
+  },
   "assets": [
-    {
-      "author": "Koala",
-      "kind": "camera preview",
-      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
-      "url": "https://retrocyclesleague.com/assets/campreviews/koala.png",
-      "local": "camera-previews/koala.png",
-      "format": "PNG",
-      "width": 1919,
-      "height": 1079,
-      "mode": "RGBA",
-      "bytes": 1186492,
-      "sha256": "8862bb52687f260a152783cece43d02bd398ef6462ba56d934ca7af7ccaa551a",
-      "rights_metadata": {}
-    },
-    {
-      "author": "Ellis",
-      "kind": "camera preview",
-      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
-      "url": "https://retrocyclesleague.com/assets/campreviews/ellis.png",
-      "local": "camera-previews/ellis.png",
-      "format": "PNG",
-      "width": 1593,
-      "height": 816,
-      "mode": "RGBA",
-      "bytes": 470750,
-      "sha256": "d0da5c37190842846d2bbffa49c5392a8ef7873038935506138773e4235ae86e",
-      "rights_metadata": {}
-    },
-    {
-      "author": "Olive",
-      "kind": "camera preview",
-      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
-      "url": "https://retrocyclesleague.com/assets/campreviews/olive.jpg",
-      "local": "camera-previews/olive.jpg",
-      "format": "JPEG",
-      "width": 1920,
-      "height": 1080,
-      "mode": "RGB",
-      "bytes": 196484,
-      "sha256": "4cbd76e63b32008803a549550f0c855ff4fa049b14fb3caad83a12146b15c355",
-      "rights_metadata": {}
-    },
-    {
-      "author": "Kronkleberry",
-      "kind": "camera preview",
-      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
-      "url": "https://retrocyclesleague.com/assets/campreviews/kronkleberry.png",
-      "local": "camera-previews/kronkleberry.png",
-      "format": "PNG",
-      "width": 2030,
-      "height": 1522,
-      "mode": "RGB",
-      "bytes": 1268703,
-      "sha256": "3f78f8f730d9ff01dc06756512b9e4b4d98923d3dc1fade945c29606e8edf334",
-      "rights_metadata": {}
-    },
-    {
-      "author": "Ellis",
-      "kind": "wall preview",
-      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-walls",
-      "url": "https://retrocyclesleague.com/assets/campreviews/elliswall.png",
-      "local": "wall-previews/elliswall.png",
-      "format": "PNG",
-      "width": 711,
-      "height": 659,
-      "mode": "RGBA",
-      "bytes": 219080,
-      "sha256": "c618984e7f53d41af34765516a08546f25dba06e115c946e35a602e98a520d95",
-      "rights_metadata": {}
-    },
     {
       "author": "Ellis",
       "kind": "wall texture",
@@ -87,20 +28,6 @@
     },
     {
       "author": "Koala",
-      "kind": "wall preview",
-      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-walls",
-      "url": "https://retrocyclesleague.com/assets/campreviews/koalawall.png",
-      "local": "wall-previews/koalawall.png",
-      "format": "PNG",
-      "width": 690,
-      "height": 632,
-      "mode": "RGBA",
-      "bytes": 355234,
-      "sha256": "9d4fe0f972e2a16540851d7fbce3dd864e24cfc1f597c46b045e0ab982532314",
-      "rights_metadata": {}
-    },
-    {
-      "author": "Koala",
       "kind": "wall texture",
       "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-walls",
       "url": "https://retrocyclesleague.com/assets/walltextures/koala/dir_wall.png",
@@ -112,35 +39,210 @@
       "bytes": 11866,
       "sha256": "c64426d88f2709dff07ac40c6d728961f5bf7f51466c7cc084ed7c274a611d5c",
       "rights_metadata": {}
-    },
-    {
-      "author": "Syn",
-      "kind": "wall preview",
-      "section": "https://retrocyclesleague.com/resources?section=game-setup#custom-walls",
-      "url": "https://retrocyclesleague.com/assets/campreviews/synwall.png",
-      "local": "wall-previews/synwall.png",
-      "format": "PNG",
-      "width": 554,
-      "height": 526,
-      "mode": "RGBA",
-      "bytes": 208233,
-      "sha256": "638b78eedeab6a06f3d8618b5092c70d51b3387928a211c52f30f16b640e7937",
-      "rights_metadata": {}
     }
   ],
-  "original_wall": {
-    "local": "wall-textures/original/dir_wall.png",
-    "source": "pinned Armagetron Advanced v0.2.9.3.1 textures/dir_wall.png",
-    "sha256": "99166c0f5a29c0098303a4b7096edbbb339662e80d2892660c1bd4497bc0dfe9"
-  },
-  "original_camera_preview": {
-    "local": "camera-previews/original.png",
-    "source": "native preview 02 menu smoke gameplay capture"
-  },
-  "original_camera_settings": {
-    "source": "effective startup defaults in pinned Armagetron Advanced v0.2.9.3.1",
-    "commit": "a59ab0cda54b8eb06fddbcd567824555812ca252",
-    "camera": "config/settings_visual.cfg (included by config/settings.cfg)",
-    "start_fov_1": "src/engine/ePlayer.cpp"
+  "camera_profiles": [
+    {
+      "name": "legacy",
+      "author": "Armagetron Advanced",
+      "settings_source": "original_camera_settings"
+    },
+    {
+      "name": "balanced",
+      "author": "Koala",
+      "settings_source": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
+      "retains_current_fov": false
+    },
+    {
+      "name": "elevated",
+      "author": "Ellis",
+      "settings_source": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
+      "retains_current_fov": false
+    },
+    {
+      "name": "steady",
+      "author": "Olive",
+      "settings_source": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
+      "retains_current_fov": true
+    },
+    {
+      "name": "close",
+      "author": "Kronkleberry",
+      "settings_source": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
+      "retains_current_fov": true
+    }
+  ],
+  "wall_profiles": [
+    {
+      "name": "legacy",
+      "texture": "wall-textures/original/dir_wall.png",
+      "author": "Armagetron Advanced"
+    },
+    {
+      "name": "glass",
+      "texture": "wall-textures/ellis/dir_wall.png",
+      "author": "Ellis"
+    },
+    {
+      "name": "smooth",
+      "texture": "wall-textures/koala/dir_wall.png",
+      "author": "Koala"
+    },
+    {
+      "name": "neon",
+      "texture_mode": -1,
+      "source": "Syn texture-disabled preset; stock engine renders untextured walls"
+    }
+  ],
+  "preview_gallery": {
+    "renderer": "Unmodified Armagetron Advanced 0.2.9.3.1 native world renderer (eGrid/gCamera/gCycle/gNetPlayerWall/gWallRim)",
+    "generator": "native/classic-ui/preset_capture.cpp (AA_TEST_DRIVER only)",
+    "generator_sha256": "d45b3cb5c30288bb8116825c0fa32982f8ad1566677dde302f02c5681065a9a5",
+    "reproduce": "native/classic-ui/generate_presets.ps1; review output, then use -Install",
+    "width": 768,
+    "height": 432,
+    "format": "PNG RGB8",
+    "postprocessing": "None: direct OpenGL framebuffer PNGs",
+    "frozen_scene": {
+      "game_time": 20,
+      "cycle_speed": 20,
+      "arena_bounds": [
+        [
+          100,
+          100
+        ],
+        [
+          400,
+          400
+        ]
+      ],
+      "arena_wall_height": 10,
+      "blue_cycle": {
+        "position": [
+          250,
+          250
+        ],
+        "direction": [
+          1,
+          0
+        ],
+        "trail": [
+          [
+            310,
+            242
+          ],
+          [
+            270,
+            242
+          ],
+          [
+            270,
+            230
+          ],
+          [
+            235,
+            230
+          ],
+          [
+            235,
+            250
+          ],
+          [
+            250,
+            250
+          ]
+        ]
+      },
+      "orange_cycle": {
+        "position": [
+          285,
+          275
+        ],
+        "direction": [
+          -1,
+          0
+        ],
+        "trail": [
+          [
+            267,
+            300
+          ],
+          [
+            305,
+            300
+          ],
+          [
+            305,
+            275
+          ],
+          [
+            285,
+            275
+          ]
+        ]
+      },
+      "floor": "Original stock textured floor, RGB .2/.2/.2",
+      "wall_comparison_camera": {
+        "position": [
+          242,
+          222
+        ],
+        "height": 10.5,
+        "direction": [
+          20,
+          22
+        ],
+        "pitch": -0.28,
+        "fov": 58
+      },
+      "camera_comparison": "Each exact preset applied from legacy baseline with omitted FOV=90; native camera settled 240 steps of 1/60, world stays frozen; original wall texture for all five"
+    },
+    "images": [
+      {
+        "local": "camera-previews/legacy.png",
+        "bytes": 100076,
+        "sha256": "b3ab698d2b7cebc730f853dc73e2a36b5d12b51249265a35b961ffea99051501"
+      },
+      {
+        "local": "camera-previews/balanced.png",
+        "bytes": 112453,
+        "sha256": "e1b8fa859b5302b37f03b17a3963c32aeb268b53af9f07b593b8437cb63832ac"
+      },
+      {
+        "local": "camera-previews/elevated.png",
+        "bytes": 92733,
+        "sha256": "e4384f09ab724a1ad0820b24d40bf1cd5802ec5b2e51d02b2695684655c9c1f1"
+      },
+      {
+        "local": "camera-previews/steady.png",
+        "bytes": 114568,
+        "sha256": "98b82a83f49ebe5a9322567bfb7386df9e3a8521c04de11ae21e71e0b18ef734"
+      },
+      {
+        "local": "camera-previews/close.png",
+        "bytes": 109332,
+        "sha256": "980bd31bd613935710934689d5fb8c8c1fa3b3c4c22526828619eb0a4184ce33"
+      },
+      {
+        "local": "wall-previews/legacy.png",
+        "bytes": 131139,
+        "sha256": "7b1bac3452e6a8fc8f136e77589800e69e34b9ff02f6b7c20838be7434996b4b"
+      },
+      {
+        "local": "wall-previews/glass.png",
+        "bytes": 116496,
+        "sha256": "f1b354e2f7bb553ecca5bb86fe103bcfe4db37d886cc4da46ae3023efaf55290"
+      },
+      {
+        "local": "wall-previews/smooth.png",
+        "bytes": 120279,
+        "sha256": "4395c80b2e842d2a3321c2b6da46c5aa33d3c60908a5c1013e10305ac30ed1ba"
+      },
+      {
+        "local": "wall-previews/neon.png",
+        "bytes": 67578,
+        "sha256": "9759a806fd6e7d32c4827402a8e017a8ea536324da74d7d2d7f2fac672852b36"
+      }
+    ]
   }
 }

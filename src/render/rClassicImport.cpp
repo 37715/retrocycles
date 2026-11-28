@@ -332,7 +332,7 @@ void preview(const legacyimport::Candidate& game) {
         Toggle binds(&menu,tOutput(("keybinds / "+std::to_string(settings.bindings.size())+" found").c_str()),tOutput("copy compatible bindings; keep keys that the old files do not specify."),choice.bindings);
         Toggle camera(&menu,tOutput(("camera / "+std::to_string(settings.camera.size())+" found").c_str()),tOutput("copy camera values from user.cfg and autoexec.cfg."),choice.camera);
         Toggle preferences(&menu,tOutput(("client preferences / "+std::to_string(settings.preferences.size())+" found").c_str()),tOutput("copy player, graphics, sound, hud, axes, prediction and display settings."),choice.preferences);
-        Action import(menu,"import your settings","copy the selected settings and keep a backup of your current setup.",[&]() {
+        Action import(menu,"import my settings","copy the selected settings and keep a backup of your current setup.",[&]() {
             try {auto result=apply(settings,choice);message("your setup is ready",std::to_string(result.preferences)+" client preferences, "+std::to_string(result.bindings)+" keybinds, "+
                 std::to_string(result.camera)+" camera settings and "+std::to_string(result.textures)+" arena textures saved.\nbackup: "+result.backup);menu.Exit();}
             catch(const std::exception& e){message("could not import",e.what());}
@@ -443,9 +443,17 @@ bool sr_ClassicApplyPreset(const std::map<std::string,std::string>& camera,const
         apply(settings,choice,wallMode);error.clear();return true;
     } catch(const std::exception& problem) {error=problem.what();return false;}
 }
+bool sr_ClassicApplyPreferences(const std::map<std::string,std::string>& preferences,std::string& error) {
+    try {
+        for(const auto& entry:preferences)if(!legacyimport::validPreference(entry.first,entry.second))throw std::runtime_error("unsupported client preference: "+entry.first);
+        legacyimport::Settings settings;settings.preferences=preferences;
+        Choice choice;choice.camera=choice.bindings=choice.wall=false;
+        apply(settings,choice);error.clear();return true;
+    } catch(const std::exception& problem){error=problem.what();return false;}
+}
 void sr_ClassicImportMenu() {
-    uMenu menu(tOutput("import your settings"),false);menu.SetPlainBackground();menu.SetCenter(-.58f);
-    uMenuItemExit back(&menu,tOutput("back"),tOutput("return to display settings."));
+    uMenu menu(tOutput("import my settings"),false);menu.SetPlainBackground();menu.SetCenter(-.58f);
+    uMenuItemExit back(&menu,tOutput("back"),tOutput("return to visuals."));
     Action custom(menu,"find my game","choose an original game or profile folder to preview your settings and textures.",browse);
     Action automatic(menu,"import from steam","find your installed game and its saved settings.",steam);
     menu.SetSelected(automatic.GetID());menu.Enter();
@@ -505,7 +513,7 @@ void aaTestClassicImportReload() {
     conf.find(tString("CAMERA_CUSTOM_BACK"))->second->WriteVal(back);
     auto player=ePlayer::PlayerConfig(0);
     std::ostringstream floor,axes;conf.at(tString("FLOOR_RED"))->WriteVal(floor);conf.at(tString("AXES_INDICATOR"))->WriteVal(axes);
-    const bool ok=rise.str()=="9" && back.str()=="5" && floor.str()=="0.25" && axes.str()=="1" && sr_predictObjects &&
+    const bool ok=rise.str()=="9" && back.str()=="5" && floor.str()=="0.25" && axes.str()=="0" && rTextureGroups::TextureMode[rTextureGroups::TEX_FLOOR]==-1 && rTextureGroups::TextureMode[rTextureGroups::TEX_OBJ]==-1 && sr_predictObjects &&
         std::string(static_cast<const char*>(player->name))=="Night Rider" && sr_floorDetail==3 &&
         player->startFOV==107 && player->startCamera==CAMERA_SMART &&
         !keymap[275] && keymap[276] && keymap[276]->act==uAction::Find("CYCLE_TURN_RIGHT") && keymap[276]->CheckPlayer(1) &&
@@ -554,6 +562,11 @@ void aaTestClassicImport() {
     sr_ClassicSaveImportedOverrides();
     std::string error;
     ok=sr_ClassicApplyPreset({},"",-1,error) && ok;
+    ok=sr_ClassicApplyPreferences({{"AXES_INDICATOR","0"},{"TEXTURE_MODE_0","-1"},{"TEXTURE_MODE_2","-1"},{"RETROCYCLES_SOUND_STYLE","1"}},error) && ok;
+    const auto preferencesSaved=read(autoTarget);
+    ok=ok && preferencesSaved.find("AXES_INDICATOR 0")!=std::string::npos &&
+        rTextureGroups::TextureMode[rTextureGroups::TEX_FLOOR]==-1 && rTextureGroups::TextureMode[rTextureGroups::TEX_OBJ]==-1;
+    ok=!sr_ClassicApplyPreferences({{"AXES_INDICATOR","8"}},error) && ok && read(autoTarget)==preferencesSaved;
     st_SaveConfig();
     ok=ok && read(old)==source && read(exec)==autoSource;
     const auto afterEdit=read(autoTarget);

@@ -1,1 +1,1 @@
-PASS: pointer navigation, single-player controls, colours, camera, mute, display apply, import route, practice, HUD, live FOV, scoreboard, pause settings, team menu, resume, leave and normal quit; GL=0
+PASS: visuals categories, display apply, camera/axes, graphics mouse toggle, import, audio styles/mute, player controls, HUD, typed FOV, scoreboard, pause/team/resume/leave and quit; GL=0

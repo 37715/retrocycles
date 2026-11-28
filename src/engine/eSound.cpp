@@ -42,6 +42,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "tException.h"
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
 #include "rLightSettings.h"
+#include "rClassicAudio.h"
 #endif
 
 //eGrid* eSoundPlayer::S_Grid = NULL;
@@ -114,6 +115,11 @@ void fill_audio(void *udata, Uint8 *stream, int len)
     if (loudness_thresh<0)
         loudness_thresh=0;
 #if defined(AA_LIGHT_EDITION)
+    // Preview 30 applies its balanced 80% master level after spatial mixing.
+    if (sr_ClassicModernAudio()) {
+        Sint16* pcm=reinterpret_cast<Sint16*>(stream);
+        for(int sample=0;sample<len/2;++sample) pcm[sample]=Sint16(int(pcm[sample])*80/100);
+    }
     sr_RetroFilterAudio(stream,len);
 #endif
 #endif
@@ -214,6 +220,9 @@ void se_SoundInit()
             Mix_QuerySpec( &audio.freq, &audio.format, &channels );
             audio.channels = channels;
 
+#if defined(AA_LIGHT_EDITION)
+            se_ClassicPreloadAudio();
+#endif
             // register callback
             Mix_SetPostMix( &fill_audio, NULL );
 
@@ -253,6 +262,9 @@ void se_SoundInit()
             o.SetTemplateParameter(2,audio.samples);
             o << "$sound_inited";
             con << o;
+#endif
+#if defined(AA_LIGHT_EDITION)
+            se_ClassicPreloadAudio();
 #endif
             se_SoundPause(false);
         }
@@ -338,10 +350,21 @@ void se_SoundPause(bool p){
 // ***********************************************************
 
 eWavData* eWavData::s_anchor = NULL;
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+void se_ClassicPreloadAudio() {
+    eSoundLocker lock;
+    for(eWavData* wav=eWavData::s_anchor;wav;wav=wav->Next()) {
+        try {wav->Load();} catch(tException const&) { /* Missing optional sounds stay silent. */ }
+    }
+}
+#endif
 
 eWavData::eWavData(const char * fileName,const char *alternative)
         :tListItem<eWavData>(s_anchor),data(NULL),len(0),freeData(false), loadError(false){
     //wavs.Add(this,id);
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    modernData = NULL;
+#endif
     filename     = fileName;
     filename_alt = alternative;
 
@@ -365,6 +388,16 @@ static SDL_AudioSpec * SDLCALL SDL_LoadWAV(char const *file, SDL_AudioSpec *spec
 #endif
 
 void eWavData::Load(){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    eSoundLocker lock;
+    if (!modernData) {
+        const char* modern=sr_ClassicModernSample(filename);
+        if (modern) {
+            modernData=new eWavData(modern);
+            modernData->Load();
+        }
+    } else modernData->Load();
+#endif
     //wavs.Add(this,id);
 
     if (data)
@@ -521,6 +554,10 @@ void eWavData::UnloadAll(){
 
 eWavData::~eWavData(){
 #ifndef DEDICATED
+#if defined(AA_LIGHT_EDITION)
+    eSoundLocker lock;
+    delete modernData;
+#endif
     Unload();
 #endif
 }
@@ -529,11 +566,20 @@ bool eWavData::Mix( Uint8* dest_u8, Uint32 playlen, eAudioPos& pos,
                     REAL Rvol, REAL Lvol, REAL Speed, bool loop )
 {
 #ifndef DEDICATED
+#if defined(AA_LIGHT_EDITION)
+    if (modernData && sr_ClassicModernAudio())
+        return modernData->Mix(dest_u8,playlen,pos,Rvol,Lvol,Speed,loop);
+#endif
     // we know the alignment is correct
     short* dest_s = reinterpret_cast<short*>( dest_u8 );
 
     if ( !data )
     {
+#if defined(AA_LIGHT_EDITION)
+        // Banks are prepared by sound init, Reset and MakeGlobal on the main
+        // thread. Never open files, allocate buffers or lock SDL in its callback.
+        return true;
+#else
         if( !loadError )
         {
             Load();
@@ -542,7 +588,12 @@ bool eWavData::Mix( Uint8* dest_u8, Uint32 playlen, eAudioPos& pos,
         {
             return false;
         }
+#endif
     }
+
+#if defined(AA_LIGHT_EDITION)
+    if (!samples) return true;
+#endif
 
     playlen/=4;
 

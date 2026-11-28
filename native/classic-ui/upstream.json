@@ -18,7 +18,9 @@
     "src/engine/ePlayer.cpp",
     "src/tools/tConsole.cpp",
     "src/engine/eSound.cpp",
-    "src/tron/gCamera.h"
+    "src/tron/gCamera.h",
+    "src/engine/eSound.h",
+    "src/tron/gExplosion.cpp"
   ],
   "files": {
     "config/Makefile.am": "c4148af00d0e94e2dbd7d2531493ff2b486a0547fbfe28e34a497e05b96601d6",

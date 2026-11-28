@@ -933,7 +933,6 @@ void sg_PlayerMenu(int Player){
     playerMenu.SetCenter(-.42f);
     uMenuItemExit back(&playerMenu,tOutput("back"),tOutput("return to settings."));
 
-    uMenuItemFunction cm(&playerMenu,tOutput("camera setup"),tOutput("change the camera mode and field of view."),sr_ClassicCameraMenu);
     uMenuItemFunctionInt binds(&playerMenu,tOutput("binds"),tOutput("change your keyboard and mouse controls."),&su_InputConfig,Player);
     uMenuItemToggle predict(&playerMenu,tOutput("predict objects"),tOutput("predict cycle movement in network play."),sr_predictObjects);
 

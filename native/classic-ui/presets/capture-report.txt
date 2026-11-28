@@ -1,0 +1,8 @@
+Actual Armagetron Advanced 0.2.9.3.1 renderer; 768x432 RGB PNG.
+Frozen test grid, two native cycles at (250,250)/(285,275), speed 20, time 20; eight native trail segments.
+Camera profiles each start from legacy baseline, omitted FOV=90. No gameplay timestep between captures.
+camera legacy: pos 234,250, height 12.75, fov 90
+camera balanced: pos 220,250, height 28.25, fov 85
+camera elevated: pos 196,250, height 42.75, fov 50
+camera steady: pos 230,250, height 22.75, fov 90
+camera close: pos 222,250, height 26.75, fov 90

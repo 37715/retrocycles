@@ -1,0 +1,13 @@
+{
+  "source_commit": "1c52eaf0cd190df527964c45801610bb724fb002",
+  "source_directory": "native/light/assets/sound",
+  "sha256": {
+    "activate.wav": "456fe6a02addb10b917d018e6e346326e948775e3b0d6fc85864d5327ee0ec8b",
+    "crash.wav": "75908d62666306bd39f76291825bd9fb7bfb9d277364d8162715cb4eba938001",
+    "cyclrun.wav": "d08cf0c91e29cf05f70312d0de93b070b2ef0b2245e019476473339ebc297a87",
+    "focus.wav": "c219cd86f7a708194f8637de1a094224731086ce33f48b3bd171c27e773fbdc1",
+    "hitmarker.wav": "8e447e3fdeadcf6f69f665c8918f166bc9edf1ec26d117a7526ea6c522d90dc0",
+    "scrape.wav": "8a84c64545c80bac41a0e21912d297c7a65c8c7a0e10a5e1360a7abaf58d805e",
+    "turn.wav": "ba87bf52441aac29448e63dcccece13fee39950ff82587131622f3c5dac561bd"
+  }
+}

@@ -5,6 +5,8 @@
 #include "rSDL.h"
 #include "rViewport.h"
 #include "rLightSettings.h"
+#include "rClassicAudio.h"
+#include "rTexture.h"
 #include "uMenu.h"
 #include "eTimer.h"
 #include "ePlayer.h"
@@ -20,6 +22,9 @@ extern void aaTestServerPointer();
 extern void aaTestConsoleKillPipeline();
 extern bool se_LightScoresShown();
 extern void aaTestClassicHUDOptions();
+extern void aaTestClassicAudio();
+extern void aaTestClassicPreviewCache();
+extern void aaTestCapturePresetGallery();
 extern void aaTestClassicCameraPointer();
 extern void aaTestClassicPresets();
 extern void aaTestClassicBindings();
@@ -47,7 +52,23 @@ static void boundaries() {
     SDL_Event e={};e.type=SDL_KEYDOWN;e.key.keysym.sym=SDLK_RETURN;e.key.keysym.unicode=13;e.key.state=SDL_PRESSED;menu.HandleEvent(e);
     if(SDL_ShowCursor(SDL_QUERY)!=SDL_ENABLE)std::exit(97);
     currentScreensetting.fullscreen=fullscreen;SDL_ShowCursor(cursor);
-    std::ofstream("boundary-checks.txt")<<"PASS: all stock viewport layouts, black clear, mouse bindings, fullscreen callback cursor and restoration; GL="<<glGetError()<<"\n";
+    // Generic mouse choices, including wrap at each endpoint.
+    TestMenu choices;int number=0,selection=0;REAL real=0;
+    uMenuItemInt integer(&choices,tOutput("integer"),tOutput(""),number,0,2,1);
+    uMenuItemReal decimal(&choices,tOutput("decimal"),tOutput(""),real,0,1,.5);
+    uMenuItemSelection<int> select(&choices,tOutput("selection"),tOutput(""),selection);
+    select.NewChoice("one","",0);select.NewChoice("two","",1);
+    for(int index=0;index<3;++index) {
+        for(int j=0;j<3;++j)choices.Item(j)->pointerValid=false;
+        choices.Item(index)->PointerBounds(-.5f,-.1f,.5f,.1f);
+        SDL_Event click={};click.type=SDL_MOUSEBUTTONDOWN;click.button.button=SDL_BUTTON_LEFT;
+        click.button.x=sr_screenWidth/2;click.button.y=sr_screenHeight/2;
+        int count=index==2?2:3;
+        for(int n=0;n<count;++n){choices.HandleEvent(click);SDL_Event up=click;up.type=SDL_MOUSEBUTTONUP;choices.HandleEvent(up);
+            if(n==0 && (index==2?selection!=1:index==1?real!=.5:number!=1))std::exit(97);}
+    }
+    if(number!=0 || real!=0 || selection!=0)std::exit(97);
+    std::ofstream("boundary-checks.txt")<<"PASS: all stock viewport layouts, black clear, mouse bindings, fullscreen callback cursor, mouse choice/int/real cycling and wrap; GL="<<glGetError()<<"\n";
 }
 static void frame(const char* name) {
     RenderEnd(true);std::vector<unsigned char> p(sr_screenWidth*sr_screenHeight*3);
@@ -83,11 +104,13 @@ void aaTestPresentationFrame() {
     if(busy)return;double now=tRealSysTimeFloat();if(now-last<.8)return;last=now;
     if(now-started>45)std::exit(93);
     const char* mode=std::getenv("RETROCYCLES_SMOKE");if(!mode)return;
-    if(std::string(mode)!="menus" && std::string(mode)!="preset-menus" && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
+    if(std::string(mode)!="menus" && std::string(mode)!="preset-menus" && std::string(mode)!="capture-presets" && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
     if(std::string(mode)=="browser") {
         busy=true;aaTestServerPointer();aaTestBrowser15();frame("browser");
         std::ofstream("browser-checks.txt")<<"PASS: native search, sorting resets scroll, pointer, filtering and refresh fixtures; GL="<<glGetError()<<"\n";std::exit(0);
     }
+    if(std::string(mode)=="audio") {busy=true;aaTestClassicAudio();std::exit(0);}
+    if(std::string(mode)=="preview-cache") {busy=true;aaTestClassicPreviewCache();std::exit(0);}
     if(std::string(mode)=="presets") {busy=true;aaTestClassicPresets();std::exit(0);}
     if(std::string(mode)=="stats") {busy=true;aaTestConsoleKillPipeline();std::exit(0);}
     if(std::string(mode)=="import") {busy=true;aaTestClassicImport();std::exit(0);}
@@ -97,118 +120,89 @@ void aaTestPresentationFrame() {
     GLenum error=glGetError();if(error && !firstError) firstError=error;
     std::ofstream("flow-trace.txt",std::ios::app)<<step<<" menu="<<(aa_testMenu?static_cast<const char*>(tString(aa_testMenu->title)):"none")<<" active="<<uMenu::MenuActive()<<" time="<<se_GameTime()<<" GL="<<error<<"\n";
     if(step==0 && (!aa_testMenu || tString(aa_testMenu->title)!="retrocycles")) {frame("startup");return;}
+    if(std::string(mode)=="capture-presets") {
+        if(step==0){require("retrocycles",4);activate(3);++step;}
+        else if(step==1){require("play",3);activate(1);++step;}
+        else {se_PauseGameTimer(false,eTIMER_PAUSE_INACTIVE);if(!uMenu::MenuActive() && se_GameTime()>.1){busy=true;aaTestCapturePresetGallery();std::exit(0);}}
+        return;
+    }
     if(std::string(mode)=="preset-menus") {
         switch(step) {
         case 0:require("retrocycles",4);activate(2);break;
-        case 1:require("settings",4);activate(3);break;
-        case 2:require("player & controls",6);activate(1);break;
-        case 3:require("camera setup",8);activate(7);break;
-        case 4:require("camera presets",7);frame("camera-original");activate(5);break;
-        case 5:require("camera presets",7);frame("camera-koala");activate(4);break;
-        case 6:require("camera presets",7);frame("camera-ellis");activate(3);break;
-        case 7:require("camera presets",7);frame("camera-olive");activate(2);break;
-        case 8:require("camera presets",7);frame("camera-kronkleberry");activate(0);break;
-        case 9:require("camera setup",8);activate(0);break;
-        case 10:require("player & controls",6);activate(0);break;
-        case 11:require("settings",4);activate(2);break;
-        case 12:require("display",10);activate(9);break;
-        case 13:require("wall presets",6);frame("wall-original");activate(4);break;
-        case 14:require("wall presets",6);frame("wall-ellis");activate(3);break;
-        case 15:require("wall presets",6);frame("wall-koala");activate(2);break;
-        case 16:require("wall presets",6);frame("wall-syn");activate(0);break;
-        case 17:require("display",10);activate(0);break;
-        case 18:require("settings",4);activate(0);break;
+        case 1:require("settings",5);activate(3);break;
+        case 2:require("visuals",5);activate(3);break;
+        case 3:require("camera setup",9);activate(8);break;
+        case 4:require("camera presets",7);frame("camera-legacy");activate(5);break;
+        case 5:require("camera presets",7);frame("camera-balanced");activate(4);break;
+        case 6:require("camera presets",7);frame("camera-elevated");activate(3);break;
+        case 7:require("camera presets",7);frame("camera-steady");activate(2);break;
+        case 8:require("camera presets",7);frame("camera-close");activate(0);break;
+        case 9:require("camera setup",9);activate(0);break;
+        case 10:require("visuals",5);activate(2);break;
+        case 11:require("graphics",4);activate(3);break;
+        case 12:require("wall presets",6);frame("wall-legacy");activate(4);break;
+        case 13:require("wall presets",6);frame("wall-glass");activate(3);break;
+        case 14:require("wall presets",6);frame("wall-smooth");activate(2);break;
+        case 15:require("wall presets",6);frame("wall-neon");activate(0);break;
+        case 16:require("graphics",4);activate(0);break;
+        case 17:require("visuals",5);activate(0);break;
+        case 18:require("settings",5);activate(0);break;
         case 19:require("retrocycles",4);
             if(firstError || glGetError())std::exit(99);
-            std::ofstream("preset-menu-checks.txt")<<"PASS: both preset browsers, every camera and wall preview, back routes; GL=0\n";
+            std::ofstream("preset-menu-checks.txt")<<"PASS: camera and wall previews through visuals, every choice, back routes; GL=0\n";
             std::exit(0);
         }
         ++step;return;
     }
-    static bool originalMute=false;
-    static int originalFps=0;
+    static bool originalMute=false,originalModern=true;
+    static int originalFps=0,originalBike=0;
     switch(step) {
-    case 0:
-        require("retrocycles",4);aaTestRetroMute();frame("menu");click(2);++step;break;
-    case 1:
-        require("settings",4);frame("settings");originalMute=sr_RetroMuted();activate(1);++step;break;
-    case 2:
-        require("settings",4);if(sr_RetroMuted()==originalMute)std::exit(105);
-        sr_RetroSetMuted(originalMute);click(3);++step;break;
-    case 3:
-        require("player & controls",6);frame("player-controls");activate(4);++step;break;
-    case 4:
-        require("colours",4);frame("colours");activate(0);++step;break;
-    case 5:
-        require("player & controls",6);activate(1);++step;break;
-    case 6:
-        require("camera setup",8);
-        frame("camera-setup");activate(0);++step;break;
-    case 7:
-        require("player & controls",6);activate(0);++step;break;
-    case 8:
-        require("settings",4);click(2);++step;break;
-    case 9:
-        require("display",10);frame("display");activate(8);++step;break;
-    case 10:
-        require("import your settings",3);frame("import-menu");activate(0);++step;break;
-    case 11:
-        require("display",10);originalFps=sr_maxFPS;activate(4);++step;break;
-    case 12:
-        require("display",10);if(sr_maxFPS!=originalFps)std::exit(96);
-        activate(1);++step;break;
-    case 13:
-        require("display",10);if(sr_maxFPS==originalFps)std::exit(96);
-        sr_maxFPS=originalFps;activate(0);++step;break;
-    case 14:
-        require("settings",4);activate(0);++step;break;
-    case 15:
-        require("retrocycles",4);activate(3);++step;break;
-    case 16:
-        require("play",3);frame("play");activate(1);++step;break;
-    case 17:
-        // Hidden automated windows can lose OS focus. Clear only that pause
-        // source in the test driver; production retains stock focus behavior.
+    case 0: require("retrocycles",4);aaTestRetroMute();frame("menu");click(2);++step;break;
+    case 1: require("settings",5);frame("settings");originalMute=sr_RetroMuted();activate(1);++step;break;
+    case 2: require("settings",5);if(sr_RetroMuted()==originalMute)std::exit(105);sr_RetroSetMuted(originalMute);originalModern=sr_ClassicModernAudio();activate(2);++step;break;
+    case 3: require("settings",5);if(sr_ClassicModernAudio()==originalModern)std::exit(105);activate(2);++step;break;
+    case 4: require("settings",5);if(sr_ClassicModernAudio()!=originalModern)std::exit(105);click(4);++step;break;
+    case 5: require("player & controls",5);frame("player-controls");activate(3);++step;break;
+    case 6: require("colours",4);frame("colours");activate(0);++step;break;
+    case 7: require("player & controls",5);activate(0);++step;break;
+    case 8: require("settings",5);click(3);++step;break;
+    case 9: require("visuals",5);frame("visuals");click(4);++step;break;
+    case 10: require("display",8);frame("display");originalFps=sr_maxFPS;activate(4);++step;break;
+    case 11: require("display",8);if(sr_maxFPS!=originalFps)std::exit(96);activate(1);++step;break;
+    case 12: require("display",8);if(sr_maxFPS==originalFps)std::exit(96);sr_maxFPS=originalFps;activate(0);++step;break;
+    case 13: require("visuals",5);activate(3);++step;break;
+    case 14: require("camera setup",9);frame("camera-setup");activate(0);++step;break;
+    case 15: require("visuals",5);activate(2);++step;break;
+    case 16: require("graphics",4);frame("graphics");originalBike=rTextureGroups::TextureMode[rTextureGroups::TEX_OBJ];activate(1);++step;break;
+    case 17: require("graphics",4);if(rTextureGroups::TextureMode[rTextureGroups::TEX_OBJ]==originalBike)std::exit(109);activate(1);++step;break;
+    case 18: require("graphics",4);if(rTextureGroups::TextureMode[rTextureGroups::TEX_OBJ]!=originalBike)std::exit(109);activate(0);++step;break;
+    case 19: require("visuals",5);activate(1);++step;break;
+    case 20: require("import my settings",3);frame("import-menu");activate(0);++step;break;
+    case 21: require("visuals",5);activate(0);++step;break;
+    case 22: require("settings",5);activate(0);++step;break;
+    case 23: require("retrocycles",4);activate(3);++step;break;
+    case 24: require("play",3);frame("play");activate(1);++step;break;
+    case 25:
         se_PauseGameTimer(false,eTIMER_PAUSE_INACTIVE);
         if(!uMenu::MenuActive() && se_GameTime()>.1) {
             frame("gameplay");aaTestClassicHUDOptions();aaTestClassicLiveFov();aaTestClassicCameraPointer();held(SDLK_TAB,true);++step;
         }
         break;
-    case 18:
-        if(!se_LightScoresShown())std::exit(95);
-        frame("scoreboard");held(SDLK_TAB,false);key(SDLK_ESCAPE);++step;break;
-    case 19:
-        require("menu",5);if(sg_IngameMenu!=aa_testMenu)std::exit(98);
-        frame("pause");activate(3);++step;break;
-    case 20:
-        require("settings",4);frame("pause-settings");activate(0);++step;break;
-    case 21:
-        require("menu",5);activate(2);++step;break;
-    case 22: {
-        const auto player=ePlayer::PlayerConfig(0);
-        if(!player || !player->netPlayer)std::exit(98);
-        const tString teamTitle(tOutput("$team_menu_player_title",player->netPlayer->GetName()));
-        require(teamTitle);frame("team-menu");key(SDLK_ESCAPE);++step;break;
+    case 26: if(!se_LightScoresShown())std::exit(95);frame("scoreboard");held(SDLK_TAB,false);key(SDLK_ESCAPE);++step;break;
+    case 27: require("menu",5);if(sg_IngameMenu!=aa_testMenu)std::exit(98);frame("pause");activate(3);++step;break;
+    case 28: require("settings",5);frame("pause-settings");activate(0);++step;break;
+    case 29: require("menu",5);activate(2);++step;break;
+    case 30: {
+        const auto player=ePlayer::PlayerConfig(0);if(!player || !player->netPlayer)std::exit(98);
+        const tString title(tOutput("$team_menu_player_title",player->netPlayer->GetName()));require(title);
+        frame("team-menu");key(SDLK_ESCAPE);++step;break;
     }
-    case 23:
-        require("menu",5);if(sg_IngameMenu!=aa_testMenu)std::exit(98);
-        activate(4);++step;break;
-    case 24:
-        if(uMenu::MenuActive())std::exit(94);frame("resumed");
-        if(std::getenv("RETROCYCLES_SMOKE_QUIT_IN_GAME")) {
-            if(firstError)std::exit(99);
-            std::ofstream("quit-in-game-checks.txt")<<"PASS: in-game quick-exit requested after menu and HUD checks; GL=0\n";
-            uMenu::quickexit=uMenu::QuickExit_Total;step=28;break;
-        }
-        key(SDLK_ESCAPE);++step;break;
-    case 25:
-        require("menu",5);activate(0);++step;break;
-    case 26:
-        require("play",3);activate(0);++step;break;
-    case 27:
-        require("retrocycles",4);
-        if(firstError)std::exit(99);
-        std::ofstream("menu-game-checks.txt")<<"PASS: pointer navigation, single-player controls, colours, camera, mute, display apply, import route, practice, HUD, live FOV, scoreboard, pause settings, team menu, resume, leave and normal quit; GL="<<glGetError()<<"\n";
+    case 31: require("menu",5);activate(4);++step;break;
+    case 32: if(uMenu::MenuActive())std::exit(94);frame("resumed");key(SDLK_ESCAPE);++step;break;
+    case 33: require("menu",5);activate(0);++step;break;
+    case 34: require("play",3);activate(0);++step;break;
+    case 35: require("retrocycles",4);if(firstError)std::exit(99);
+        std::ofstream("menu-game-checks.txt")<<"PASS: visuals categories, display apply, camera/axes, graphics mouse toggle, import, audio styles/mute, player controls, HUD, typed FOV, scoreboard, pause/team/resume/leave and quit; GL="<<glGetError()<<"\n";
         activate(0);++step;break;
     }
 }

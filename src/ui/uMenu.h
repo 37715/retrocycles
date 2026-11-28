@@ -333,6 +333,13 @@ public:
             *target=choices(select)->value;
     }
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    virtual void Enter(){
+        if(!choices.Len())return;
+        for(int i=0;i<choices.Len();++i)if(choices(i)->value==*target)select=i;
+        LeftRight(select+1>=choices.Len()?1-choices.Len():1);
+    }
+#endif
     virtual void Render(REAL x,REAL y,REAL alpha=1,bool selected=0){
         for(int i=choices.Len()-1;i>=0;i--)
             if (choices(i)->value==*target)
@@ -406,6 +413,9 @@ public:
     ~uMenuItemInt(){}
 
     virtual void LeftRight(int);
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    virtual void Enter(){if(Step>0){if(target>=Max){target=Min;LeftRight(0);}else LeftRight(1);}}
+#endif
 
     virtual void Render(REAL x,REAL y,REAL alpha=1,bool selected=0);
 };
@@ -433,6 +443,9 @@ public:
     ~uMenuItemReal(){}
 
     virtual void LeftRight(int);
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    virtual void Enter(){if(Step>0){if(target>=Max){target=Min;LeftRight(0);}else LeftRight(1);}}
+#endif
 
     virtual void Render(REAL x,REAL y,REAL alpha=1,bool selected=0);
 };

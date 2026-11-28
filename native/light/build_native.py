@@ -48,11 +48,14 @@ def build_project(name, variant, debug=False, smoke=False):
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rLightSettings.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicImport.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicCamera.cpp'))
+            ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicGraphics.cpp'))
+            ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicAudio.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicPresets.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/ui/uLegacyImport.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/tron/gLightHUD.cpp'))
         if smoke and name == 'Armagetron':
             ET.SubElement(project, 'Unit', filename=str(ROOT / 'native/classic-ui/smoke.cpp'))
+            ET.SubElement(project, 'Unit', filename=str(ROOT / 'native/classic-ui/preset_capture.cpp'))
     target = project.find('Build/Target')
     out_dir = WORK / 'native-build' / (variant + ('Smoke' if smoke else 'Server' if name=='Dedicated' else 'Release')) if game else DEPS
     obj_dir = out_dir / 'obj' / name
@@ -160,7 +163,12 @@ def stage(output, variant):
     if variant == 'Light':
         # Only the new font is overlaid. World assets and defaults are stock.
         shutil.copytree(ROOT / 'native/light/assets/fonts', output / 'fonts', dirs_exist_ok=True)
-        shutil.copytree(ROOT / 'native/classic-ui/presets', output / 'presets', dirs_exist_ok=True)
+        # Replace only our generated preset asset folder; do not retain obsolete previews.
+        presets = (output / 'presets').resolve()
+        assert presets.parent == output.resolve()
+        if presets.exists(): shutil.rmtree(presets)
+        shutil.copytree(ROOT / 'native/classic-ui/presets', presets)
+        shutil.copytree(ROOT / 'native/classic-ui/audio', output / 'classic-audio', dirs_exist_ok=True)
     (output / 'profile').mkdir(exist_ok=True)
     program='retrocycles.exe' if variant=='Light' else 'armagetronad.exe'
     (output / 'Launch.cmd').write_text('@echo off\ncd /d "%~dp0"\nstart "" '+program+' --datadir . --userdatadir profile --userconfigdir profile\n')

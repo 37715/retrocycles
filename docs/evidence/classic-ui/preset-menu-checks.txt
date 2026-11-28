@@ -1,1 +1,1 @@
-PASS: both preset browsers, every camera and wall preview, back routes; GL=0
+PASS: camera and wall previews through visuals, every choice, back routes; GL=0

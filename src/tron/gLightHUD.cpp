@@ -1,6 +1,7 @@
 // retrocycles presentation layer. GPL-2.0-or-later.
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
 #include "gLightHUD.h"
+#include "rClassicAudio.h"
 #include "gCycle.h"
 #include "ePlayer.h"
 #include "eTeam.h"
@@ -57,6 +58,7 @@ void elimination(unsigned long life,ePlayerNetID* victim,ePlayerNetID* killer,bo
     bool fresh=ledger.death(life);
     double now=tRealSysTimeFloat();
     if(fresh) {
+        sr_ClassicDeathSound();
         recent[id(victim)]={life,now};
         const float r=victim->r/15.f,g=victim->g/15.f,b=victim->b/15.f;
         feed.push_front({life,now,"",name(victim),r,g,b});
@@ -120,6 +122,7 @@ void icon(float x,float y,float h,int kind,float alpha) {
 }
 void sg_LightSession(bool active) {
     if(!active && !session) return;
+    sr_ClassicStopDeathSounds();
     session=active;recording=false;
     consolePartial.clear();consoleOverflow=false;
     KILL_TRACE("hud session="<<active);
@@ -129,6 +132,7 @@ bool sg_LightSessionActive() {return session;}
 void sg_LightMatchReset() {
     if(!session) return;
     KILL_TRACE("match reset");
+    sr_ClassicStopDeathSounds();
     ledger.resetMatch();notices=lightstats::NoticeQueue();
     feed.clear();
 }

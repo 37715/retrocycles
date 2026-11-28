@@ -56,7 +56,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rLightUI.h"
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
 #include "eSound.h"
-static void lightMenuSound(bool) {} // Original menus are silent.
+#include "rClassicAudio.h"
+static void lightMenuSound(bool activate) {sr_ClassicMenuSound(activate);}
 
 #endif
 

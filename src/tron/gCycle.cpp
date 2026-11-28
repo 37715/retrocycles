@@ -1,3 +1,4 @@
+#include "rClassicAudio.h"
 #include "gLightHUD.h"
 /*
 
@@ -4850,10 +4851,16 @@ void gCycle::SoundMix(Uint8 *dest,unsigned int len,
 
         if (turning)
         {
-            if (turn_wav.alt)
-                turning->Mix(dest,len,viewer,rvol,lvol,5);
-            else
-                turning->Mix(dest,len,viewer,rvol,lvol,1);
+            REAL turnGain=1;
+            bool alternate=turn_wav.alt;
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+            if(sr_ClassicModernAudio()) {
+                alternate=false;
+                const tList<eCamera>& cameras=Grid()->Cameras();
+                if(viewer>=0 && viewer<cameras.Len() && cameras(viewer)->Center()==this)turnGain=4;
+            }
+#endif
+            turning->Mix(dest,len,viewer,rvol*turnGain,lvol*turnGain,alternate?5:1);
         }
         
         if (spark)

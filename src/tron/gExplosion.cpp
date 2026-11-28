@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
 
+#include "rClassicAudio.h"
 #include "gExplosion.h"
 #include "rModel.h"
 #include "rRender.h"
@@ -402,6 +403,9 @@ void gExplosion::Render(const eCamera *cam){
 
 void gExplosion::SoundMix(Uint8 *dest,unsigned int len,
                           int viewer,REAL rvol,REAL lvol){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    if(sr_ClassicModernAudio())return;
+#endif
     sound.Mix(dest,len,viewer,rvol*4,lvol*4);
 }
 #endif

@@ -1,10 +1,10 @@
-retrocycles competitive - classic UI preview 02
+retrocycles competitive - classic UI preview 03
 Verified 2026-11-28 on Windows, native x86 SDL 1.2/OpenGL build.
 
 BASELINE
 Official Armagetron Advanced v0.2.9.3.1, commit
 a59ab0cda54b8eb06fddbcd567824555812ca252.
-364 source/asset files match raw upstream SHA256. 17 original files have
+362 source/asset files match raw upstream SHA256. 19 original files have
 explicit presentation integration. The verifier rejects unexpected additions.
 Seven movement, AI, collision and networking objects also match the stock build
 byte-for-byte with identical compiler flags and normalized source paths.
@@ -12,22 +12,29 @@ Original world assets and gameplay defaults remain unchanged. Optional user
 imports and presets modify only this client's profile after selection.
 
 PASSED
-- Preview 30 navigation: play/online/practice, direct player controls, display,
-  one mute control; lowercase labels, consistent back actions, menu pause title,
+- Navigation: play/online/practice, player controls, visuals (display, camera
+  setup, graphics, import my settings), sound style and one mute control; lowercase labels, consistent back actions, menu pause title,
   one team menu, resume and leave-match-last; no host/LAN or legacy menu loops.
 - Actual native practice: HUD, scoreboard, pause settings/team/resume/leave and
   normal quit. All GL checkpoints returned zero.
 - Live FOV import and slider mouse click/drag/release plus one-degree keyboard
-  steps. Imported and subsequently edited FOV survives a new process.
+  steps, typed commit/cancel/invalid input, click-to-edit and driving input isolation.
+  Axes toggle applies immediately. Imported and edited FOV survives a new process.
 - HUD visibility and watched/local rider pixel checks; optional original gauges.
   Brake is blue and rubber green, fading toward red with lower remaining charge.
-- Unmuted audio samples unchanged; mute zeroes output and updates immediately.
+- Exact preview 30 modern PCM/event behaviour plus original legacy bank.
+  200 live-loop switches, four death voices, feedback stopping, mute and reload.
+- Mouse cycling/wrap for generic choices, integer and real controls.
+- Floor/bike appearance and axes changes persist through managed import overrides
+  and process restart; invalid preference writes leave saved settings unchanged.
 - Display Apply preserves unedited defaults and separate per-mode resolutions.
 - Combined bind menu includes glance, zoom, camera switch and curated globals,
   hides look/bank, avoids duplicates; real mouse axis/button/wheel capture.
-- Both preset browsers and all reference images; Apply changes settings while
+- Both preset browsers and all nine uniform actual-engine renders; Apply changes settings while
   browsing does not. Values/omissions, true stock startup defaults, wall bytes,
   no-texture mode and unrelated controls verified. Preset preferences persist.
+- Preview cache: 9000 selections and 10 reopenings caused no decode/upload;
+  context restoration reuploaded retained pixels without decoding files.
 - Expanded importer parser/Steam fixtures: deduplicated actual installations,
   matching saved profiles, includes, text, numeric limits, floor/wall/sky assets,
   unsupported settings, profile isolation, invalid FOV and CRLF regression.

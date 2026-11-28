@@ -69,6 +69,11 @@ class eWavData: public tListItem<eWavData>{
     tString       filename_alt; // the filename
     bool          freeData; // manually free data or use SDL_FreeWAV?
     bool          loadError; //!< was there an error during loading?
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    // Both banks outlive active players; changing style never frees sample data.
+    eWavData* modernData;
+    friend void se_ClassicPreloadAudio();
+#endif
 
     static eWavData* s_anchor; // list anchor
 

@@ -14,12 +14,17 @@ original bitmap font is used. Original Latin-1 character and colour handling
 is retained; this is not a new Unicode shaping implementation.
 
 Menus use fixed-function geometry in black, muted blue and red. No video,
-custom world shaders, replacement bike meshes, hitmarker audio, floating kill
+custom world shaders, replacement bike meshes, floating kill
 rewards or floor ripple effects are included in this version.
 
-Optional camera/wall preset reference images and Ellis/Koala wall textures
-come from Retrocycles League's game setup resources, credited to their named
-authors. Their source URLs and hashes are in presets/sources.json. They are
+Optional camera configurations and Ellis/Koala wall textures come from
+Retrocycles League's game setup resources, credited to their named authors.
+Preview images are uniform captures made with this original game renderer. Their source URLs and hashes are in presets/sources.json. They are
 stored separately from the stock world assets and are applied only on request.
 The original renderer, original default textures and original sound files remain
 unchanged. The code's GPL notice does not claim ownership of third-party images.
+
+Modern sound assets are exact copies from preserved detached-preview-30.
+They live separately in classic-audio; original sound/ files remain unchanged.
+See native/classic-ui/audio/provenance.json and hitmarker.source.json for hashes
+and the user-supplied hitmarker source. Legacy style selects original audio.
