@@ -1,0 +1,7 @@
+mouse enqueue to displayed next frame: 4.92 ms
+mouse enqueue to displayed next frame: 0.655 ms
+mouse enqueue to displayed next frame: 0.629 ms
+mouse enqueue to displayed next frame: 0.831 ms
+mouse enqueue to displayed next frame: 0.715 ms
+mouse enqueue to displayed next frame: 0.587 ms
+mouse enqueue to displayed next frame: 0.697 ms

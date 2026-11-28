@@ -6,7 +6,9 @@ class uMenuItem;
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
 bool sr_ClassicModernAudio();
 void sr_ClassicSetSoundStyle(int style); // 0: preview 30, 1: original 0.2.9.3.1
-uMenuItem* sr_ClassicSoundStyleItem(uMenu* menu);
+int sr_ClassicSoundMode(); // 0: modern, 1: legacy, 2: off
+void sr_ClassicSetSoundMode(int mode);
+uMenuItem* sr_ClassicSoundItem(uMenu* menu);
 const char* sr_ClassicModernSample(const char* original);
 void se_ClassicPreloadAudio();
 void sr_ClassicMenuSound(bool activate);

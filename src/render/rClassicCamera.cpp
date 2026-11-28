@@ -12,6 +12,7 @@
 
 #ifdef AA_TEST_DRIVER
 #include "../tron/gCamera.h"
+#include "tDirectories.h"
 #include <cstdlib>
 #include <fstream>
 #endif
@@ -72,20 +73,6 @@ public:
             }) {}
 };
 
-class InitialCamera : public uMenuItemSelection<eCamMode> {
-public:
-    InitialCamera(uMenu* menu,eCamMode& mode)
-        : uMenuItemSelection(menu,tOutput("initial camera"),tOutput("camera mode used when a new round begins."),mode) {
-        NewChoice("$player_camera_initial_scust_text","$player_camera_initial_scust_help",CAMERA_SERVER_CUSTOM);
-        NewChoice("$player_camera_initial_cust_text","$player_camera_initial_cust_help",CAMERA_CUSTOM);
-        NewChoice("$player_camera_initial_int_text","$player_camera_initial_int_help",CAMERA_IN);
-        NewChoice("$player_camera_initial_smrt_text","$player_camera_initial_smrt_help",CAMERA_SMART);
-        NewChoice("$player_camera_initial_ext_text","$player_camera_initial_ext_help",CAMERA_FOLLOW);
-        NewChoice("$player_camera_initial_free_text","$player_camera_initial_free_help",CAMERA_FREE);
-    }
-    void Enter() override {LeftRight(select+1>=choices.Len()?1-choices.Len():1);}
-};
-
 class AxesToggle : public uMenuItemToggle {
     const StockCameraSetting& setting;
 public:
@@ -133,7 +120,6 @@ void sr_ClassicCameraMenu() {
         menu.SetPlainBackground();menu.SetCenter(-.42f);
         uMenuItemExit back(&menu,tOutput("back"),tOutput("return to visuals."));
         AxesToggle axesToggle(&menu,showAxes,axes);
-        InitialCamera initial(&menu,player->startCamera);
         FovSlider fov(&menu,*player);
         uLightSlider smoothing(&menu,"turn smoothing","custom camera response in milliseconds. lower values turn faster.",10,1000,10,0,
             [&](){return 1000.f/std::max(1.f,turnSpeed.Get());},[&](float value){turnSpeed.Set(1000.f/value);});
@@ -161,6 +147,65 @@ void sr_ClassicCameraMenu() {
 
 #ifdef AA_TEST_DRIVER
 extern void aaTestRestoreMenuActive(bool active);
+extern uMenu* aa_testMenu;
+// Staged by the native driver through the actual nested menus in a live match.
+// 0: seed a non-custom camera; 1: after applying elevated; 2: back in setup;
+// 3: after setup exits. Each stage checks the real registered/live values.
+void aaTestClassicCameraPresetState(int stage) {
+    auto player=ePlayer::PlayerConfig(0);
+    auto camera=player?dynamic_cast<gCamera*>(static_cast<eCamera*>(player->cam)):nullptr;
+    const auto require=[&](bool condition,const char* description) {
+        std::ofstream("camera-preset-live-checks.txt",std::ios::app)
+            <<(condition?"PASS":"FAIL")<<" stage "<<stage<<": "<<description<<'\n';
+        if(!condition)std::exit(110);
+    };
+    require(camera!=nullptr,"live local camera exists");
+    const StockCameraSetting height("CAMERA_CUSTOM_RISE"),distance("CAMERA_CUSTOM_BACK"),
+        angle("CAMERA_CUSTOM_PITCH"),turnSpeed("CAMERA_CUSTOM_TURN_SPEED");
+    const auto closeEnough=[](float a,float b){return std::abs(a-b)<.001f;};
+    if(stage==0) {
+        // Reproduce applying a custom preset while a different camera is active.
+        for(int i=0;i<CAMERA_COUNT && camera->PresentationMode()==CAMERA_CUSTOM;++i)camera->SwitchView();
+        require(camera->PresentationMode()!=CAMERA_CUSTOM,"starts in a different active camera mode");
+        player->startCamera=CAMERA_SMART;player->startFOV=113;
+        sr_ClassicApplyLiveCamera(0);
+        height.Set(11);distance.Set(13);angle.Set(-.3f);turnSpeed.Set(2);
+        return;
+    }
+    require(player->startCamera==CAMERA_CUSTOM && camera->PresentationMode()==CAMERA_CUSTOM,
+        "preset selects saved and live custom camera");
+    if(stage==1 || stage==2) {
+        require(player->startFOV==50 && camera->FieldOfView()==50,"preset FOV reaches live projection");
+        require(closeEnough(height.Get(),34) && closeEnough(distance.Get(),44) && closeEnough(angle.Get(),-.7f),
+            "preset height, distance and pitch replace prior settings");
+    }
+    if(stage==1) {
+        require(closeEnough(camera->PresentationPitch(),-.7f),"stock camera uses preset pitch immediately while paused");
+    }
+    if(stage==2) {
+        require(aa_testMenu && tString(aa_testMenu->title)=="camera setup","returned to existing camera setup");
+        FovSlider* fov=nullptr;
+        for(int i=0;i<aa_testMenu->NumItems();++i)
+            if(auto candidate=dynamic_cast<FovSlider*>(aa_testMenu->Item(i)))fov=candidate;
+        require(fov!=nullptr,"original FOV slider remains available");
+        fov->LeftRight(1);
+        require(player->startFOV==51 && camera->FieldOfView()==51,"slider steps from applied FOV without stale draft");
+        // Other slider callbacks likewise read the newly applied registered values.
+        aa_testMenu->Item(fov->GetID()+1)->LeftRight(1);
+        aa_testMenu->Item(fov->GetID()+2)->LeftRight(1);
+        aa_testMenu->Item(fov->GetID()+3)->LeftRight(1);
+        aa_testMenu->Item(fov->GetID()+4)->LeftRight(1);
+        require(closeEnough(height.Get(),34.5f) && closeEnough(distance.Get(),44.5f) && closeEnough(angle.Get(),-.69f) &&
+            closeEnough(turnSpeed.Get(),1000.f/260.f),"all sliders edit the applied preset values");
+    }
+    if(stage==3) {
+        require(player->startFOV==51 && camera->FieldOfView()==51,"leaving setup retains edited live FOV");
+        std::ifstream file(static_cast<const char*>(tDirectories::Var().GetReadPath("autoexec.cfg")),std::ios::binary);
+        const std::string saved((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
+        require(saved.find("START_FOV_1 51")!=std::string::npos && saved.find("START_CAM_1 1")!=std::string::npos,
+            "preset mode and subsequent FOV edit persist together");
+    }
+}
 void aaTestClassicCameraPointer() {
     const bool previousMenu=uMenu::MenuActive();
     auto player=ePlayer::PlayerConfig(0);

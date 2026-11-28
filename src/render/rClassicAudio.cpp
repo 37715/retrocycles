@@ -40,20 +40,23 @@ public:
     StyleConfig():tConfItemBase("RETROCYCLES_SOUND_STYLE"),tConfItem<int>("RETROCYCLES_SOUND_STYLE",style){}
     void ReadVal(std::istream& in) override {tConfItem<int>::ReadVal(in);sr_ClassicSetSoundStyle(style);}
 } styleConfig;
-class StyleItem:public uMenuItemSelection<int> {
-    void current() {select=style;}
+class SoundItem:public uMenuItemSelection<int> {
+    int mode;
+    void current() {mode=sr_ClassicSoundMode();select=mode;}
 public:
-    explicit StyleItem(uMenu* menu):uMenuItemSelection<int>(menu,tOutput("sound style"),
-        tOutput("modern: preview 30 natural sounds. legacy: original 0.2.9.3.1 sounds."),style) {
+    explicit SoundItem(uMenu* menu):uMenuItemSelection<int>(menu,tOutput("sound"),
+        tOutput("choose modern natural sounds, original legacy sounds, or off."),mode),mode(0) {
         NewChoice("modern","preview 30 natural sounds",0);
         NewChoice("legacy","original 0.2.9.3.1 sounds",1);
+        NewChoice("off","mute all game audio",2);
         current();
     }
     void LeftRight(int direction) override {
-        current();uMenuItemSelection<int>::LeftRight(direction);
-        sr_ClassicSetSoundStyle(style);sr_ClassicSaveImportedOverrides();
+        current();
+        sr_ClassicSetSoundMode((mode+(direction%3)+3)%3);
+        current();sr_ClassicSaveImportedOverrides();
     }
-    void Enter() override {sr_ClassicSetSoundStyle(style?0:1);current();sr_ClassicSaveImportedOverrides();}
+    void Enter() override {LeftRight(1);}
     void Render(REAL x,REAL y,REAL alpha=1,bool selected=false) override {current();uMenuItemSelection<int>::Render(x,y,alpha,selected);}
 };
 }
@@ -64,7 +67,19 @@ void sr_ClassicSetSoundStyle(int value) {
     modernAudio.store(style==0,std::memory_order_relaxed);
     if(feedback)feedback->stop();
 }
-uMenuItem* sr_ClassicSoundStyleItem(uMenu* menu) {return new StyleItem(menu);}
+int sr_ClassicSoundMode() {return sr_RetroMuted()?2:(sr_ClassicModernAudio()?0:1);}
+void sr_ClassicSetSoundMode(int mode) {
+    eSoundLocker lock;
+    if(mode==2) {
+        // Preserve the old bank preference while off, including imported profiles.
+        if(feedback)feedback->stop();
+        sr_RetroSetMuted(true);
+    } else {
+        sr_ClassicSetSoundStyle(mode);
+        sr_RetroSetMuted(false);
+    }
+}
+uMenuItem* sr_ClassicSoundItem(uMenu* menu) {return new SoundItem(menu);}
 const char* sr_ClassicModernSample(const char* original) {
     if(!std::strcmp(original,"moviesounds/engine.wav"))return "classic-audio/cyclrun.wav";
     if(!std::strcmp(original,"moviesounds/cycturn.wav"))return "classic-audio/turn.wav";
@@ -73,13 +88,13 @@ const char* sr_ClassicModernSample(const char* original) {
     return nullptr;
 }
 void sr_ClassicMenuSound(bool activate) {
-    if(!sr_ClassicModernAudio())return;
+    if(!sr_ClassicModernAudio() || sr_RetroMuted())return;
     eSoundLocker lock;
     try {auto& sound=bank();sound.play(activate?sound.activateVoice:sound.focusVoice,activate?sound.activate:sound.focus);}
     catch(tException const&) {} // Optional feedback must not interrupt a menu.
 }
 void sr_ClassicDeathSound() {
-    if(!sr_ClassicModernAudio())return;
+    if(!sr_ClassicModernAudio() || sr_RetroMuted())return;
     eSoundLocker lock;
     try {auto& sound=bank();sound.play(sound.deathVoices[sound.next++%4],sound.death);}
     catch(tException const&) {}
@@ -87,6 +102,77 @@ void sr_ClassicDeathSound() {
 void sr_ClassicStopDeathSounds() {eSoundLocker lock;if(feedback)feedback->stopDeaths();}
 
 #ifdef AA_TEST_DRIVER
+static bool testSoundChoices() {
+    bool ok=true;
+    // Every directed transition sets the visible mode immediately. Off retains
+    // the previous bank so old two-field profiles still round-trip unchanged.
+    for(int from=0;from<3;++from)for(int to=0;to<3;++to) {
+        sr_ClassicSetSoundStyle(0);sr_ClassicSetSoundMode(from);
+        const bool before=sr_ClassicModernAudio();
+        sr_ClassicSetSoundMode(to);
+        ok=ok && sr_ClassicSoundMode()==to && sr_RetroMuted()==(to==2);
+        ok=ok && sr_ClassicModernAudio()==(to==2?before:to==0);
+    }
+    {
+        uMenu menu(tOutput("audio choices"),false);
+        SoundItem row(&menu);
+        for(int from=0;from<3;++from) {
+            sr_ClassicSetSoundMode(from);row.Enter();
+            ok=ok && sr_ClassicSoundMode()==(from+1)%3;
+            sr_ClassicSetSoundMode(from);row.LeftRight(1);
+            ok=ok && sr_ClassicSoundMode()==(from+1)%3;
+            sr_ClassicSetSoundMode(from);row.LeftRight(-1);
+            ok=ok && sr_ClassicSoundMode()==(from+2)%3;
+        }
+    }
+    const auto& conf=tConfItemBase::GetConfItemMap();
+    auto mute=conf.find(tString("RETROCYCLES_MUTE"));
+    if(mute==conf.end())return false;
+    // Serialize exactly the existing two fields, then read in either order.
+    // Loading style alone must never unmute an old profile.
+    for(int savedStyle=0;savedStyle<2;++savedStyle)for(int savedMute=0;savedMute<2;++savedMute) {
+        sr_ClassicSetSoundStyle(savedStyle);sr_RetroSetMuted(savedMute!=0);
+        std::ostringstream bankValue,muteValue;
+        styleConfig.WriteVal(bankValue);mute->second->WriteVal(muteValue);
+        ok=ok && styleConfig.Save() && mute->second->Save();
+        for(int order=0;order<2;++order) {
+            sr_ClassicSetSoundStyle(1-savedStyle);sr_RetroSetMuted(savedMute==0);
+            std::istringstream bankInput(bankValue.str()),muteInput(muteValue.str());
+            if(order) {
+                mute->second->ReadVal(muteInput);
+                ok=ok && sr_ClassicModernAudio()==(savedStyle!=0);
+                styleConfig.ReadVal(bankInput);
+            } else {
+                styleConfig.ReadVal(bankInput);
+                ok=ok && sr_RetroMuted()==(savedMute==0);
+                mute->second->ReadVal(muteInput);
+            }
+            ok=ok && sr_ClassicModernAudio()==(savedStyle==0) && sr_RetroMuted()==(savedMute!=0);
+            ok=ok && sr_ClassicSoundMode()==(savedMute?2:savedStyle);
+        }
+    }
+    for(const char* alias:{"DETACHED_MUTE","LINE_MUTE"}) {
+        auto oldMute=conf.find(tString(alias));
+        if(oldMute==conf.end()){ok=false;continue;}
+        sr_ClassicSetSoundStyle(1);
+        std::istringstream on("1"),off("0");
+        oldMute->second->ReadVal(on);ok=ok && sr_ClassicSoundMode()==2;
+        oldMute->second->ReadVal(off);ok=ok && sr_ClassicSoundMode()==1;
+    }
+    sr_ClassicSetSoundMode(0);sr_ClassicMenuSound(false);sr_ClassicDeathSound();
+    sr_ClassicSetSoundMode(2);
+    const unsigned queued=feedback?feedback->next:0;
+    sr_ClassicMenuSound(false);sr_ClassicMenuSound(true);sr_ClassicDeathSound();
+    ok=ok && feedback && feedback->next==queued;
+    short pcm[64]={};
+    if(feedback) {
+        for(auto& voice:feedback->deathVoices)if(voice)
+            ok=!voice->Mix(reinterpret_cast<Uint8*>(pcm),sizeof(pcm),0,.2,.2,1) && ok;
+        if(feedback->focusVoice)ok=!feedback->focusVoice->Mix(reinterpret_cast<Uint8*>(pcm),sizeof(pcm),0,.2,.2,1) && ok;
+        if(feedback->activateVoice)ok=!feedback->activateVoice->Mix(reinterpret_cast<Uint8*>(pcm),sizeof(pcm),0,.2,.2,1) && ok;
+    }
+    return ok;
+}
 void aaTestClassicAudio() {
     eSoundLocker lock;
     const int previous=style;
@@ -135,8 +221,9 @@ void aaTestClassicAudio() {
     }
     std::istringstream legacyConfig("1");styleConfig.ReadVal(legacyConfig);ok=ok && !sr_ClassicModernAudio();
     std::istringstream modernConfig("0");styleConfig.ReadVal(modernConfig);ok=ok && sr_ClassicModernAudio();
-    sr_ClassicSetSoundStyle(previous);sr_RetroSetMuted(previousMute);
-    std::ofstream("audio-style-checks.txt")<<(ok?"PASS":"FAIL")<<": exact engine/turn/scrape/crash PCM, distinct banks, live-loop switching, four death voices, legacy feedback stop, independent mute, config reload.\n";
+    ok=testSoundChoices() && ok;
+    sr_ClassicSetSoundStyle(previous);sr_RetroSetMuted(previousMute);sr_ClassicSaveImportedOverrides();
+    std::ofstream("audio-style-checks.txt")<<(ok?"PASS":"FAIL")<<": exact engine/turn/scrape/crash PCM, distinct banks, live-loop switching, four death voices, legacy feedback stop, nine sound transitions, mouse/arrow wrap, off feedback silence, old-field round trips and mute aliases.\n";
     if(!ok)std::exit(107);
 }
 #endif

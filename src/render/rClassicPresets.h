@@ -11,6 +11,7 @@ void sr_ClassicWallPresets();
 void aaTestClassicPresets();
 void aaTestClassicPreviewCache();
 std::map<std::string,std::string> aaTestPresetCamera(unsigned index);
+bool aaTestApplyPresetCamera(unsigned index,std::string& error);
 const char* aaTestPresetName(bool camera,unsigned index);
 const char* aaTestPresetWall(unsigned index);
 void aaTestCapturePresetGallery();

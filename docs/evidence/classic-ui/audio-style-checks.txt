@@ -1,1 +1,1 @@
-PASS: exact engine/turn/scrape/crash PCM, distinct banks, live-loop switching, four death voices, legacy feedback stop, independent mute, config reload.
+PASS: exact engine/turn/scrape/crash PCM, distinct banks, live-loop switching, four death voices, legacy feedback stop, nine sound transitions, mouse/arrow wrap, off feedback silence, old-field round trips and mute aliases.

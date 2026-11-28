@@ -1,0 +1,19 @@
+PASS stage 0: live local camera exists
+PASS stage 0: starts in a different active camera mode
+PASS stage 1: live local camera exists
+PASS stage 1: preset selects saved and live custom camera
+PASS stage 1: preset FOV reaches live projection
+PASS stage 1: preset height, distance and pitch replace prior settings
+PASS stage 1: stock camera uses preset pitch immediately while paused
+PASS stage 2: live local camera exists
+PASS stage 2: preset selects saved and live custom camera
+PASS stage 2: preset FOV reaches live projection
+PASS stage 2: preset height, distance and pitch replace prior settings
+PASS stage 2: returned to existing camera setup
+PASS stage 2: original FOV slider remains available
+PASS stage 2: slider steps from applied FOV without stale draft
+PASS stage 2: all sliders edit the applied preset values
+PASS stage 3: live local camera exists
+PASS stage 3: preset selects saved and live custom camera
+PASS stage 3: leaving setup retains edited live FOV
+PASS stage 3: preset mode and subsequent FOV edit persist together

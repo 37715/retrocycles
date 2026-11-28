@@ -8,8 +8,20 @@ PASS: packaged preview uploaded
 PASS: packaged preview uploaded
 PASS: packaged preview uploaded
 PASS: packaged preview uploaded
+first full frame legacy: CPU 3.916 ms, GPU-complete 4.638 ms
+first full frame balanced: CPU 0.49 ms, GPU-complete 0.674 ms
+first full frame elevated: CPU 0.497 ms, GPU-complete 0.834 ms
+first full frame fixed: CPU 0.499 ms, GPU-complete 0.681 ms
+first full frame adaptive: CPU 0.539 ms, GPU-complete 0.892 ms
+first full frame legacy: CPU 1.441 ms, GPU-complete 1.863 ms
+first full frame glass: CPU 0.417 ms, GPU-complete 0.734 ms
+first full frame smooth: CPU 0.429 ms, GPU-complete 0.616 ms
+first full frame neon: CPU 0.931 ms, GPU-complete 1.254 ms
+CPU submission (180 full selection frames): p50=0.332 ms, p95=0.442 ms, max=0.647 ms
+GPU completion (180 full selection frames): p50=0.716 ms, p95=0.927 ms, max=1.011 ms
+PASS: 189 complete gallery selection frames perform zero decodes/uploads
 PASS: 9000 selections and 10 reopenings perform zero decodes/uploads
 PASS: context restore uploads nine retained surfaces without decoding
 PASS: first selection after context restore needs no upload
-9000 cached selections: 0.357 ms; mean 0.0396667 us/selection.
+9000 cached selections: 0.785 ms; mean 0.0872222 us/selection.
 decode count=9, upload count=18 (includes nine reset uploads).

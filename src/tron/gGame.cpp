@@ -2824,8 +2824,7 @@ static void sg_LightSettings() {
     sg_LightSubmenu settings("settings");
     settings.SetCenter(-.68f);settings.SetTop(.38f);settings.SetRowSpacing(.12f);
     uMenuItemExit back(&settings,tOutput("back"),tOutput("return to the previous menu."));
-    std::unique_ptr<uMenuItem> mute(sr_RetroMuteItem(&settings));
-    std::unique_ptr<uMenuItem> soundStyle(sr_ClassicSoundStyleItem(&settings));
+    std::unique_ptr<uMenuItem> sound(sr_ClassicSoundItem(&settings));
     uMenuItemFunction visuals(&settings,tOutput("visuals"),tOutput("display, camera and graphics."),sr_ClassicVisualsMenu);
     uMenuItemFunction player(&settings,tOutput("player & controls"),tOutput("name, colour and driving controls."),sg_PlayerMenu);
     settings.Enter();

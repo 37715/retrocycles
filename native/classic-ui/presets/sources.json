@@ -45,31 +45,42 @@
     {
       "name": "legacy",
       "author": "Armagetron Advanced",
-      "settings_source": "original_camera_settings"
+      "settings_source": "original_camera_settings",
+      "complete_camera_fields": 15
     },
     {
       "name": "balanced",
       "author": "Koala",
       "settings_source": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
-      "retains_current_fov": false
+      "complete_camera_fields": 15
     },
     {
       "name": "elevated",
       "author": "Ellis",
       "settings_source": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
-      "retains_current_fov": false
+      "complete_camera_fields": 15
     },
     {
-      "name": "steady",
+      "name": "fixed",
       "author": "Olive",
       "settings_source": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
-      "retains_current_fov": true
+      "complete_camera_fields": 15,
+      "fov": 90,
+      "speed_dependent_rise_back": [
+        0,
+        0
+      ]
     },
     {
-      "name": "close",
+      "name": "adaptive",
       "author": "Kronkleberry",
       "settings_source": "https://retrocyclesleague.com/resources?section=game-setup#custom-cameras",
-      "retains_current_fov": true
+      "complete_camera_fields": 15,
+      "fov": 90,
+      "speed_dependent_rise_back": [
+        0.4,
+        0.5
+      ]
     }
   ],
   "wall_profiles": [
@@ -97,12 +108,12 @@
   "preview_gallery": {
     "renderer": "Unmodified Armagetron Advanced 0.2.9.3.1 native world renderer (eGrid/gCamera/gCycle/gNetPlayerWall/gWallRim)",
     "generator": "native/classic-ui/preset_capture.cpp (AA_TEST_DRIVER only)",
-    "generator_sha256": "d45b3cb5c30288bb8116825c0fa32982f8ad1566677dde302f02c5681065a9a5",
+    "generator_sha256": "6b6a64c38227505246c31ab5018cdb9f759be8238a68c37d90a0b4ae07de7c67",
     "reproduce": "native/classic-ui/generate_presets.ps1; review output, then use -Install",
-    "width": 768,
-    "height": 432,
+    "width": 512,
+    "height": 288,
     "format": "PNG RGB8",
-    "postprocessing": "None: direct OpenGL framebuffer PNGs",
+    "postprocessing": "4x4 area downsample of native framebuffer; no image generation or illustrative editing",
     "frozen_scene": {
       "game_time": 20,
       "cycle_speed": 20,
@@ -151,7 +162,8 @@
             250,
             250
           ]
-        ]
+        ],
+        "distance": 122
       },
       "orange_cycle": {
         "position": [
@@ -179,7 +191,8 @@
             285,
             275
           ]
-        ]
+        ],
+        "distance": 83
       },
       "floor": "Original stock textured floor, RGB .2/.2/.2",
       "wall_comparison_camera": {
@@ -195,54 +208,58 @@
         "pitch": -0.28,
         "fov": 58
       },
-      "camera_comparison": "Each exact preset applied from legacy baseline with omitted FOV=90; native camera settled 240 steps of 1/60, world stays frozen; original wall texture for all five"
+      "camera_comparison": "Each preset has all 15 explicit camera settings, including custom mode, neutral FOV90 where source omitted, zoom0, reversal speed4 and stock speed factors unless fixed. Native camera settled 240 steps of 1/60 with world frozen; original wall texture for all five.",
+      "trail_attachment": "Native gNetPlayerWall::RenderBegin rear anchor/taper, driven by actual cycle trail distance"
     },
     "images": [
       {
         "local": "camera-previews/legacy.png",
-        "bytes": 100076,
-        "sha256": "b3ab698d2b7cebc730f853dc73e2a36b5d12b51249265a35b961ffea99051501"
+        "bytes": 60151,
+        "sha256": "cb9a2b1d7fa3614467769deee29c1fbf4667e5bbdb7e191206ae3eaae97b8c25"
       },
       {
         "local": "camera-previews/balanced.png",
-        "bytes": 112453,
-        "sha256": "e1b8fa859b5302b37f03b17a3963c32aeb268b53af9f07b593b8437cb63832ac"
+        "bytes": 68771,
+        "sha256": "4a72fbce4cc29fb04da69bcd1ced7b465596a84d108edd82348735a6d0b40e8f"
       },
       {
         "local": "camera-previews/elevated.png",
-        "bytes": 92733,
-        "sha256": "e4384f09ab724a1ad0820b24d40bf1cd5802ec5b2e51d02b2695684655c9c1f1"
+        "bytes": 64577,
+        "sha256": "677f7fedc2a75f4e3c06d7deffd6b9c5cdfd32ec5141926ac2fb1981b5caa176"
       },
       {
-        "local": "camera-previews/steady.png",
-        "bytes": 114568,
-        "sha256": "98b82a83f49ebe5a9322567bfb7386df9e3a8521c04de11ae21e71e0b18ef734"
+        "local": "camera-previews/fixed.png",
+        "bytes": 69796,
+        "sha256": "895206955726fd57bc5bfd5cb30d5ab189d6fa205d3683cd61e36f6eb07e29c1"
       },
       {
-        "local": "camera-previews/close.png",
-        "bytes": 109332,
-        "sha256": "980bd31bd613935710934689d5fb8c8c1fa3b3c4c22526828619eb0a4184ce33"
+        "local": "camera-previews/adaptive.png",
+        "bytes": 65815,
+        "sha256": "5bcf643abe45f3791148c8757b5a3ba14f099806ae46c143cf227a6db75b8c66"
       },
       {
         "local": "wall-previews/legacy.png",
-        "bytes": 131139,
-        "sha256": "7b1bac3452e6a8fc8f136e77589800e69e34b9ff02f6b7c20838be7434996b4b"
+        "bytes": 79959,
+        "sha256": "430b1dfe4a28842b53d779c419bbc82711558eeab9adbc53b25f1cccbe0594c6"
       },
       {
         "local": "wall-previews/glass.png",
-        "bytes": 116496,
-        "sha256": "f1b354e2f7bb553ecca5bb86fe103bcfe4db37d886cc4da46ae3023efaf55290"
+        "bytes": 75157,
+        "sha256": "74480b20f18b844fde4f1443318ed7eb7b354a35fbde933de50c2a93bab363da"
       },
       {
         "local": "wall-previews/smooth.png",
-        "bytes": 120279,
-        "sha256": "4395c80b2e842d2a3321c2b6da46c5aa33d3c60908a5c1013e10305ac30ed1ba"
+        "bytes": 78075,
+        "sha256": "87b18c4875f45e7e7e1b01edc3874526c51a31a665371d42b5068b8ac5e44df1"
       },
       {
         "local": "wall-previews/neon.png",
-        "bytes": 67578,
-        "sha256": "9759a806fd6e7d32c4827402a8e017a8ea536324da74d7d2d7f2fac672852b36"
+        "bytes": 52423,
+        "sha256": "e2941ac893b98cf8edeffaf215cc6ff203152e7c6fe0b1bca2a4ae5083a76381"
       }
-    ]
+    ],
+    "render_width": 2048,
+    "render_height": 1152,
+    "runtime_sampling": "Exact pixels in padded texture, GL_LINEAR, no mipmap rescale"
   }
 }

@@ -1,0 +1,1 @@
+PASS: clear disables floor; textured restores original textured grid and filtering from every imported mode.

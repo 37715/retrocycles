@@ -41,6 +41,19 @@ public:
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
     REAL FieldOfView() const { return fov; }
     void SetFieldOfView(REAL degrees) { fov=degrees; }
+    void ApplyCustomCameraPreset() {
+        // SwitchView checks both player and server camera restrictions, and
+        // clears manual camera offsets. Its next mode after FREE is CUSTOM.
+        mode=CAMERA_FREE;
+        SwitchView();
+        // Re-evaluate the stock camera geometry even while a menu pauses time.
+        // This advances no game simulation and leaves normal camera math intact.
+        Timestep(0);
+    }
+#ifdef AA_TEST_DRIVER
+    eCamMode PresentationMode() const { return mode; }
+    REAL PresentationPitch() const { return rise; }
+#endif
 #endif
 
     virtual eCoord CenterCycleDir() const;

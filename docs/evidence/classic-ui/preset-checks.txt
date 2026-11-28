@@ -1,1 +1,1 @@
-PASS: camera values and omissions, original camera, unrelated controls, alternate and original wall bytes, Syn wall mode, and saved profile settings.
+PASS: complete camera maps, all 25 transitions, current/pending state and focus, original camera, unrelated controls, wall bytes/current mode, and saved profile settings.

@@ -686,6 +686,11 @@ void rSysDep::SwapGL(){
     }
 #endif
 
+#if defined(AA_TEST_DRIVER) && defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    extern void aaTestAfterSwap();
+    aaTestAfterSwap();
+#endif
+
     if (sr_screenshotIsPlanned){
         make_screenshot();
         sr_screenshotIsPlanned=false;

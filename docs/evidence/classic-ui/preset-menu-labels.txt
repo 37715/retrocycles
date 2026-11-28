@@ -2,36 +2,34 @@ retrocycles | 3 | play
 retrocycles | 2 | settings
 retrocycles | 1 | how to play
 retrocycles | 0 | quit
-settings | 4 | player & controls
-settings | 3 | visuals
-settings | 2 | sound style
-settings | 1 | mute sound
+settings | 3 | player & controls
+settings | 2 | visuals
+settings | 1 | sound
 settings | 0 | back
 visuals | 4 | display
 visuals | 3 | camera setup
 visuals | 2 | graphics
 visuals | 1 | import my settings
 visuals | 0 | back
-camera setup | 8 | camera presets
-camera setup | 7 | height
-camera setup | 6 | distance
-camera setup | 5 | angle
-camera setup | 4 | turn smoothing
-camera setup | 3 | field of view
-camera setup | 2 | initial camera
+camera setup | 7 | camera presets
+camera setup | 6 | height
+camera setup | 5 | distance
+camera setup | 4 | angle
+camera setup | 3 | turn smoothing
+camera setup | 2 | field of view
 camera setup | 1 | axes indicator
 camera setup | 0 | back
 camera presets | 6 | legacy
 camera presets | 5 | balanced
 camera presets | 4 | elevated
-camera presets | 3 | steady
-camera presets | 2 | close
+camera presets | 3 | fixed
+camera presets | 2 | adaptive
 camera presets | 1 | apply legacy
 camera presets | 0 | back
 camera presets | 1 | apply balanced
 camera presets | 1 | apply elevated
-camera presets | 1 | apply steady
-camera presets | 1 | apply close
+camera presets | 1 | apply fixed
+camera presets | 1 | apply adaptive
 graphics | 3 | wall presets
 graphics | 2 | floor style
 graphics | 1 | bike finish

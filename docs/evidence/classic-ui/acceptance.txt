@@ -1,4 +1,4 @@
-retrocycles competitive - classic UI preview 03
+retrocycles competitive - classic UI preview 04
 Verified 2026-11-28 on Windows, native x86 SDL 1.2/OpenGL build.
 
 BASELINE
@@ -13,7 +13,7 @@ imports and presets modify only this client's profile after selection.
 
 PASSED
 - Navigation: play/online/practice, player controls, visuals (display, camera
-  setup, graphics, import my settings), sound style and one mute control; lowercase labels, consistent back actions, menu pause title,
+  setup, graphics, import my settings), one modern/legacy/off sound choice; lowercase labels, consistent back actions, menu pause title,
   one team menu, resume and leave-match-last; no host/LAN or legacy menu loops.
 - Actual native practice: HUD, scoreboard, pause settings/team/resume/leave and
   normal quit. All GL checkpoints returned zero.
@@ -23,18 +23,33 @@ PASSED
 - HUD visibility and watched/local rider pixel checks; optional original gauges.
   Brake is blue and rubber green, fading toward red with lower remaining charge.
 - Exact preview 30 modern PCM/event behaviour plus original legacy bank.
-  200 live-loop switches, four death voices, feedback stopping, mute and reload.
+  200 live-loop switches, four death voices, all nine sound transitions, old-field
+  serialization in either order, mute aliases and silent off-mode feedback.
 - Mouse cycling/wrap for generic choices, integer and real controls.
+- Floor has only clear and textured (original textured grid). Initial camera
+  selector removed. Existing HUD/ping unchanged, as requested.
 - Floor/bike appearance and axes changes persist through managed import overrides
   and process restart; invalid preference writes leave saved settings unchanged.
 - Display Apply preserves unedited defaults and separate per-mode resolutions.
 - Combined bind menu includes glance, zoom, camera switch and curated globals,
   hides look/bank, avoids duplicates; real mouse axis/button/wheel capture.
 - Both preset browsers and all nine uniform actual-engine renders; Apply changes settings while
-  browsing does not. Values/omissions, true stock startup defaults, wall bytes,
+  browsing does not. Complete preset maps, true stock startup defaults, wall bytes,
   no-texture mode and unrelated controls verified. Preset preferences persist.
+- Live camera regression reproduced from non-custom mode; Apply now sets custom
+  mode, FOV and geometry while paused. Returning to setup edits the new values
+  without reverting them; persisted FOV/mode and normal match exit passed.
+- All 25 camera-to-camera transitions produce the same 15-field target setup.
+  Fixed/adaptive replace misleading steady/close names; omitted FOV is explicitly 90.
+- Current and pending markers, retained row focus, reopening and Apply verified.
+- Native preview trails use correct rear attachment; 4x4 supersampling yields
+  nine 512x288 images (614724 bytes, 36.3% less than preview03).
 - Preview cache: 9000 selections and 10 reopenings caused no decode/upload;
   context restoration reuploaded retained pixels without decoding files.
+  189 complete selection frames measured GPU p95 0.927ms, max 1.011ms; first
+  camera frame 4.638ms (baseline 8.177ms). Real pointer enqueue-to-swap checks
+  also recorded in preset-input-checks.txt; these are local-machine measurements,
+  not a guarantee of frame rate or latency on other hardware.
 - Expanded importer parser/Steam fixtures: deduplicated actual installations,
   matching saved profiles, includes, text, numeric limits, floor/wall/sky assets,
   unsupported settings, profile isolation, invalid FOV and CRLF regression.

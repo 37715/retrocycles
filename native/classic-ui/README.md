@@ -10,13 +10,13 @@ Speed, brake, rubber and connection indicators follow the watched rider;
 score and K/D remain local. Original HUD visibility settings are respected.
 
 Play offers online servers and practice. Settings contains player & controls,
-visuals, sound style and one saved mute switch. The pause menu provides resume, settings,
+visuals, one sound choice: modern (default), legacy or off. The pause menu provides resume, settings,
 one team menu, match actions (restart in practice), then leave match.
 There are no host/LAN, multiple-player or duplicate legacy menu routes.
 
 ## Run
 
-Extract `retrocycles-classic-ui-preview-03.zip` into a fresh folder and run
+Extract `retrocycles-classic-ui-preview-04.zip` into a fresh folder and run
 `Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
 fresh profile to get the original defaults and first-run keyboard setup.
 The earlier preview is preserved on GitHub main and tag detached-preview-30.
@@ -58,14 +58,16 @@ Camera setup is in visuals. Its sliders support mouse dragging, arrow keys and
 typed values: click the number or press Enter, type, then Enter to apply or
 Escape to cancel. Axes indicator is available alongside the camera controls. FOV updates the
 active camera immediately. Height, distance, angle and turn smoothing affect
-the original custom camera. The original camera-mode selector stays available.
+the original custom camera. Applying a preset selects its custom camera immediately; no round reset is required.
 Glance, camera switch and zoom bindings are included in the combined binds page.
 
-Open camera setup > camera presets for legacy, balanced, elevated, steady and close,
+Open camera setup > camera presets for legacy, balanced, elevated, fixed and adaptive,
 or visuals > graphics > wall presets for legacy, glass, smooth and neon. Browsing shows
-uniform renders captured with the original game, without changing your settings. Apply selects the setup;
-legacy restores the stock preset values/texture. Steady and close keep
-your FOV because their published configurations do not specify one. Presets
+uniform supersampled renders captured with the original game, without changing
+your settings. Current marks the applied setup; pending marks your new choice
+until you press Apply. Manually edited setups show as custom settings. Apply selects the setup;
+legacy restores the stock preset values/texture. Fixed and adaptive use 90 FOV. Every preset supplies a complete camera setup,
+so previous presets and imported camera values cannot leak into the next choice. Presets
 exclude unrelated zone and network settings. Wall presets write only to this
 client's profile and keep backups. Neon disables wall textures without deleting
 the previously selected texture.
@@ -77,17 +79,18 @@ separate from the original game's verified asset tree.
 ## Visuals and sound
 
 Visuals groups display, camera setup, graphics and import my settings. Graphics
-contains wall presets, floor style and bike finish. Click a choice to cycle it;
+contains wall presets, floor style (clear or textured grid) and bike finish. Click a choice to cycle it;
 arrow keys also work. Gallery images are preloaded and kept resident, so switching
 presets does not decode images or upload textures on each selection.
 
-Sound style defaults to the exact preview 30 bank and event behaviour: engine,
-turn, scrape, death hitmarker and menu feedback. Choose legacy in settings for
-the original sound bank. Mute works independently of sound style. Both save.
+The sound choice cycles modern, legacy and off. Modern (default) uses the exact
+preview 30 engine, turn, scrape, death hitmarker and menu feedback. Legacy uses
+the original sound bank; off mutes everything. The selection saves and existing
+style/mute preferences remain compatible.
 
 ## Build
 
-The matching `retrocycles-classic-ui-source-03.zip` includes native sources,
+The matching `retrocycles-classic-ui-source-04.zip` includes native sources,
 assets and pinned dependency sources. Install Python 3 and Git. From
 `retrocycles-source/armagetronad`, run in PowerShell:
 

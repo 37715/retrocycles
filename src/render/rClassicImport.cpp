@@ -440,7 +440,17 @@ bool sr_ClassicApplyPreset(const std::map<std::string,std::string>& camera,const
     try {
         legacyimport::Settings settings;settings.camera=camera;settings.wallPath=wallPath;
         Choice choice;choice.bindings=false;
-        apply(settings,choice,wallMode);error.clear();return true;
+        apply(settings,choice,wallMode);
+        // Named camera presets explicitly select custom mode. Ordinary slider
+        // saves omit START_CAM_1, and original-client imports use apply() above,
+        // so neither silently resets the active view or its manual offsets.
+        if(camera.count("START_CAM_1")) {
+            auto player=ePlayer::PlayerConfig(0);
+            if(player && player->startCamera==CAMERA_CUSTOM)
+                if(auto active=dynamic_cast<gCamera*>(static_cast<eCamera*>(player->cam)))
+                    active->ApplyCustomCameraPreset();
+        }
+        error.clear();return true;
     } catch(const std::exception& problem) {error=problem.what();return false;}
 }
 bool sr_ClassicApplyPreferences(const std::map<std::string,std::string>& preferences,std::string& error) {

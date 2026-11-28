@@ -2,10 +2,9 @@ retrocycles | 3 | play
 retrocycles | 2 | settings
 retrocycles | 1 | how to play
 retrocycles | 0 | quit
-settings | 4 | player & controls
-settings | 3 | visuals
-settings | 2 | sound style
-settings | 1 | mute sound
+settings | 3 | player & controls
+settings | 2 | visuals
+settings | 1 | sound
 settings | 0 | back
 player & controls | 4 | name
 player & controls | 3 | colours
@@ -29,13 +28,12 @@ display | 3 | legacy ui
 display | 2 | hud meter size
 display | 1 | apply display changes
 display | 0 | back
-camera setup | 8 | camera presets
-camera setup | 7 | height
-camera setup | 6 | distance
-camera setup | 5 | angle
-camera setup | 4 | turn smoothing
-camera setup | 3 | field of view
-camera setup | 2 | initial camera
+camera setup | 7 | camera presets
+camera setup | 6 | height
+camera setup | 5 | distance
+camera setup | 4 | angle
+camera setup | 3 | turn smoothing
+camera setup | 2 | field of view
 camera setup | 1 | axes indicator
 camera setup | 0 | back
 graphics | 3 | wall presets
