@@ -24,7 +24,6 @@
 #include <cstdlib>
 #endif
 
-extern void sg_PlayerMenu();
 namespace {
 const char* const league="https://retrocyclesleague.com/resources?section=tutorials";
 const char* const modes="https://retrocyclesleague.com/modes";
@@ -134,10 +133,20 @@ public:
     HelpAction(HelpMenu& menu,int kind,const char* label,const char* help):
         uMenuItemAction(&menu,tOutput(label),tOutput(help)),owner(menu),action(kind) {}
     void RenderBackground() override {uMenuItemAction::RenderBackground();owner.Draw();}
+    void Render(REAL x,REAL y,REAL alpha=1,bool selected=false) override {
+        uMenuItemAction::Render(x,y,alpha,selected);
+        if(action>=4 && pointerValid) {
+            const float height=sr_ClassicMenuTextHeight()*.42f;
+            const float iconWidth=height*sr_screenHeight/sr_screenWidth;
+            const float iconX=pointerRight+.014f+iconWidth*.5f;
+            sr_LightIcon(sr_ExternalLink,iconX,y,height,
+                selected?.98f:.68f,selected?.44f:.74f,selected?.44f:.83f,alpha);
+            PointerBounds(pointerLeft,pointerBottom,iconX+iconWidth*.5f+.006f,pointerTop);
+        }
+    }
     void Enter() override {
         owner.error.clear();
         if(action<3)owner.topic=action;
-        else if(action==3)sg_PlayerMenu();
         else if(!openLink(action==4?modes:league))owner.error="could not open your browser. visit retrocyclesleague.com/resources.";
     }
 };
@@ -153,8 +162,7 @@ void sr_ClassicHelpMenu() {
     HelpBack back(menu);
     HelpAction source(menu,5,"league tutorials","open the full tutorials in your web browser.");
     HelpAction gameModes(menu,4,"game modes","open the league's game mode guides in your web browser.");
-    HelpAction controls(menu,3,"player controls","edit your name, bindings and controls.");
-    menu.SetGroupGapBefore(controls.GetID(),.04f);
+    menu.SetGroupGapBefore(gameModes.GetID(),.04f);
     HelpAction rubber(menu,2,guides[2].label,"learn how to use rubber and recover from wall contact.");
     HelpAction timing(menu,1,guides[1].label,"learn turn delay and the two triple-turn sequences.");
     HelpAction speed(menu,0,guides[0].label,"learn wall acceleration and braking.");

@@ -24,6 +24,7 @@ extern void aaTestConsoleKillPipeline();
 extern bool se_LightScoresShown();
 extern void aaTestClassicHUDOptions();
 extern void aaTestClassicMenuLayout();
+extern void aaTestMenuDetails();
 extern void aaTestClassicHelp();
 extern void aaTestClassicImportPreview();
 extern void aaTestClassicAudio();
@@ -129,6 +130,7 @@ void aaTestPresentationFrame() {
         const bool ok=sr_ClassicMenuTextHeight()==.050f;
         std::ofstream("font-reload-checks.txt")<<(ok?"PASS":"FAIL")<<": font size selected in the real menu survived a process restart.\n";std::exit(ok?0:115);
     }
+    if(std::string(mode)=="menu-details") {busy=true;aaTestMenuDetails();std::exit(0);}
     if(std::string(mode)=="menu-layout") {busy=true;aaTestClassicMenuLayout();std::exit(0);}
     if(std::string(mode)=="audio") {busy=true;aaTestClassicAudio();std::exit(0);}
     if(std::string(mode)=="preview-cache") {busy=true;aaTestClassicPreviewCache();std::exit(0);}
@@ -162,19 +164,17 @@ void aaTestPresentationFrame() {
     }
     if(std::string(mode)=="help-menus") {
         switch(step) {
-        case 0:require("retrocycles",4);aaTestClassicHelp();activate(1);break;
-        case 1:require("how to play",7);frame("help-speed");click(5);break;
-        case 2:require("how to play",7);frame("help-turning");click(4);break;
-        case 3:require("how to play",7);frame("help-rubber");click(3);break;
-        case 4:require("player & controls",5);click(0);break;
-        case 5:require("how to play",7);click(2);break;
-        case 6:require("how to play",7);click(1);break;
-        case 7:require("how to play",7);click(0);break;
-        case 8:require("retrocycles",4);activate(1);break;
-        case 9:require("how to play",7);key(SDLK_ESCAPE);break;
-        case 10:require("retrocycles",4);
+        case 0:require("retrocycles",4);aaTestClassicHelp();frame("home-spacing");activate(1);break;
+        case 1:require("how to play",6);frame("help-speed");click(4);break;
+        case 2:require("how to play",6);frame("help-turning");click(3);break;
+        case 3:require("how to play",6);frame("help-rubber");click(2);break;
+        case 4:require("how to play",6);click(1);break;
+        case 5:require("how to play",6);frame("help-links");click(0);break;
+        case 6:require("retrocycles",4);activate(1);break;
+        case 7:require("how to play",6);key(SDLK_ESCAPE);break;
+        case 8:require("retrocycles",4);
             if(firstError || glGetError())std::exit(99);
-            std::ofstream("help-menu-checks.txt")<<"PASS: three illustrated guides, controls return, fixed web links, clickable Back and Escape return; GL=0\n";
+            std::ofstream("help-menu-checks.txt")<<"PASS: three illustrated guides, no player controls, fixed web links, clickable Back and Escape return; GL=0\n";
             activate(0);break;
         }++step;return;
     }

@@ -1,1 +1,1 @@
-PASS: three illustrated guides, controls return, fixed web links, clickable Back and Escape return; GL=0
+PASS: three illustrated guides, no player controls, fixed web links, clickable Back and Escape return; GL=0

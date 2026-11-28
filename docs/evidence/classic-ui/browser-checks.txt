@@ -1,1 +1,1 @@
-PASS: native search, sorting resets scroll, pointer, filtering and refresh fixtures; GL=0
+PASS: real menu initial/async discovery follows top; manual navigation stays selected; favorites serialize by address/port, survive omission, toggle without joining, stay first under all sorts; score controls removed; search/pointer/refresh; GL=0

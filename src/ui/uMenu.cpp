@@ -166,7 +166,12 @@ int uMenu::FooterIndex() const {
 REAL uMenu::RowOffset(int index) const {
     REAL offset=0;bool first=true;
     for(int i=items.Len()-1;i>=0;--i)if(items(i)!=footerItem) {
-        if(!first)offset+=rowSpacing;
+        if(!first) {
+            // The home page's first row has a larger type size; preserve a real
+            // gap below it without spreading out the remaining compact rows.
+            const bool afterPlay=!plainBackground && tString(title)=="retrocycles" && i==items.Len()-2;
+            offset+=afterPlay?std::max(rowSpacing,sr_ClassicMenuTextHeight(true,true)):rowSpacing;
+        }
         offset+=items(i)->groupGapBefore;
         if(i==index)return offset;
         first=false;
@@ -268,6 +273,35 @@ bool uMenu::MenuActive()
     return su_inMenu;
 }
 #if defined(AA_TEST_DRIVER) && defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+void aaTestMenuDetails() {
+    struct Row: uMenuItemAction {
+        Row(uMenu* m,const char* label):uMenuItemAction(m,tOutput(label),tOutput("")){} void Enter() override {}
+    };
+    struct Menu: uMenu {
+        Menu(const char* label):uMenu(tOutput(label),false) {SetTop(.61f);SetCenter(-.8f);}
+        float offset(int i) const {return RowOffset(i);}
+        std::vector<unsigned char> capture(uMenuItem& row,bool clip) {
+            glDisable(GL_SCISSOR_TEST);glClearColor(0,0,0,1);glClear(GL_COLOR_BUFFER_BIT);
+            drawingItems=clip;row.Render(0,ContentBottom(),1,false);drawingItems=false;RenderEnd(true);
+            std::vector<unsigned char> result(sr_screenWidth*sr_screenHeight*3);
+            glReadBuffer(GL_BACK);glPixelStorei(GL_PACK_ALIGNMENT,1);
+            glReadPixels(0,0,sr_screenWidth,sr_screenHeight,GL_RGB,GL_UNSIGNED_BYTE,result.data());return result;
+        }
+    };
+    auto config=tConfItemBase::GetConfItemMap().at(tString("RETROCYCLES_MENU_FONT_SIZE"));
+    std::ostringstream before;config->WriteVal(before);bool ok=true;std::ofstream report("menu-details-checks.txt");
+    for(int size:{0,1}) {
+        std::istringstream value(std::to_string(size));config->ReadVal(value);
+        Menu help("how to play");help.SetPlainBackground();uMenuItemExit back(&help,tOutput("back"));Row link(&help,"league tutorials gypqj");
+        auto reference=help.capture(link,false);auto clipped=help.capture(link,true);
+        bool intact=reference==clipped;ok=ok && intact;
+        report<<(intact?"PASS":"FAIL")<<": bottom-row descenders match unclipped text, font="<<size<<"\n";
+        Menu home("retrocycles");Row quit(&home,"quit"),how(&home,"how to play"),settings(&home,"settings"),play(&home,"play");
+        bool gap=home.offset(settings.GetID())-home.offset(play.GetID())>=sr_ClassicMenuTextHeight(true,true);
+        ok=ok && gap;report<<(gap?"PASS":"FAIL")<<": play row leaves space for its larger font, font="<<size<<"\n";
+    }
+    std::istringstream restore(before.str());config->ReadVal(restore);report.close();if(!ok)std::exit(117);
+}
 void aaTestClassicMenuLayout() {
     struct FixtureRow: uMenuItemAction {
         bool capture=false;
@@ -1082,8 +1116,11 @@ void uMenuItem::DisplayText(REAL x,REAL y,const char *text,
             const bool wasClipped=glIsEnabled(GL_SCISSOR_TEST)!=0;
             glPushAttrib(GL_SCISSOR_BIT|GL_ENABLE_BIT);
             int clipLeft=0,clipRight=sr_screenWidth;
-            int clipBottom=std::max(0,static_cast<int>(std::ceil((menu->ContentBottom()-.035f+1)*sr_screenHeight*.5f)));
-            int clipTop=std::min(sr_screenHeight,static_cast<int>(std::floor((menu->ContentTop()+.035f+1)*sr_screenHeight*.5f)));
+            // Native glyph descenders can extend beyond the old fixed margin
+            // at normal font size. Keep the complete first/last line visible.
+            const float inkMargin=std::max(.035f,th*.65f)+2.f/sr_screenHeight;
+            int clipBottom=std::max(0,static_cast<int>(std::ceil((menu->ContentBottom()-inkMargin+1)*sr_screenHeight*.5f)));
+            int clipTop=std::min(sr_screenHeight,static_cast<int>(std::floor((menu->ContentTop()+inkMargin+1)*sr_screenHeight*.5f)));
             if(wasClipped) {
                 clipLeft=std::max(clipLeft,previous[0]);clipRight=std::min(clipRight,previous[0]+previous[2]);
                 clipBottom=std::max(clipBottom,previous[1]);clipTop=std::min(clipTop,previous[1]+previous[3]);

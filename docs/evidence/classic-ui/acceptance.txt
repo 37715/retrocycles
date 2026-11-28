@@ -1,4 +1,4 @@
-retrocycles competitive - classic UI preview 07
+retrocycles competitive - classic UI preview 08
 Verified 2026-11-28 on Windows, native x86 SDL 1.2/OpenGL build.
 
 BASELINE
@@ -78,8 +78,13 @@ PASSED
 - Restored normal font default with an immediate small choice in display;
   native click-through and process-restart persistence passed at 800x600.
   Compact row/footer checks pass at both sizes. Sound stays with its siblings.
+- Text regression: normal-size home Play has its own gap without changing
+  font sizes. Last-row descenders match an unclipped reference render at both
+  font choices and 1280x800/800x600. Long-list/footer checks still pass.
+- Favourite stars use cached, native-size antialiased icons; filled selection
+  and outlined idle variants preserve browser star hit targets and sorting.
 - Native lowercase tutorials follow the three RCL topics, with diagrams,
-  controls/source links, clickable Back and Escape. All routes pass at 1280x800
+  external-link indicators, clickable Back and Escape; player controls removed. All routes pass at 1280x800
   and 800x600. Fixed source destinations are checked without opening external
   browser windows during automated tests. Sidebar/title/Back remain pixel-identical
   and visible across the three guide captures.

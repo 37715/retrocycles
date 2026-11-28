@@ -33,6 +33,8 @@ struct Size {
     Glyph glyphs[256];
 };
 std::map<int,Size> sizes;
+struct Icon {GLuint texture=0;int side=0;};
+std::map<std::pair<int,int>,Icon> icons;
 int viewportWidth=1,viewportHeight=1;
 void checked(HRESULT hr,const char* operation) {
     if(FAILED(hr)) throw std::runtime_error(operation);
@@ -95,6 +97,8 @@ Glyph& glyph(unsigned char c,int pixels) {
 void clearTextures() {
     for(auto& entry:sizes) if(entry.second.texture) glDeleteTextures(1,&entry.second.texture);
     sizes.clear();
+    for(auto& entry:icons) if(entry.second.texture) glDeleteTextures(1,&entry.second.texture);
+    icons.clear();
 }
 rCallbackBeforeScreenModeChange clearBeforeScreenChange(&clearTextures);
 }
@@ -190,6 +194,62 @@ void sr_LightGlyph(unsigned char c,float left,float top,float height) {
     glTexCoord2f(u,v);glVertex2f(l,t);glTexCoord2f(u+du,v);glVertex2f(r,t);
     glTexCoord2f(u+du,v+dv);glVertex2f(r,b);glTexCoord2f(u,v+dv);glVertex2f(l,b);
     RenderEnd(true);glPopAttrib();
+}
+
+// Small monochrome icons are rasterized once at their actual screen size.
+// Distance coverage gives consistent antialiasing without driver line smoothing.
+void sr_LightIcon(sr_LightIconKind kind,float x,float y,float height,float red,float green,float blue,float alpha) {
+    sr_LightFontViewport();
+    const int pixels=std::max(10,std::min(64,int(std::round(height*viewportHeight*.5f))));
+    auto& icon=icons[{int(kind),pixels}];
+    RenderEnd(true);
+    glPushAttrib(GL_ENABLE_BIT|GL_TEXTURE_BIT|GL_COLOR_BUFFER_BIT|GL_CURRENT_BIT);
+    glDisable(GL_LIGHTING);glDisable(GL_FOG);glDisable(GL_DEPTH_TEST);glDisable(GL_ALPHA_TEST);glDisable(GL_CULL_FACE);
+    glEnable(GL_TEXTURE_2D);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+    glTexEnvi(GL_TEXTURE_ENV,GL_TEXTURE_ENV_MODE,GL_MODULATE);
+    if(!icon.texture) {
+        rDisplayList::Cancel();icon.side=1;while(icon.side<pixels)icon.side*=2;
+        std::vector<unsigned char> coverage(icon.side*icon.side,0);
+        struct Point {float x,y;};std::vector<Point> outline;
+        if(kind!=sr_ExternalLink) for(int i=0;i<10;++i) {
+            const float angle=-1.5707963f+i*3.14159265f/5;
+            const float radius=pixels*(i%2?.19f:.43f);
+            outline.push_back({pixels*.5f+std::cos(angle)*radius,pixels*.5f+std::sin(angle)*radius});
+        }
+        auto distance=[](float px,float py,Point a,Point b) {
+            float dx=b.x-a.x,dy=b.y-a.y;
+            float t=std::max(0.f,std::min(1.f,((px-a.x)*dx+(py-a.y)*dy)/(dx*dx+dy*dy)));
+            dx=px-a.x-t*dx;dy=py-a.y-t*dy;return std::sqrt(dx*dx+dy*dy);
+        };
+        const float stroke=std::max(1.15f,pixels*.075f);
+        for(int py=0;py<pixels;++py)for(int px=0;px<pixels;++px) {
+            const float cx=px+.5f,cy=py+.5f;float nearest=100;bool inside=false;
+            if(kind==sr_ExternalLink) {
+                const float segments[][4]={{.18f,.38f,.18f,.82f},{.18f,.82f,.62f,.82f},{.62f,.82f,.62f,.64f},
+                    {.18f,.38f,.36f,.38f},{.44f,.56f,.82f,.18f},{.48f,.18f,.82f,.18f},{.82f,.18f,.82f,.52f}};
+                for(const auto& edge:segments) nearest=std::min(nearest,distance(cx,cy,{edge[0]*pixels,edge[1]*pixels},{edge[2]*pixels,edge[3]*pixels}));
+            } else for(int i=0;i<10;++i) {
+                const auto a=outline[i],b=outline[(i+1)%10];
+                nearest=std::min(nearest,distance(cx,cy,a,b));
+                if((a.y>cy)!=(b.y>cy) && cx<(b.x-a.x)*(cy-a.y)/(b.y-a.y)+a.x)inside=!inside;
+            }
+            const float value=kind==sr_StarFilled?.5f+(inside?nearest:-nearest):.5f+stroke*.5f-nearest;
+            coverage[py*icon.side+px]=static_cast<unsigned char>(255*std::max(0.f,std::min(1.f,value)));
+        }
+        glGenTextures(1,&icon.texture);glBindTexture(GL_TEXTURE_2D,icon.texture);
+        GLint alignment;glGetIntegerv(GL_UNPACK_ALIGNMENT,&alignment);glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_ALPHA8,icon.side,icon.side,0,GL_ALPHA,GL_UNSIGNED_BYTE,coverage.data());
+        glPixelStorei(GL_UNPACK_ALIGNMENT,alignment);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP);
+    } else glBindTexture(GL_TEXTURE_2D,icon.texture);
+    const int left=int(std::round((x+1)*viewportWidth*.5f-pixels*.5f));
+    const int top=int(std::round((1-y)*viewportHeight*.5f-pixels*.5f));
+    const float l=left*2.f/viewportWidth-1,r=(left+pixels)*2.f/viewportWidth-1;
+    const float t=1-top*2.f/viewportHeight,b=1-(top+pixels)*2.f/viewportHeight,uv=float(pixels)/icon.side;
+    glColor4f(red,green,blue,alpha);BeginQuads();
+    glTexCoord2f(0,0);glVertex2f(l,t);glTexCoord2f(uv,0);glVertex2f(r,t);
+    glTexCoord2f(uv,uv);glVertex2f(r,b);glTexCoord2f(0,uv);glVertex2f(l,b);RenderEnd(true);glPopAttrib();
 }
 
 void sr_LightEnableDpi() {

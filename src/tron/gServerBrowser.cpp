@@ -1177,18 +1177,8 @@ void gServerMenuItem::Render(REAL x,REAL y,REAL alpha, bool selected)
     else name=server->GetName();
     browser->Render(rowY,name,tString(),users,ping);
     const bool favorite=sg_BrowserIsFavorite(server);
-    RenderEnd(true);
-    glDisable(GL_TEXTURE_2D);
-    if(favorite) glColor4f(.88f,.72f,.36f,alpha);
-    else glColor4f(.35f,.40f,.48f,alpha);
-    if(favorite) BeginTriangleFan();else BeginLineLoop();
-    if(favorite) glVertex2f(-.875f*aspect,rowY);
-    for(int i=0;i<=(favorite?10:9);++i) {
-        const REAL angle=1.5707963f+i*3.14159265f/5;
-        const REAL radius=(i%2 ? .010f : .023f);
-        glVertex2f((-.875f+std::cos(angle)*radius)*aspect,rowY+std::sin(angle)*radius);
-    }
-    RenderEnd(true);
+    sr_LightIcon(favorite?sr_StarFilled:sr_StarOutline,-.875f*aspect,rowY,.034f,
+        favorite?.88f:.53f,favorite?.72f:.59f,favorite?.36f:.68f,alpha);
     return;
 #else
     // REAL time=tSysTimeFloat()*10;

@@ -19,7 +19,7 @@ There are no host/LAN, multiple-player or duplicate legacy menu routes.
 
 ## Run
 
-Extract `retrocycles-classic-ui-preview-07.zip` into a fresh folder and run
+Extract `retrocycles-classic-ui-preview-08.zip` into a fresh folder and run
 `Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
 fresh profile to get the original defaults and first-run keyboard setup.
 The earlier preview is preserved on GitHub main and tag detached-preview-30.
@@ -107,9 +107,9 @@ style/mute preferences remain compatible.
 ## How to play
 
 The how to play menu has lowercase guides for speed/control, turn timing and
-rubber/wall contact, with diagrams and a visible back button. Player controls
-opens the settings page; league tutorials and game modes open the default web
-browser. Topics follow https://retrocyclesleague.com/resources?section=tutorials;
+rubber/wall contact, with diagrams and a visible back button. League tutorials
+and game modes carry external-link icons and open the default web browser.
+Player controls remains in settings. Topics follow https://retrocyclesleague.com/resources?section=tutorials;
 wording and diagrams are adapted for the native interface. Web content is not
 embedded or required to read the in-game guides.
 
@@ -126,7 +126,7 @@ Sort and search changes return to the top. Back and refresh stay visible.
 
 ## Build
 
-The matching `retrocycles-classic-ui-source-07.zip` includes native sources,
+The matching `retrocycles-classic-ui-source-08.zip` includes native sources,
 assets and pinned dependency sources. Install Python 3 and Git. From
 `retrocycles-source/armagetronad`, run in PowerShell:
 
