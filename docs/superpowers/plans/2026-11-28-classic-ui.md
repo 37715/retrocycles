@@ -55,7 +55,7 @@ Files: native/classic-ui/README.md, package tooling, docs/evidence/classic-ui/.
 - [x] Fresh independent whole-branch review; address material findings and rerun affected checks.
 - [x] Build release without smoke driver; stage original assets plus font only, fresh profile.
 - [x] Verify ZIP, binary hash, pinned source/asset manifest, dependency closure, source archive and UI allowlist.
-- [ ] Commit and push og-0.2.9-ui; deliver Windows ZIP, source and verification limits.
+- [x] Commit and push og-0.2.9-ui; deliver Windows ZIP, source and verification limits.
 
 ## Execution record
 
@@ -68,6 +68,6 @@ User approved implementation, with modern HUD explicitly retained. Root executes
 - [x] Add legacy meter preference using stock drawing routines; verify rendered differences and visibility flags.
 - [x] Add read-only Steam/folder discovery and bounded camera/keybind/wall parser; test precedence, malformed input and directory boundaries.
 - [x] Add import preview/apply with profile backups, persistence and native integration tests.
-- [ ] Repeat affected native checks, inspect current screenshots, package and publish the final retrocycles branch.
+- [x] Repeat affected native checks, inspect current screenshots, package and publish the final retrocycles branch.
 
-Verification record: docs/evidence/classic-ui/acceptance.txt. Final native UI/import/reload runs passed; runtime/source archives passed CRC, parity and dependency validation. Publishing remains the final step.
+Verification record: docs/evidence/classic-ui/acceptance.txt. Final native UI/import/reload runs passed; runtime/source archives passed CRC, parity and dependency validation. Implementation published as e8e9135f on og-0.2.9-ui; main and detached-preview-30 remain preserved. Runtime/source archives have been validated; the final rebuild stamps the clean source revision in the distributable manifest.
