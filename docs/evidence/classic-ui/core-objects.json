@@ -1,0 +1,44 @@
+[
+  {
+    "translation_unit": "gCycleMovement",
+    "stock_sha256": "8495620c3c3a07d946f4ed5f7796d5372e0f1783d0cf9663e85330358f84b253",
+    "retrocycles_sha256": "8495620c3c3a07d946f4ed5f7796d5372e0f1783d0cf9663e85330358f84b253",
+    "identical": true
+  },
+  {
+    "translation_unit": "gAIBase",
+    "stock_sha256": "af7ad68cf93719660f7abd745ddcc5c4d668a51af9f08e1c4dc4ba0bba87fba8",
+    "retrocycles_sha256": "af7ad68cf93719660f7abd745ddcc5c4d668a51af9f08e1c4dc4ba0bba87fba8",
+    "identical": true
+  },
+  {
+    "translation_unit": "gAICharacter",
+    "stock_sha256": "0241a1327c7133b9a2cd31753a2f107afd2b0963c0714546d06c0aba712128af",
+    "retrocycles_sha256": "0241a1327c7133b9a2cd31753a2f107afd2b0963c0714546d06c0aba712128af",
+    "identical": true
+  },
+  {
+    "translation_unit": "eGrid",
+    "stock_sha256": "421eb30f333ae5c14cd6d5ac1f60401c7cdf1ef5029ded7ec85ec18a523593a9",
+    "retrocycles_sha256": "421eb30f333ae5c14cd6d5ac1f60401c7cdf1ef5029ded7ec85ec18a523593a9",
+    "identical": true
+  },
+  {
+    "translation_unit": "eGameObject",
+    "stock_sha256": "e4445dc8cde190bcce7dd04c32a549fb2ed580cb595f9aa9f5da48efa3325675",
+    "retrocycles_sha256": "e4445dc8cde190bcce7dd04c32a549fb2ed580cb595f9aa9f5da48efa3325675",
+    "identical": true
+  },
+  {
+    "translation_unit": "nNetwork",
+    "stock_sha256": "2dfa4c3dc1b271cb3ec9efeac605850d4b4c762d6b882df6b04a1747820ca728",
+    "retrocycles_sha256": "2dfa4c3dc1b271cb3ec9efeac605850d4b4c762d6b882df6b04a1747820ca728",
+    "identical": true
+  },
+  {
+    "translation_unit": "nNetObject",
+    "stock_sha256": "4d992e7778087a037a929cf298f760aab988277f4c381a2af226a9de6bcda2eb",
+    "retrocycles_sha256": "4d992e7778087a037a929cf298f760aab988277f4c381a2af226a9de6bcda2eb",
+    "identical": true
+  }
+]

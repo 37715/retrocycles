@@ -1,0 +1,3 @@
+PASS: native HUD master switch, speed, brake, rubber, score, ping, FPS, and fastest/friends/enemies pixels.
+PASS: legacy brake and rubber pixels differ, respect visibility, and preserve the rest of the HUD.
+PASS: alternate watched cycle and local fallback.

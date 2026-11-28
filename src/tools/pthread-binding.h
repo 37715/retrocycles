@@ -2,12 +2,15 @@
 #include <pthread.h>
 #include <stdexcept>
 
-class tPThreadMutexBase
+class tPThreadMutex
 {
-protected:
+private:
     pthread_mutex_t mutex;
-
 public:
+    tPThreadMutex() {
+        // TODO: error checking
+        pthread_mutex_init(&mutex, NULL);
+    }
     void acquire() {
         pthread_mutex_lock(&mutex);
     };
@@ -16,20 +19,14 @@ public:
     };
 };
 
-class tPThreadMutex : public tPThreadMutexBase
+class tPThreadRecursiveMutex
+ : public tPThreadMutex
 {
+private:
+    pthread_mutex_t mutex;
 public:
-    tPThreadMutex()
-    {
-        pthread_mutex_init(&mutex, NULL);
-    }
-};
-
-class tPThreadRecursiveMutex : public tPThreadMutexBase
-{
-public:
-    tPThreadRecursiveMutex()
-    {
+    tPThreadRecursiveMutex() {
+        // TODO: error checking
         pthread_mutexattr_t mta;
         
         pthread_mutexattr_settype(&mta, PTHREAD_MUTEX_RECURSIVE);

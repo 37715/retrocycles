@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <dwrite.h>
 #include "rLightFont.h"
+#include "rFont.h"
 #include "rRender.h"
 #include "rScreen.h"
 #include "rDisplayList.h"
@@ -17,6 +18,7 @@
 #include <cstring>
 
 namespace {
+bool fontFailed=false;
 IDWriteFactory* factory=nullptr;
 IDWriteFontFace* face=nullptr;
 DWRITE_FONT_METRICS metrics={};
@@ -54,14 +56,18 @@ void initialize() {
     checked(result,"Cannot create Manrope font face");
     if(!face) throw std::runtime_error("Unsupported Manrope font face");
     face->GetMetrics(&metrics);
-    std::cerr<<"detached text: DirectWrite, Manrope Medium, native-pixel proportional glyphs\n";
+    std::cerr<<"retrocycles text: DirectWrite, Manrope Medium, native-pixel proportional glyphs\n";
 }
 int pixelSize(float height) {
     return std::max(1,std::min(96,int(std::round(height*viewportHeight*.5f*.80f))));
 }
 Glyph& glyph(unsigned char c,int pixels) {
-    initialize();
+    if(!fontFailed) {
+        try {initialize();}
+        catch(...) {fontFailed=true;std::cerr<<"retrocycles font unavailable; using original bitmap font\n";}
+    }
     Size& size=sizes[pixels]; Glyph& g=size.glyphs[c];
+    if(fontFailed) {g.advance=std::max(1,int(pixels*.70f));g.ready=true;return g;}
     if(g.ready) return g;
     const UINT32 code=c; UINT16 index=0;
     checked(face->GetGlyphIndices(&code,1,&index),"Glyph lookup failed");
@@ -140,6 +146,10 @@ void sr_LightFitText(const char* text,float& height,float available,bool hideCol
 }
 void sr_LightGlyph(unsigned char c,float left,float top,float height) {
     const int pixels=pixelSize(height); Glyph& g=glyph(c,pixels);
+    if(fontFailed) {
+        rFont::s_defaultFont.Render(c,left,top,left+g.advance*2.f/viewportWidth,top-height);
+        return;
+    }
     if(g.alpha.empty()) return;
     Size& size=sizes[pixels];
     RenderEnd(true);

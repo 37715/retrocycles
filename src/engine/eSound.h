@@ -40,11 +40,6 @@ void se_SoundExit();
 //void se_SoundUnlock();
 void se_SoundPause(bool p);
 void se_SoundMenu();
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-class uMenu;class uMenuItem;
-uMenuItem* se_LightMuteItem(uMenu* menu);
-void se_LightSetMuted(bool muted);
-#endif
 
 //! locks sound while in existence.
 class eSoundLocker

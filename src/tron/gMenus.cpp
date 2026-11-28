@@ -42,13 +42,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "tRecorder.h"
 #include "rSysdep.h"
 
-#if !defined(DEDICATED) && defined(__EMSCRIPTEN__)
-// For EM_ASM in toggle_fullscreen_func below. Guarded rather than
-// unconditional so the dedicated build's preprocessed output is unchanged --
-// see the long comment there.
-#include <emscripten.h>
-#endif
-
 #include <sstream>
 #include <set>
 #include <array>
@@ -225,7 +218,7 @@ public:
              text,
              help,
              res)
-    { AA_WEB_HIDE_MENU_ITEM( screen_menu_mode, res_men )
+    {
 #ifndef DEDICATED
         // fetch valid screen modes from SDL
         SDL_Rect **modes;
@@ -305,19 +298,19 @@ static void sg_ScreenModeMenu()
     (&screen_menu_mode,
      "$screen_apply_changes_text",
      "$screen_apply_changes_help",
-     &sr_ReinitDisplay); AA_WEB_HIDE_MENU_ITEM( screen_menu_mode, appl )
+     &sr_ReinitDisplay);
 
     uMenuItemToggle kwa_t(
         &screen_menu_mode,
         "$screen_keep_window_active_text",
         "$screen_keep_window_active_help",
-        sr_keepWindowActive); AA_WEB_HIDE_MENU_ITEM( screen_menu_mode, kwa_t )
+        sr_keepWindowActive);
 
     uMenuItemToggle ie_t
     (&screen_menu_mode,
      "$screen_check_errors_text",
      "$screen_check_errors_help",
-     currentScreensetting.checkErrors); AA_WEB_HIDE_MENU_ITEM( screen_menu_mode, ie_t )
+     currentScreensetting.checkErrors);
 
     // frame rate limit
     std::unique_ptr<uMenuItem> zfm_t;
@@ -363,7 +356,7 @@ static void sg_ScreenModeMenu()
     (&screen_menu_mode,
      "$screen_use_sdl_text",
      "$screen_use_sdl_help",
-     currentScreensetting.useSDL); AA_WEB_HIDE_MENU_ITEM( screen_menu_mode, sdl_t )
+     currentScreensetting.useSDL);
 #endif // dirty
 
 #if SDL_VERSION_ATLEAST(1, 2, 10)
@@ -371,7 +364,7 @@ static void sg_ScreenModeMenu()
     (&screen_menu_mode,
      "$screen_vsync_text",
      "$screen_vsync_help",
-     currentScreensetting.vSync); AA_WEB_HIDE_MENU_ITEM( screen_menu_mode, zvs_t )
+     currentScreensetting.vSync);
 
     uSelectEntry<rVSync> zvs_on(zvs_t,"$screen_vsync_on_text","$screen_vsync_on_help",ArmageTron_VSync_On);
     uSelectEntry<rVSync> zvs_d(zvs_t,"$screen_vsync_default_text","$screen_vsync_default_help",ArmageTron_VSync_Default);
@@ -386,13 +379,13 @@ static void sg_ScreenModeMenu()
         &screen_menu_mode,
         "$screen_grab_mouse_text",
         "$screen_grab_mouse_help",
-        su_mouseGrab); AA_WEB_HIDE_MENU_ITEM( screen_menu_mode, gm )
+        su_mouseGrab);
 
     uMenuItemSelection<rColorDepth> zd_t
     (&screen_menu_mode,
      "$screen_zdepth_text",
      "$screen_zdepth_help",
-     currentScreensetting.zDepth); AA_WEB_HIDE_MENU_ITEM( screen_menu_mode, zd_t )
+     currentScreensetting.zDepth);
 
     uSelectEntry<rColorDepth> zd_16(zd_t,"$screen_zdepth_16_text","$screen_zdepth_16_help",ArmageTron_ColorDepth_16);
     uSelectEntry<rColorDepth> zd_d(zd_t,"$screen_zdepth_desk_text","$screen_zdepth_desk_help",ArmageTron_ColorDepth_Desktop);
@@ -402,7 +395,7 @@ static void sg_ScreenModeMenu()
     (&screen_menu_mode,
      "$screen_colordepth_text",
      "$screen_colordepth_help",
-     currentScreensetting.colorDepth); AA_WEB_HIDE_MENU_ITEM( screen_menu_mode, cd_t )
+     currentScreensetting.colorDepth);
 
     uSelectEntry<rColorDepth> cd_16(cd_t,"$screen_colordepth_16_text","$screen_colordepth_16_help",ArmageTron_ColorDepth_16);
     uSelectEntry<rColorDepth> cd_d(cd_t,"$screen_colordepth_desk_text","$screen_colordepth_desk_help",ArmageTron_ColorDepth_Desktop);
@@ -412,7 +405,7 @@ static void sg_ScreenModeMenu()
     (&screen_menu_mode,
      "$screen_fullscreen_text",
      "$screen_fullscreen_help",
-     currentScreensetting.fullscreen); AA_WEB_HIDE_MENU_ITEM( screen_menu_mode, fs_t )
+     currentScreensetting.fullscreen);
 
 
     gResMenEntry res( screen_menu_mode, currentScreensetting.res, "$screen_resolution_text", "$screen_resolution_help", false );
@@ -545,7 +538,7 @@ static ArmageTron_texmode_menuitem tmm3(&screen_menu_detail,
 
 uMenuItemToggle bpt2
 (&screen_menu_prefs,"$misc_recording_time_text",
- "$misc_recording_time_help",sr_RecordingTimeOut); AA_WEB_HIDE_STATIC_MENU_ITEM( screen_menu_prefs, bpt2 )
+ "$misc_recording_time_help",sr_RecordingTimeOut);
 
 static uMenuItemToggle s2
 (&screen_menu_prefs,"$pref_highrim_text",
@@ -588,19 +581,15 @@ static uMenuItemToggle cs
 
 static uMenuItemSelection<rDisplayListUsage> dl
 (&screen_menu_tweaks,"$tweaks_displaylists_text",
- "$tweaks_displaylists_help", sr_useDisplayLists); AA_WEB_HIDE_STATIC_MENU_ITEM( screen_menu_tweaks, dl )
+ "$tweaks_displaylists_help", sr_useDisplayLists);
 static uSelectEntry<rDisplayListUsage> dl_off(dl,"$tweaks_displaylists_off_text","$tweaks_displaylists_off_help",rDisplayList_Off);
 static uSelectEntry<rDisplayListUsage> dl_cac(dl,"$tweaks_displaylists_cac_text","$tweaks_displaylists_cac_help",rDisplayList_CAC);
 static uSelectEntry<rDisplayListUsage> dl_cae(dl,"$tweaks_displaylists_cae_text","$tweaks_displaylists_cae_help",rDisplayList_CAE);
 
-// This toggle still moves in the browser but changes nothing: eDisplay.cpp
-// forces the rim path under __EMSCRIPTEN__, because turning the infinity plane
-// on would reach glTexCoord4f and abort the runtime. So the web client hides
-// it (end of the next line). See docs/porting/browser-runtime-notes.md § 4.
 static uMenuItemToggle infp
 (&screen_menu_tweaks,"$tweaks_infinity_text",
  "$tweaks_infinity_help"
- ,sr_infinityPlane); AA_WEB_HIDE_STATIC_MENU_ITEM( screen_menu_tweaks, infp )
+ ,sr_infinityPlane);
 
 uMenuItemSelection<rSysDep::rSwapMode> swapMode
 (&screen_menu_tweaks,
@@ -744,10 +733,6 @@ public:
 };
 
 void do_con(){
-#ifdef AA_LIGHT_EDITION
-    sgLightResetIdleScope resetIdle;
-    sg_LightResetInputClear();
-#endif
     su_ClearKeys();
         
     se_ChatState( ePlayerNetID::ChatFlags_Console, true );
@@ -767,10 +752,6 @@ void do_con(){
     se_SetShowScoresAuto(true);
     sr_con.SetHeight(7,false);
 }
-#endif
-
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-void sg_LightResetConsoleDispatch() {st_DoToDoOnly(&do_con);}
 #endif
 
 void sg_ConsoleInput(){
@@ -938,54 +919,28 @@ public:
 
 
 void sg_PlayerMenu(int Player){
-#ifdef AA_LIGHT_EDITION
-    Player=0;
-#endif
-    ePlayer *p = ePlayer::PlayerConfig(Player);
-    if(!p) return;
     tOutput name;
     name.SetTemplateParameter(1, Player+1);
 
     name << "$player_menu_text";
 
 
-#ifdef AA_LIGHT_EDITION
-    uMenu playerMenu(tOutput("player & controls"),false);
-#ifndef DEDICATED
-    playerMenu.SetPlainBackground();
-#endif
-    playerMenu.SetCenter(-.42f);
-    uMenuItemExit back(&playerMenu,tOutput("back"),tOutput("return to settings."));
-#else
     uMenu playerMenu(name);
-#endif
 
     uMenu camera_menu("$player_camera_text");
-#ifdef AA_LIGHT_EDITION
-    uMenu colours(tOutput("colours"),false);
-#ifndef DEDICATED
-    camera_menu.SetPlainBackground();colours.SetPlainBackground();
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    uMenuItemToggle predict(&playerMenu,tOutput("predict objects"),tOutput("use the original object prediction setting."),sr_predictObjects);
 #endif
-    colours.SetCenter(-.42f);
-    uMenuItemExit colourBack(&colours,tOutput("back"),tOutput("return to player & controls."));
-    ArmageTron_color_menuitem B(&colours,"$player_blue_text","$player_blue_help",p->rgb,2);
-    ArmageTron_color_menuitem G(&colours,"$player_green_text","$player_green_help",p->rgb,1);
-    ArmageTron_color_menuitem R(&colours,"$player_red_text","$player_red_help",p->rgb,0);
-#ifndef DEDICATED
-    extern void se_LightCameraMenu();
-    uMenuItemFunction cm(&playerMenu,tOutput("camera setup"),tOutput("height, distance, angle and fov. changes apply immediately."),se_LightCameraMenu);
-#else
-    uMenuItemSubmenu cm(&playerMenu,&camera_menu,"$player_camera_help");
-#endif
-    uMenuItemFunctionInt binds(&playerMenu,tOutput("binds"),tOutput("change your keys and mouse controls."),&su_InputConfig,0);
-    uMenuItemToggle predict(&playerMenu,tOutput("predict objects"),tOutput("on reduces apparent network lag; off follows server timing. changes apply immediately."),sr_predictObjects);
-    uMenuItemSubmenu colourEntry(&playerMenu,&colours,tOutput("choose your bike colour."));
-#else
+
     uMenu chat_menu("$player_chat_text");
     //  name.Clear();
     chat_menu.SetCenter(-.5);
 
     uMenuItemString *ic[MAX_INSTANT_CHAT];
+
+    ePlayer *p = ePlayer::PlayerConfig(Player);
+    if (!p)
+        return;
 
     int i;
     for(i=MAX_INSTANT_CHAT-1;i>=0;i--){
@@ -1056,9 +1011,8 @@ void sg_PlayerMenu(int Player){
     uMenuItemFunctionInt inc(&playerMenu,"$player_input_text",
                              "$player_input_help",
                              &su_InputConfig,Player);
-#endif
 
-#ifndef AA_LIGHT_EDITION
+
     camera_menu.SetCenter(.3);
 
     uMenuItemToggle cam_glance
@@ -1138,23 +1092,16 @@ void sg_PlayerMenu(int Player){
     cam_s.NewChoice("$player_camera_initial_smrt_text","$player_camera_initial_smrt_help",CAMERA_SMART);
     cam_s.NewChoice("$player_camera_initial_ext_text","$player_camera_initial_ext_help",CAMERA_FOLLOW);
     cam_s.NewChoice("$player_camera_initial_free_text","$player_camera_initial_free_help",CAMERA_FREE);
-#endif
 
-#ifdef AA_LIGHT_EDITION
-    uMenuItemString n(&playerMenu,tOutput("name"),tOutput("your name in matches and chat."),p->name,16);
-#else
     uMenuItemString n(&playerMenu,
                       "$player_name_text",
                       "$player_name_help",
                       p->name, 16);
-#endif
 
     playerMenu.Enter();
 
-#ifndef AA_LIGHT_EDITION
     for(i=MAX_INSTANT_CHAT-1; i>=0; i--)
         delete ic[i];
-#endif
 
 
     // request network synchronisation if the server can handle it
@@ -1191,9 +1138,6 @@ VOIDFUNC viewport_menu_x;
 
 
 void sg_PlayerMenu(){
-#ifdef AA_LIGHT_EDITION
-    sg_PlayerMenu(0);
-#else
     uMenu Player_men("$player_mainmenu_text");
 
 
@@ -1229,7 +1173,6 @@ void sg_PlayerMenu(){
     for(i=MAX_VIEWPORTS-1;i>=0;i--){
         delete names[i];
     }
-#endif
 }
 
 
@@ -1283,107 +1226,6 @@ static bool con_func(REAL x){
 static bool toggle_fullscreen_func( REAL x )
 {
 #ifndef DEDICATED
-#if defined(__EMSCRIPTEN__) && !defined(AA_WEB_KEEP_FULLSCREEN_TOGGLE)
-    // IN THE BROWSER, TOGGLE_FULLSCREEN MEANS THE BROWSER'S FULLSCREEN.
-    //
-    // The key stays bound. config/default.cfg binds this action to keycodes
-    // 319, 110 ('n') and 102 ('f'), those binds persist into user.cfg on first
-    // use, and players have had them for twenty years. What changes is what
-    // they DO.
-    //
-    // WHAT THE CODE BELOW THIS BLOCK DOES, AND WHY IT IS WRONG HERE. It flips
-    // currentScreensetting.fullscreen and calls sr_ReinitDisplay(). Emscripten
-    // ignores the SDL_FULLSCREEN bit entirely, so no window ever becomes
-    // fullscreen -- but the flag is not inert, because it selects WHICH
-    // resolution setting the game reads: lowlevel_sr_InitDisplay takes
-    // currentScreensetting.res when it is set and windowSize when it is not
-    // (the same asymmetry that makes "Window Size" the dead row in the
-    // resolution menu -- docs/evidence/m5-defect-a-resolution). So the key
-    // re-inits the display INTO A STORED SIZE NOBODY CHOSE, throwing away the
-    // canvas size web/shell.html established from the viewport before boot.
-    // Measured, not argued: with this block compiled out, pressing 'n' during
-    // play moves the canvas from 1024x768 to 640x480
-    // (docs/evidence/m5-startup, armagetronad-fstoggle.html).
-    //
-    // THE BACKING STORE IS DELIBERATELY NOT TOUCHED. Browser fullscreen is
-    // presentation: the page's CSS stretches the existing drawing buffer to the
-    // screen. Resizing the buffer here would mean SDL_SetVideoMode again, which
-    // is the sr_ReinitDisplay path this whole change exists to leave alone.
-    //
-    // THE GESTURE QUESTION, WHICH IS THE ONE THAT DECIDES WHETHER THIS WORKS.
-    // requestFullscreen() needs transient user activation -- it must run inside
-    // the browser's own event handler. This game does not process keys there:
-    // SDL's DOM listener queues the event and the game reads it out of its own
-    // loop one or more Asyncify yields later, so by the time this function runs
-    // the handler has long returned. Whether the activation survives that is a
-    // fact about the browser, not something to reason about, so the JS below
-    // reports the outcome of the promise on a [FSKEY] line and
-    // web/tools/fullscreen-key-gate.steps reads it. A rejection is not
-    // swallowed and is not turned into a red banner either: the .catch() is
-    // what keeps an unhandled rejection out of shell.html's
-    // window.onunhandledrejection.
-    //
-    // MEASURED ANSWER: THE ACTIVATION SURVIVES. From the DOM keydown to this
-    // function is 7-16 ms in Chrome -- the game reads its queued key inside the
-    // same frame -- and `requestFullscreen` RESOLVES about 130 ms later.
-    // Pressing the key again exits. Chrome's activation window is five seconds
-    // and this uses about three thousandths of it, so there is a lot of margin;
-    // it is still worth re-measuring if the frame loop ever gets slower.
-    //
-    // ONLY 'n' REACHES THIS FUNCTION. 'f' DOES NOT, AND THAT IS OLDER THAN THIS
-    // CHANGE. Measured in the same runs: DOM keyCode 70 arrives, Emscripten's
-    // SDL.lookupKeyCodeForEvent turns it into keysym 102, the persisted
-    // /persist/var/user.cfg contains `KEYBOARD 102 PLAYER_BIND
-    // TOGGLE_FULLSCREEN 0` -- and this function is not entered at all, not even
-    // with x <= 0 (probed with an unconditional log at the top). Keysym 110
-    // ('n') on the same line shape does enter it, twice, x=1 then x=-1. The
-    // control build that still runs the sr_ReinitDisplay body behaves
-    // identically -- 'f' does nothing there either while 'n' resizes the canvas
-    // to 640x480 -- so whatever swallows keysym 102 predates M5 task 5 and is
-    // not caused by it. It is NOT the dead 313-322 range uInput.cpp documents
-    // (that is keysym 319, the third bind). Unresolved; the two candidates
-    // worth checking first are config/keys_cursor.cfg and
-    // config/keys_cursor_single.cfg, which both rebind 102 to a player action,
-    // and whatever else can write keymap[102] after the config load.
-    if ( x > 0 )
-    {
-        EM_ASM({
-            try {
-                console.log('[FSKEY] TOGGLE_FULLSCREEN: action fired at '
-                            + Math.round(performance.now()) + 'ms, fullscreenElement='
-                            + (document.fullscreenElement ? document.fullscreenElement.tagName : 'null'));
-                if (document.fullscreenElement) {
-                    document.exitFullscreen();
-                    console.log('[FSKEY] TOGGLE_FULLSCREEN: exitFullscreen requested');
-                } else {
-                    var p = document.documentElement.requestFullscreen();
-                    if (p && p.then) {
-                        p.then(function() { console.log('[FSKEY] TOGGLE_FULLSCREEN: requestFullscreen RESOLVED'); }
-                             , function(e) { console.log('[FSKEY] TOGGLE_FULLSCREEN: requestFullscreen REJECTED: ' + e); });
-                    } else {
-                        console.log('[FSKEY] TOGGLE_FULLSCREEN: requestFullscreen returned no promise');
-                    }
-                }
-            } catch (e) {
-                console.log('[FSKEY] TOGGLE_FULLSCREEN: requestFullscreen THREW: ' + e);
-            }
-        });
-    }
-
-    // The guard is __EMSCRIPTEN__ inside the existing #ifndef DEDICATED, so the
-    // dedicated server's preprocessed output is unchanged -- verified by md5,
-    // not argued.
-    //
-    // AA_WEB_KEEP_FULLSCREEN_TOGGLE IS A CONTROL-BUILD SWITCH AND NOTHING ELSE,
-    // same shape as AA_WEB_YIELD_AFTER_PERFRAME in rSysdep.cpp. It is never
-    // defined by the `client` target; web/Makefile's `client-fullscreentoggle`
-    // target defines it to link a second page that still runs the
-    // sr_ReinitDisplay body below. Without that page, "pressing f no longer
-    // resizes the canvas" is an absence rather than a measurement -- it cannot
-    // tell a changed action apart from a key that never reached the game at
-    // all.
-    return true;
-#endif
 #ifdef DEBUG
     // don't toggle fullscreen while playing back in debug mode, that's annoying
     if ( tRecorder::IsPlayingBack() )

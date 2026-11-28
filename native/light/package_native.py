@@ -37,7 +37,8 @@ def main():
     manifest=json.loads((build/'build-manifest.json').read_text())
     assert not manifest['smoke_driver'], 'Never distribute the test driver'
     program=manifest['executable'];assert hashlib.sha256((build/program).read_bytes()).hexdigest()==manifest['sha256']
-    name='detached-Windows-preview-30' if args.variant=='Light' else 'Armagetron-Classic'
+    subprocess.run([os.sys.executable,str(ROOT/'native/classic-ui/verify_upstream.py')],check=True)
+    name='retrocycles-classic-ui-preview-01' if args.variant=='Light' else 'Armagetron-Classic'
     # Fresh generation, never copy a developer/user profile into the deliverable.
     staging=WORK/'packages'/name
     if staging.exists():
@@ -45,28 +46,34 @@ def main():
         shutil.rmtree(staging)
     staging.mkdir(parents=True)
     stage(staging,args.variant)
+    for folder in ['config','models','sound','textures']:
+        for source in (ROOT/folder).rglob('*'):
+            if source.is_file():
+                target=staging/source.relative_to(ROOT)
+                assert source.read_bytes()==target.read_bytes(), 'Runtime asset changed: '+str(source)
+    assert not any((staging/'profile').rglob('*')), 'Runtime must start with an empty profile'
     shutil.copytree(ROOT/'native/light/licenses',staging/'licenses',dirs_exist_ok=True)
     shutil.copy2(build/program,staging/program)
     shutil.copy2(build/'build-manifest.json',staging/'build-manifest.json')
     for source,target in [('README.md','READ-ME.txt'),('ASSETS.md','ASSETS.txt')]:
         shutil.copy2(ROOT/'native/light'/source,staging/target)
-    shutil.copy2(ROOT/'docs/evidence/native-light/acceptance.txt',staging/'VERIFICATION.txt')
+    shutil.copy2(ROOT/'docs/evidence/classic-ui/acceptance.txt',staging/'VERIFICATION.txt')
     imports=validate_dlls(staging,program)
     (staging/'runtime-dependencies.json').write_text(json.dumps(imports,indent=2))
     with zipfile.ZipFile(destination/(name+'.zip'),'w',zipfile.ZIP_DEFLATED) as z:
         archive_tree(z,staging,name)
-    with zipfile.ZipFile(destination/'detached-native-source-30.zip','w',zipfile.ZIP_DEFLATED) as z:
-        # Include all native build inputs, including generated art and its generator.
+    with zipfile.ZipFile(destination/'retrocycles-classic-ui-source-01.zip','w',zipfile.ZIP_DEFLATED) as z:
+        # Complete native build inputs and pinned dependency sources.
         for folder in ['src','config','language','resource','models','sound','textures','native','batch']:
-            archive_tree(z,ROOT/folder,'detached-source/armagetronad-web/'+folder)
-        for filename in ['COPYING.txt','README','README.md','AUTHORS','configure.ac','Makefile.am']:
-            if (ROOT/filename).exists(): z.write(ROOT/filename,'detached-source/armagetronad-web/'+filename)
+            archive_tree(z,ROOT/folder,'retrocycles-source/armagetronad/'+folder)
+        for filename in ['COPYING.txt','README','README.md','AUTHORS','configure.ac','Makefile.am','.gitattributes']:
+            if (ROOT/filename).exists(): z.write(ROOT/filename,'retrocycles-source/armagetronad/'+filename)
         for dep in ['build_codeblocks','winlibs']:
-            archive_tree(z,WORK/dep,'detached-source/'+dep,omit=('.source-revision',))
+            archive_tree(z,WORK/dep,'retrocycles-source/'+dep,omit=('.source-revision',))
             revision=(WORK/dep/'.source-revision').read_text().strip() if (WORK/dep/'.source-revision').exists() else subprocess.check_output(['git','-C',str(WORK/dep),'rev-parse','HEAD'],text=True).strip()
-            z.writestr('detached-source/'+dep+'/.source-revision',revision)
-        archive_tree(z,ROOT/'docs/evidence/native-light','detached-source/armagetronad-web/docs/evidence/native-light')
-        z.writestr('detached-source/BUILD.txt','Read armagetronad-web/native/light/README.md. Dependencies are included; bootstrap.ps1 downloads the SHA256-pinned compiler.\n')
+            z.writestr('retrocycles-source/'+dep+'/.source-revision',revision)
+        archive_tree(z,ROOT/'docs/evidence/classic-ui','retrocycles-source/armagetronad/docs/evidence/classic-ui')
+        z.writestr('retrocycles-source/BUILD.txt','Read armagetronad/native/light/README.md. Dependencies are included; bootstrap.ps1 downloads the SHA256-pinned compiler.\n')
     print('Runtime closure validated. Packaged '+str(destination/(name+'.zip')))
 
 if __name__=='__main__': main()

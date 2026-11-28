@@ -44,24 +44,26 @@ def build_project(name, variant, debug=False, smoke=False):
         ET.SubElement(project, 'Unit', filename='../armagetronad/src/tron/gParticles.cpp')
         if name == 'Armagetron' and variant == 'Light':
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rLightFont.cpp'))
-            ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rLightRenderer.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rLightUI.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rLightSettings.cpp'))
+            ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicImport.cpp'))
+            ET.SubElement(project,'Unit',filename=str(ROOT/'src/ui/uLegacyImport.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/tron/gLightHUD.cpp'))
         if smoke and name == 'Armagetron':
-            ET.SubElement(project, 'Unit', filename=str(ROOT / 'native/light/tests/smoke.cpp'))
+            ET.SubElement(project, 'Unit', filename=str(ROOT / 'native/classic-ui/smoke.cpp'))
     target = project.find('Build/Target')
     out_dir = WORK / 'native-build' / (variant + ('Smoke' if smoke else 'Server' if name=='Dedicated' else 'Release')) if game else DEPS
     obj_dir = out_dir / 'obj' / name
     obj_dir.mkdir(parents=True, exist_ok=True)
     output_name = next(x.get('output') for x in target.findall('Option') if x.get('output'))
     output = out_dir / Path(output_name.replace('\\', '/')).name
-    if name == 'Armagetron' and variant == 'Light': output = out_dir / 'detached.exe'
+    if name == 'Armagetron' and variant == 'Light': output = out_dir / 'retrocycles.exe'
     options = project.findall('Compiler/Add') + target.findall('Compiler/Add')
     flags = [x.get('option') for x in options if x.get('option')]
     flags = [x for x in flags if x not in ('-std=gnu++0x', '-W', '-O2', '-O')]
     flags += ['-O0', '-g'] if debug else ['-O2']
     flags += ['-fcommon', '-Wno-deprecated-declarations']
+    if game: flags += ['-ffile-prefix-map=' + str(ROOT) + '=armagetronad', '-DTRUE_ARMAGETRONAD_VERSION="0.2.9.3.1"']
     if name in ('ZThread','Dedicated'):
         # Legacy ZThread templates return a value from void; accepted by its original compiler.
         flags += ['-fpermissive']
@@ -120,7 +122,7 @@ def build_project(name, variant, debug=False, smoke=False):
         elif name == 'Armagetron':
             cmd += ['-mwindows']
         cmd += libraries
-        if name == 'Armagetron' and variant == 'Light': cmd += ['-ldwrite']
+        if name == 'Armagetron' and variant == 'Light': cmd += ['-ldwrite','-lole32','-luuid','-ladvapi32']
     run(cmd, obj_dir / 'link.log')
     print(f'Built {output}', flush=True)
     return output
@@ -143,8 +145,7 @@ def stage(output, variant):
         shutil.copytree(ROOT / 'resource/included', output / 'resource/included', dirs_exist_ok=True)
     # Upstream Windows staging uses these templates directly.
     for folder, filename in [('config', 'aiplayers.cfg'), ('language', 'languages.txt')]:
-        if not (output / folder / filename).exists():
-            shutil.copyfile(ROOT / folder / (filename + '.in'), output / folder / filename)
+        shutil.copyfile(ROOT / folder / (filename + '.in'), output / folder / filename)
     for p in DEPS.glob('*.dll'):
         shutil.copy2(p, output / p.name)
     for p in (WORK / 'winlibs').rglob('*.dll'):
@@ -152,102 +153,16 @@ def stage(output, variant):
     shutil.copy2(ROOT / 'COPYING.txt', output / 'COPYING.txt')
     for p in (output / 'language').glob('*.txt*'):
         text = p.read_text(encoding='latin1')
-        text=text.replace('@progtitle@', 'detached' if variant == 'Light' else 'Armagetron Advanced').replace('@progname@','armagetronad')
-        if variant=='Light':
-            # Lowercase translation templates before user names/chat are substituted.
-            # Keep locale identifiers, include paths, colour codes and escapes intact.
-            result=[]
-            for line in text.splitlines(keepends=True):
-                match=re.match(r'(\s*[^\s#]+\s+)(.*?)(\r?\n)?$',line)
-                if match and match[1].strip().lower() not in ('language','include','encoding'):
-                    parts=re.split(r'(0x(?:[0-9a-fA-F]{6}|RESETT)|\\.)',match[2])
-                    value=''.join(part if i%2 else part.lower() for i,part in enumerate(parts))
-                    line=match[1]+value+(match[3] or '')
-                result.append(line)
-            text=''.join(result)
-            text=re.sub(r'(?m)^game_name\s+.*$', 'game_name detached', text)
+        text=text.replace('@progtitle@', 'retrocycles' if variant == 'Light' else 'Armagetron Advanced').replace('@progname@','armagetronad')
         p.write_text(text, encoding='latin1')
     if variant == 'Light':
-        # Remove only Look controls; Glance controls remain bindable.
-        for cfg in (output / 'config').rglob('*.cfg'):
-            lines=cfg.read_text(encoding='latin1').splitlines(keepends=True)
-            cfg.write_text(''.join(line for line in lines if not re.search(r'\bPLAYER_BIND\s+(LOOK_LEFT|LOOK_RIGHT|BANK_UP|BANK_DOWN)\b',line)),encoding='latin1')
-        # settings.cfg loads after user.cfg. Its legacy camera defaults would
-        # otherwise overwrite the saved sliders on every launch.
-        visual=output / 'config/settings_visual.cfg'
-        owned={'CAMERA_CUSTOM_BACK','CAMERA_CUSTOM_RISE','CAMERA_CUSTOM_PITCH',
-               'CAMERA_CUSTOM_BACK_FROMSPEED','CAMERA_CUSTOM_RISE_FROMSPEED','CAMERA_CUSTOM_TURN_SPEED',
-               'CAMERA_GLANCE_BACK','CAMERA_GLANCE_RISE','CAMERA_GLANCE_PITCH',
-               'CAMERA_GLANCE_BACK_FROMSPEED','CAMERA_GLANCE_RISE_FROMSPEED'}
-        visual.write_text(''.join(line for line in visual.read_text().splitlines(keepends=True)
-                                  if not line.split() or line.split()[0].upper() not in owned))
-        for folder in ('textures','models','sound','fonts'):
-            shutil.copytree(ROOT / 'native/light/assets' / folder, output / folder, dirs_exist_ok=True)
-        (output / 'config/autoexec.cfg').write_text('''# Presentation only; original match/physics settings are retained.
-FLOOR_RED .938
-FLOOR_GREEN .961
-FLOOR_BLUE .982
-GRID_SIZE 8
-FLOOR_DETAIL 2
-FLOOR_MIRROR 0
-UPPER_SKY 0
-LOWER_SKY 0
-SKY_WOBBLE 0
-MOVIEPACK 0
-USE_DISPLAYLISTS 0
-FILTER_COLOR_SERVER_NAMES 0
-FILTER_DARK_COLOR_SERVER_NAMES 0
-FONT_BIG_THRESHOLD_WIDTH 0
-FONT_BIG_THRESHOLD_HEIGHT 0
-CUSTOM_SCREEN_WIDTH 1280
-CUSTOM_SCREEN_HEIGHT 720
-SHOW_FPS 0
-HIGH_RIM 0
-SPARKS 0
-EXPLOSION 0
-ZONE_ALPHA .3
-ZONE_HEIGHT .3
-''')
-        with (output / 'config/default.cfg').open('a') as f:
-            f.write('''\n# Initial edition preferences. Saved user choices take precedence on later launches.
-FULLSCREEN 0
-ARMAGETRON_WINDOWSIZE 14
-ARMAGETRON_WINDOWSIZE_W 1280
-ARMAGETRON_WINDOWSIZE_H 720
-COLOR_R_1 3
-COLOR_G_1 5
-COLOR_B_1 13
-SOUND_QUALITY 3
-SOUND_CHANNELS 2
-START_CAM_1 1
-START_FOV_1 85
-CAMERA_CUSTOM_RISE 19.5
-CAMERA_CUSTOM_BACK 20
-CAMERA_CUSTOM_PITCH -0.75
-CAMERA_GLANCE_BACK 20
-CAMERA_GLANCE_RISE 19.5
-CAMERA_GLANCE_PITCH -0.75
-CAMERA_CUSTOM_TURN_SPEED 4
-CAMERA_CUSTOM_BACK_FROMSPEED .5
-CAMERA_CUSTOM_RISE_FROMSPEED .4
-CAMERA_GLANCE_BACK_FROMSPEED .5
-CAMERA_GLANCE_RISE_FROMSPEED .4
-INCLUDE keys_cursor.cfg
-CYCLE_TURN_LEFT_TOOLTIP 0 0 0 0 0
-CYCLE_TURN_RIGHT_TOOLTIP 0 0 0 0 0
-CYCLE_BRAKE_TOOLTIP 0 0 0 0 0
-GLANCE_BACK_TOOLTIP 0 0 0 0 0
-GLANCE_LEFT_TOOLTIP 0 0 0 0 0
-GLANCE_RIGHT_TOOLTIP 0 0 0 0 0
-SWITCH_VIEW_TOOLTIP 0 0 0 0 0
-CHAT_TOOLTIP 0 0 0 0 0
-INGAME_MENU_TOOLTIP 0 0 0 0 0
-''')
+        # Only the new font is overlaid. World assets and defaults are stock.
+        shutil.copytree(ROOT / 'native/light/assets/fonts', output / 'fonts', dirs_exist_ok=True)
     (output / 'profile').mkdir(exist_ok=True)
-    program='detached.exe' if variant=='Light' else 'armagetronad.exe'
+    program='retrocycles.exe' if variant=='Light' else 'armagetronad.exe'
     (output / 'Launch.cmd').write_text('@echo off\ncd /d "%~dp0"\nstart "" '+program+' --datadir . --userdatadir profile --userconfigdir profile\n')
     if variant=='Light':
-        (output / 'Diagnose-kills.cmd').write_text('@echo off\ncd /d "%~dp0"\nset DETACHED_KILL_DIAGNOSTICS=1\nstart "" detached.exe --datadir . --userdatadir profile --userconfigdir profile\n')
+        (output / 'Diagnose-kills.cmd').write_text('@echo off\ncd /d "%~dp0"\nset RETROCYCLES_KILL_DIAGNOSTICS=1\nstart "" retrocycles.exe --datadir . --userdatadir profile --userconfigdir profile\n')
 
 
 
@@ -274,6 +189,7 @@ def main():
     (exe.parent / ('dedicated-manifest.json' if args.dedicated else 'build-manifest.json')).write_text(json.dumps({
         'variant': args.variant, 'compiler': run([BIN / 'g++.exe', '--version']).splitlines()[0],
         'source_revision': revision, 'modified_source': dirty, 'architecture':'x86',
+        'upstream_release':'0.2.9.3.1', 'upstream_commit':lock['source_base'],
         'build_codeblocks':lock['build_codeblocks'], 'winlibs':lock['winlibs'],
         'smoke_driver':args.smoke, 'configuration':'Debug' if args.debug else 'Release',
         'executable': exe.name, 'sha256': hashlib.sha256(exe.read_bytes()).hexdigest(),

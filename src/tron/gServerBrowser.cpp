@@ -417,7 +417,10 @@ void gServerMenu::InvalidateRows()
 void gServerMenu::SortBy(int key)
 {
     if(sortKey_==key) sortAscending_=!sortAscending_;
-    else {sortKey_=key;sortAscending_=key==nServerInfo::KEY_PING;}
+    else {
+        sortKey_=key;
+        sortAscending_=key==nServerInfo::KEY_PING || key==nServerInfo::KEY_NAME;
+    }
     searchFocused_=false;
     Update();
     selected=items.Len()-1;
@@ -456,6 +459,8 @@ void gServerMenu::HandleEvent( SDL_Event event )
             }
             searchFocused_=false;
             if(y>=.50f && y<=.57f) {
+                if(x>=-.925f && x<.105f) {SortBy(nServerInfo::KEY_NAME);return;}
+                if(x>=.105f && x<.36f) {SortBy(nServerInfo::KEY_SCORE);return;}
                 if(x>=.36f && x<=.62f) {SortBy(nServerInfo::KEY_PING);return;}
                 if(x>=.64f && x<=.925f) {SortBy(nServerInfo::KEY_USERS);return;}
                 if(x>=-.925f && x<=.925f) return;
@@ -501,6 +506,8 @@ void gServerMenu::HandleEvent( SDL_Event event )
         }
         if(key.sym==SDLK_LEFT) {SortBy(nServerInfo::KEY_PING);return;}
         if(key.sym==SDLK_RIGHT) {SortBy(nServerInfo::KEY_USERS);return;}
+        if((key.mod & KMOD_CTRL) && key.sym==SDLK_n) {SortBy(nServerInfo::KEY_NAME);return;}
+        if((key.mod & KMOD_CTRL) && key.sym==SDLK_s) {SortBy(nServerInfo::KEY_SCORE);return;}
         if(key.sym==SDLK_m) {FriendsToggle();Update();return;}
     }
 #else
@@ -565,6 +572,7 @@ void gServerMenu::Update()
     const int fromTop=std::max(0,items.Len()-1-selected);
     std::vector<gServerInfo*> servers;
     bool friendFound=false;
+    nServerInfo::CalcScoreAll();
     for(gServerInfo* run=gServerInfo::GetFirstServer();run;run=run->Next()) {
         run->show=!getFriendsEnabled();
         if(getFriendsEnabled()) {
@@ -595,7 +603,11 @@ void gServerMenu::Update()
             return sortAscending_ ? a->Users()<b->Users() : a->Users()>b->Users();
         if(sortKey_==nServerInfo::KEY_PING && a->Ping()!=b->Ping())
             return sortAscending_ ? a->Ping()<b->Ping() : a->Ping()>b->Ping();
-        return sg_BrowserSearchText(a->GetName())<sg_BrowserSearchText(b->GetName());
+        if(sortKey_==nServerInfo::KEY_SCORE && a->Score()!=b->Score())
+            return sortAscending_ ? a->Score()<b->Score() : a->Score()>b->Score();
+        const auto nameA=sg_BrowserSearchText(a->GetName());
+        const auto nameB=sg_BrowserSearchText(b->GetName());
+        return (sortKey_==nServerInfo::KEY_NAME && !sortAscending_) ? nameA>nameB : nameA<nameB;
     });
     visibleServers_=static_cast<int>(servers.size());
 
@@ -787,7 +799,7 @@ static void sg_BrowserText(REAL x,REAL y,REAL height,char const* value,REAL widt
 void gServerMenu::RenderChrome()
 {
     const REAL aspect=rTextField::AspectWidthMultiplier();
-    const tColor muted(.40f,.45f,.51f,1), ink(.135f,.145f,.165f,1), accent(.20f,.49f,.40f,1);
+    const tColor muted(.57f,.64f,.76f,1), ink(.88f,.91f,.97f,1), accent(.88f,.30f,.30f,1);
     rTextField::SetBlendColor(tColor(1,1,1,1));
     rTextField::SetDefaultColor(muted);
     tString count;
@@ -797,9 +809,9 @@ void gServerMenu::RenderChrome()
     sg_BrowserText(-.9f,.735f,.028f,count);
     sr_LightBrowserActivity(continuePoll);
 
-    aaLightRect(-.925f*aspect,.61f,.925f*aspect,.70f,.924f,.927f,.877f);
+    aaLightRect(-.925f*aspect,.61f,.925f*aspect,.70f,.035f,.045f,.075f);
     aaLightRect(-.925f*aspect,.61f,.925f*aspect,.613f,
-                searchFocused_ ? .20f : .76f,searchFocused_ ? .49f : .81f,searchFocused_ ? .40f : .73f);
+                searchFocused_ ? .88f : .16f,searchFocused_ ? .30f : .20f,searchFocused_ ? .30f : .29f);
     rTextField::SetDefaultColor(search_.empty() ? muted : ink);
     const REAL searchHeight=.038f;
     std::string visible=search_;
@@ -809,41 +821,43 @@ void gServerMenu::RenderChrome()
     visible=search_.substr(start);
     if(searchFocused_ && searchSelectAll_ && !search_.empty()) {
         const REAL width=std::min(1.57f*aspect,sr_LightTextWidth(visible.c_str(),searchHeight));
-        aaLightRect(-.89f*aspect,.634f,-.89f*aspect+width,.678f,.77f,.85f,.77f);
+        aaLightRect(-.89f*aspect,.634f,-.89f*aspect+width,.678f,.15f,.22f,.36f);
     }
     sg_BrowserText(-.89f,.655f,searchHeight,search_.empty() ? "search servers or players" : visible.c_str(),1.56f);
     if(searchFocused_ && !searchSelectAll_) {
         const REAL cursor=-.89f*aspect+sr_LightTextWidth(search_.substr(start,searchCursor_-start).c_str(),searchHeight);
-        aaLightRect(cursor,.638f,cursor+2.f/sr_screenWidth,.675f,.20f,.49f,.40f);
+        aaLightRect(cursor,.638f,cursor+2.f/sr_screenWidth,.675f,.88f,.30f,.30f);
     }
     rTextField::SetDefaultColor(muted);
     sg_BrowserText(.85f,.655f,.030f,search_.empty() ? "/" : "x",.05f);
 
-    sg_BrowserText(-.9f,.535f,.031f,"server",1.2f);
     const auto sortLabel=[&](int key,REAL x,char const* label) {
         const bool active=sortKey_==key;
-        if(active) aaLightRect((x-.025f)*aspect,.504f,(x+.20f)*aspect,.566f,.85f,.89f,.83f);
+        if(active) aaLightRect((x-.025f)*aspect,.504f,(x+.20f)*aspect,.566f,.12f,.16f,.25f);
         rTextField::SetDefaultColor(active ? accent : muted);
         sg_BrowserText(x,.535f,.031f,label,.15f);
         if(active) {
             const REAL cx=(x+.153f)*aspect,cy=.535f,dy=sortAscending_ ? .006f : -.006f;
-            glDisable(GL_TEXTURE_2D);glColor4f(.20f,.49f,.40f,1);
+            glDisable(GL_TEXTURE_2D);glColor4f(.88f,.30f,.30f,1);
             BeginTriangles();glVertex2f(cx-.006f*aspect,cy-dy);glVertex2f(cx+.006f*aspect,cy-dy);glVertex2f(cx,cy+dy);RenderEnd(true);
         }
     };
+    sortLabel(nServerInfo::KEY_NAME,-.90f,"server");
+    sortLabel(nServerInfo::KEY_SCORE,.13f,"score");
     sortLabel(nServerInfo::KEY_PING,.40f,"ping");
     sortLabel(nServerInfo::KEY_USERS,.69f,"users");
-    aaLightRect(-.925f*aspect,.49f,.925f*aspect,.492f,.80f,.82f,.76f);
+    aaLightRect(-.925f*aspect,.49f,.925f*aspect,.492f,.16f,.20f,.29f);
     rTextField::SetDefaultColor(muted);
-    sg_BrowserText(-.9f,-.935f,.026f,"click a server to join   /   scroll to browse   /   r to refresh   /   esc to return",1.82f);
+    sg_BrowserText(-.9f,-.905f,.026f,"click a server to join   /   scroll to browse   /   r to refresh   /   esc to return",1.82f);
+    sg_BrowserText(-.9f,-.955f,.026f,"ctrl+n sort by name   /   ctrl+s sort by score   /   + or - adjust server score bias",1.82f);
 }
 
 void gServerMenu::RenderDetails(gServerInfo const* server)
 {
     const REAL aspect=rTextField::AspectWidthMultiplier();
-    aaLightRect(-.925f*aspect,-.68f,.925f*aspect,-.678f,.80f,.82f,.76f);
+    aaLightRect(-.925f*aspect,-.68f,.925f*aspect,-.678f,.16f,.20f,.29f);
     rTextField::SetBlendColor(tColor(1,1,1,1));
-    rTextField::SetDefaultColor(tColor(.40f,.45f,.51f,1));
+    rTextField::SetDefaultColor(tColor(.57f,.64f,.76f,1));
     if(!server) {
         sg_BrowserText(-.9f,-.735f,.031f,HasSearch() ? "try another search or clear the field" : "refresh to check for available servers",1.8f);
         return;
@@ -878,7 +892,8 @@ void gServerMenu::Render(REAL y,
         tString name=servername.Len()>1 ? servername : tString(tOutput("$network_master_unknown"));
         // Names keep the server author's colors and casing. Only browser chrome
         // is lowercase; the numeric columns have fixed proportional-font bounds.
-        sg_BrowserText(-.9f,y,text_height,name,1.22f);
+        sg_BrowserText(-.9f,y,text_height,name,.98f);
+        sg_BrowserText(.13f,y,text_height,score,.22f);
         sg_BrowserText(.40f,y,text_height,ping,.22f);
         sg_BrowserText(.69f,y,text_height,users,.21f);
         return;
@@ -931,8 +946,8 @@ void gServerMenu::Render(REAL y,
 {
     tColoredString highlight, normal;
 #ifdef AA_LIGHT_EDITION
-    highlight << tColoredString::ColorString(.20f,.49f,.40f);
-    normal << tColoredString::ColorString(.40f,.45f,.51f);
+    highlight << tColoredString::ColorString(.88f,.30f,.30f);
+    normal << tColoredString::ColorString(.57f,.64f,.76f);
 #else
     highlight << tColoredString::ColorString( 1,.7,.7 );
     normal << tColoredString::ColorString( .7,.3,.3 );
@@ -972,17 +987,9 @@ void gServerMenu::Render(REAL y,
 }
 
 #endif /* DEDICATED */
-#ifdef AA_LIGHT_EDITION
-static bool sg_filterServernameColorStrings = false;
-#else
 static bool sg_filterServernameColorStrings = true;
-#endif
 static tSettingItem< bool > removeServerNameColors("FILTER_COLOR_SERVER_NAMES", sg_filterServernameColorStrings);
-#ifdef AA_LIGHT_EDITION
-static bool sg_filterServernameDarkColorStrings = false;
-#else
 static bool sg_filterServernameDarkColorStrings = true;
-#endif
 static tSettingItem< bool > removeServerNameDarkColors("FILTER_DARK_COLOR_SERVER_NAMES", sg_filterServernameDarkColorStrings);
 
 void gServerMenuItem::Render(REAL x,REAL y,REAL alpha, bool selected)
@@ -995,15 +1002,15 @@ void gServerMenuItem::Render(REAL x,REAL y,REAL alpha, bool selected)
     pointerValid=false;
     if(rowY>.451f || rowY<-.625f) return;
     if(!server) {
-        rTextField::SetDefaultColor(tColor(.40f,.45f,.51f,alpha));
+        rTextField::SetDefaultColor(tColor(.57f,.64f,.76f,alpha));
         sg_BrowserText(-.9f,rowY,.038f,browser->HasSearch() ? "no matching servers" : "no servers found",1.7f);
         return;
     }
     PointerBounds(-.925f*aspect,rowY-.039f,.925f*aspect,rowY+.039f);
     if(selected) sr_LightServerFocus(pointerLeft,pointerBottom,pointerRight,pointerTop,alpha);
-    rTextField::SetDefaultColor(tColor(.135f,.145f,.165f,alpha));
+    rTextField::SetDefaultColor(tColor(.88f,.91f,.97f,alpha));
     rTextField::SetBlendColor(tColor(1,1,1,1));
-    tString status,users,ping,name;
+    tString status,users,ping,name,score;
     if(server->Polling()) status="checking connection";
     else if(!server->Reachable()) status="unreachable";
     else if(server->Compatibility()!=nServerInfo::Compat_Ok) {
@@ -1016,11 +1023,12 @@ void gServerMenuItem::Render(REAL x,REAL y,REAL alpha, bool selected)
     if(server->Reachable()) {
         users<<server->Users()<<"/"<<server->MaxUsers();
         ping<<std::max(0,std::min(10000,static_cast<int>(server->Ping()*1000)))<<" ms";
-    } else {users="-";ping="-";}
+        score<<static_cast<int>(server->Score());
+    } else {users="-";ping="-";score="-";}
     if(sg_filterServernameColorStrings) name=tColoredString::RemoveColors(server->GetName(),false);
     else if(sg_filterServernameDarkColorStrings) name=tColoredString::RemoveColors(server->GetName(),true);
     else name=server->GetName();
-    browser->Render(rowY+(status.Len()>1 ? .011f : 0),name,tString(),users,ping);
+    browser->Render(rowY+(status.Len()>1 ? .011f : 0),name,score,users,ping);
     if(status.Len()>1) {
         rTextField::SetDefaultColor(tColor(.45f,.48f,.54f,alpha));
         sg_BrowserText(-.9f,rowY-.026f,.022f,status,1.21f);
@@ -1237,7 +1245,6 @@ bool gServerMenuItem::Event( SDL_Event& event )
         }
         switch (event.key.keysym.unicode)
         {
-#ifndef AA_LIGHT_EDITION
         case '+':
             if ( server )
             {
@@ -1258,7 +1265,6 @@ bool gServerMenuItem::Event( SDL_Event& event )
 
             return true;
             break;
-#endif
         case 'b':
             if ( server && !favorite_ )
             {
@@ -1477,7 +1483,7 @@ void gServerMenu::TestDraw()
     RenderDetails(static_cast<gServerMenuItem*>(items(selected))->GetServer());
     InvalidateRows();
     for(int i=items.Len()-1;i>=0;--i) items(i)->Render(center,YPos(i),1,i==selected);
-    rTextField::SetDefaultColor(tColor(.135f,.145f,.165f,1));
+    rTextField::SetDefaultColor(tColor(.88f,.91f,.97f,1));
     sg_BrowserText(-.9f,menuTop+.078f*1.2f,.078f*1.2f,sr_LightLower(tString(title)).c_str(),1.8f);
     menuentries=previousEntries;
     RenderEnd(true);
@@ -1585,7 +1591,40 @@ void aaTestBrowser15() {
         atTop();scrollDown();key(SDLK_LEFT);require(browser.TestSortKey()==nServerInfo::KEY_PING);
         atTop();scrollDown();key(SDLK_RIGHT);require(browser.TestSortKey()==nServerInfo::KEY_USERS);atTop();
 
+        scrollDown();key(SDLK_n,'n',KMOD_CTRL);
+        require(browser.TestSortKey()==nServerInfo::KEY_NAME && browser.TestSortAscending());
+        require(top()==servers[5].get()); // Amber Room, ignoring the leading color code
+        atTop();scrollDown();click(-.82f,.535f);
+        require(!browser.TestSortAscending() && top()==servers[2].get()); // Slow Lines
+        atTop();
+
+        // The combined score must include the stock bias, independently of population.
+        servers[7]->SetScoreBias(1000);
+        servers[8]->SetScoreBias(-1000);
+        scrollDown();key(SDLK_s,'s',KMOD_CTRL);
+        require(browser.TestSortKey()==nServerInfo::KEY_SCORE && !browser.TestSortAscending());
+        require(top()==servers[7].get());
+        atTop();scrollDown();click(.17f,.535f);
+        require(browser.TestSortAscending() && top()==servers[8].get());
+        atTop();
+        const REAL oldScore=servers[8]->Score();
+        key(SDLK_PLUS,'+');
+        require(servers[8]->GetScoreBias()==-990 && servers[8]->Score()==oldScore+10);
+        key(SDLK_MINUS,'-');
+        require(servers[8]->GetScoreBias()==-1000 && servers[8]->Score()==oldScore);
+        servers[7]->SetScoreBias(0);
+        servers[8]->SetScoreBias(0);
+        key(SDLK_RIGHT);
+
         click(-.4f,.655f);require(browser.TestSearchFocused());type("pREVIEW15");
+        require(browser.TestVisible()==22);
+        key(SDLK_n,'n',KMOD_CTRL);key(SDLK_s,'s',KMOD_CTRL);
+        require(browser.TestSearchFocused() && browser.TestSortKey()==nServerInfo::KEY_USERS);
+        auto searchSelection=static_cast<gServerMenuItem*>(browser.Item(browser.TestSelected()))->GetServer();
+        const int savedBias=searchSelection->GetScoreBias();
+        key(SDLK_PLUS,'+');
+        require(browser.TestVisible()==0 && searchSelection->GetScoreBias()==savedBias);
+        key(SDLK_BACKSPACE);
         require(browser.TestVisible()==22);
         key(SDLK_a,'a',KMOD_CTRL);type("no-such-server-9187");
         require(browser.TestVisible()==0 && browser.NumItems()==1);

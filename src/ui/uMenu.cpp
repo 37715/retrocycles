@@ -52,16 +52,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rLightUI.h"
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
 #include "eSound.h"
-static void lightMenuSound(bool activate) {
-    static eWavData focusWav("sound/focus.wav"), activateWav("sound/activate.wav");
-    static eSoundPlayer focus(focusWav), accept(activateWav);
-    static bool registered=false;
-    eSoundLocker lock;
-    try {
-        if(!registered) {focus.End();accept.End();focus.MakeGlobal();accept.MakeGlobal();registered=true;}
-        (activate ? accept : focus).Reset();
-    } catch(tException const&) { /* Feedback is optional if an asset cannot load. */ }
-}
+static void lightMenuSound(bool) {} // Original menus are silent.
+
 #endif
 
 FUNCPTR  uMenu::idle(NULL);
@@ -175,7 +167,8 @@ static REAL lastkey;
 static bool su_inMenu = false;
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
 static uMenu* su_currentMenu=0;
-bool uMenu::BackgroundHasArtwork() {return !su_currentMenu || (!su_currentMenu->plainBackground && (tString(su_currentMenu->title)=="detached" || tString(su_currentMenu->title)=="play"));}
+static const char* const su_productName = "retrocycles";
+bool uMenu::BackgroundHasArtwork() {return !su_currentMenu || (!su_currentMenu->plainBackground && (tString(su_currentMenu->title)==su_productName || tString(su_currentMenu->title)=="play"));}
 #endif
 #ifdef AA_TEST_DRIVER
 uMenu* aa_testMenu=0;
@@ -199,7 +192,7 @@ void uMenu::OnEnter(){
         PointerScope():inMenu(su_inMenu),cursor(SDL_ShowCursor(SDL_QUERY)) {
             SDL_ShowCursor(SDL_ENABLE);
         }
-        ~PointerScope() {su_inMenu=inMenu; SDL_ShowCursor(SDL_ENABLE);}
+        ~PointerScope() {su_inMenu=inMenu; SDL_ShowCursor(cursor);}
     } pointerScope;
 #endif
 #ifdef AA_TEST_DRIVER
@@ -398,7 +391,7 @@ void uMenu::OnEnter(){
                 if(lastFocus<0 || !sr_LightMenuMotion()) focusY=target;
                 else focusY+=(target-focusY)*(1-std::exp(-float(std::max(0.,std::min(.1,now-focusTime)))*20));
                 lastFocus=selected;focusTime=now;
-                aaLightRect(center-.030f,focusY-.017f,center-.026f,focusY+.017f,.20f,.49f,.40f);
+                aaLightRect(center-.030f,focusY-.017f,center-.026f,focusY+.017f,.88f,.30f,.30f);
             }
 #endif
             items[selected]->Render(center,YPos(selected),1,true);
@@ -424,14 +417,30 @@ void uMenu::OnEnter(){
             rTextField::SetBlendColor( tColor(1,1,1,1) );
 
 #ifdef AA_LIGHT_EDITION
-            rTextField::SetDefaultColor(tColor(.20f,.22f,.21f,1));
+            rTextField::SetDefaultColor(tColor(.88f,.91f,.97f,1));
             rTextField::SetBlendColor(tColor(1,1,1,1));
-            const std::string lowerTitle=sr_LightLower(tString(title));
-            const bool home=lowerTitle=="detached";
+            const tString menuTitle(title);
+            const bool home=menuTitle==su_productName;
             const float entrance=sr_LightMenuMotion()?std::exp(-float(tRealSysTimeFloat()-presentationStart)*9):0;
-            float titleHeight=home?.215f:text_height*titlefac;
-            sr_LightFitText(lowerTitle.c_str(),titleHeight,home?.90f:1.75f);
-            ::DisplayText(center+.025f*entrance,home?.48f:menuTop+text_height*titlefac,text_width*titlefac*rTextField::AspectWidthMultiplier(),titleHeight,lowerTitle.c_str(),-1);
+            const float titleX = center + .025f * entrance;
+            if (home) {
+                constexpr char qualifier[] = "competitive";
+                constexpr float qualifierHeight = .058f;
+                constexpr float gap = .028f;
+                constexpr float titleY = .48f;
+                const float qualifierWidth = sr_LightTextWidth(qualifier, qualifierHeight);
+                const float available = std::min(1.34f, .9f - titleX) - qualifierWidth - gap;
+                float titleHeight = .215f;
+                sr_LightFitText(menuTitle, titleHeight, available);
+                const float qualifierX = titleX + sr_LightTextWidth(menuTitle, titleHeight) + gap;
+                const float qualifierY = titleY - .24f * (titleHeight - qualifierHeight);
+                ::DisplayTextAutoWidth(titleX, titleY, menuTitle, titleHeight, -1);
+                rTextField::SetDefaultColor(tColor(.65f,.72f,.83f,1));
+                ::DisplayTextAutoWidth(qualifierX, qualifierY, qualifier, qualifierHeight, -1);
+                rTextField::SetDefaultColor(tColor(.88f,.91f,.97f,1));
+            } else {
+                ::DisplayTextAutoWidth(titleX, menuTop + text_height * titlefac, menuTitle, text_height * titlefac, -1);
+            }
 
 #else
             Color(.6,.6,1,1);
@@ -477,17 +486,13 @@ void uMenu::OnEnter(){
                           .8*helpAlpha);
 
 #ifdef AA_LIGHT_EDITION
-                const bool homeHelp=tString(title)=="detached";
+                const bool homeHelp=tString(title)==su_productName;
                 rTextField c(homeHelp?center:-.95f,homeHelp?-.80f:menuBot-.04f,rCWIDTH_NORMAL*rTextField::AspectWidthMultiplier(),.043f);
 #else
                 rTextField c(-.95f,menuBot-.04f,rCWIDTH_NORMAL*rTextField::AspectWidthMultiplier());
 #endif
                 c.SetWidth(static_cast<int>((1.9f-items[selected]->SpaceRight())/c.GetCWidth()));
-#ifdef AA_LIGHT_EDITION
-                c << sr_LightLower(items[selected]->Help()).c_str();
-#else
                 c << items[selected]->Help();
-#endif
             }
         }
         else
@@ -600,11 +605,11 @@ void uMenu::HandleEvent( SDL_Event event )
         {
                     su_inMenu = false;
 #ifdef AA_LIGHT_EDITION
-                    // Play runs inside Enter(); keep the pointer visible through all nested states.
+                    // Game callbacks use stock fullscreen cursor visibility; nested menus restore their own pointer.
                     struct ActivationCursor {
                         int previous;
-                        ActivationCursor():previous(SDL_ShowCursor(SDL_QUERY)) {SDL_ShowCursor(SDL_ENABLE);}
-                        ~ActivationCursor() {SDL_ShowCursor(SDL_ENABLE);}
+                        ActivationCursor():previous(SDL_ShowCursor(SDL_QUERY)) {SDL_ShowCursor(currentScreensetting.fullscreen?SDL_DISABLE:SDL_ENABLE);}
+                        ~ActivationCursor() {SDL_ShowCursor(previous);}
                     } activationCursor;
 #endif
                     items[selected]->Enter();
@@ -723,7 +728,11 @@ void uMenu::GenericBackground(REAL top){
         s_idleBackground = false;
     }
     else if (sr_glOut){
+#ifdef AA_LIGHT_EDITION
+        aaLightMenuArt(BackgroundHasArtwork());
+#else
         uCallbackMenuBackground::MenuBackground();
+#endif
     }
     else
         tDelay(100000);
@@ -757,7 +766,7 @@ void uMenu::OnRender()
 void uMenuItem::SetColor( bool selected, REAL alpha )
 {
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    rTextField::SetDefaultColor(selected ? tColor(.12f,.40f,.34f,alpha) : tColor(.20f,.22f,.21f,alpha));
+    rTextField::SetDefaultColor(selected ? tColor(.98f,.44f,.44f,alpha) : tColor(.88f,.91f,.97f,alpha));
     rTextField::SetBlendColor(tColor(1,1,1,1));
     return;
 #endif
@@ -775,7 +784,7 @@ void uMenuItem::SetColor( bool selected, REAL alpha )
 
 void uMenuItem::DisplayText(REAL x,REAL y,const char *text,
                             bool selected,REAL alpha,
-                            int center,int c,int cp, rTextField::ColorMode colorMode, bool preserveCase ){
+                            int center,int c,int cp, rTextField::ColorMode colorMode, bool ){
 #ifndef DEDICATED
     if (sr_glOut){
         SetColor( selected, alpha );
@@ -810,7 +819,7 @@ void uMenuItem::DisplayText(REAL x,REAL y,const char *text,
         const float column=menu && menu->GetTop()<-.5f ? .14f : .70f*rTextField::AspectWidthMultiplier();
         if(menu) x=menu->center+(value ? column : 0);
         if(menu && !menu->plainBackground && menu->GetTop()>-.5f) {
-            const bool home=tString(menu->title)=="detached";
+            const bool home=tString(menu->title)==su_productName;
             if(home) th=std::string(text)=="play"?.110f:.065f;
             const double age=std::max(0.,tRealSysTimeFloat()-menu->presentationStart);
             const float remaining=sr_LightMenuMotion()?std::exp(-float(age)*9):0;
@@ -818,8 +827,6 @@ void uMenuItem::DisplayText(REAL x,REAL y,const char *text,
             SetColor(selected,alpha*(1-.75f*remaining));
         }
         center=-1;
-        const std::string label=preserveCase ? std::string(text) : sr_LightLower(text);
-        text=label.c_str();
         const REAL available=paired && !value ? column-.04f : .9f-x;
         sr_LightFitText(text,th,available,colorMode==rTextField::COLOR_USE);
         const REAL width=sr_LightTextWidth(text,th,colorMode==rTextField::COLOR_USE);
@@ -1003,9 +1010,6 @@ void uMenuItemString::Render(REAL x,REAL y,
     if (selected){
         cmode=1;
         if (counter & 32) cmode=2;
-#if defined(__EMSCRIPTEN__) && !defined(DEDICATED)
-        { extern void se_WebTextSelected(); se_WebTextSelected(); } // eWebKeyboard.cpp: the page opens the phone keyboard
-#endif
     }
 
     // unslected items with COLOR_SHOW should be rendered with COLOR_USE
@@ -1024,13 +1028,7 @@ bool uMenuItemString::Event(SDL_Event &e){
         return false;
     bool ret=true;
     SDL_keysym &c=e.key.keysym;
-#ifdef __EMSCRIPTEN__
-    // keysym.mod is still a Uint16, but Emscripten's SDL makes SDLMod an enum,
-    // so the widening that SDL 1.2 did implicitly now has to be spelled out.
-    SDLMod mod = static_cast<SDLMod>(c.mod);
-#else
     SDLMod mod = c.mod;
-#endif
     bool moveWordLeft, moveWordRight, deleteWordLeft, deleteWordRight, moveBeginning, moveEnd, killForwards;
     moveWordLeft = moveWordRight = deleteWordLeft = deleteWordRight = moveBeginning = moveEnd = killForwards = false;
 
@@ -1210,12 +1208,7 @@ bool uMenuItemStringWithHistory::Event(SDL_Event &e)
     // flag indicating that the event was handled
     bool ret = false;
 #ifndef DEDICATED
-#ifdef __EMSCRIPTEN__
-    // As above: Uint16 to the SDLMod enum needs an explicit cast here.
-    SDLMod mod = static_cast<SDLMod>(e.key.keysym.mod);
-#else
     SDLMod mod = e.key.keysym.mod;
-#endif
 
     if (e.type == SDL_KEYDOWN
             && ((e.key.keysym.sym == SDLK_UP)
@@ -1403,10 +1396,6 @@ bool uMenu::IdleInput( bool processInput )
         return uMenu::quickexit != uMenu::QuickExit_Off;
     }
 
-#ifdef AA_LIGHT_EDITION
-    extern bool sg_LightResetInput();
-    if(!s_idleBackground && sg_LightResetInput()) return uMenu::quickexit != uMenu::QuickExit_Off;
-#endif
     SDL_Event event;
     uInputProcessGuard inputProcessGuard;
     while (!s_idleBackground && su_GetSDLInput(event))
@@ -1418,8 +1407,6 @@ bool uMenu::IdleInput( bool processInput )
             {
             case(SDLK_ESCAPE):
 #ifdef AA_LIGHT_EDITION
-                extern bool sg_LightOpenResetMenu();
-                if(sg_LightOpenResetMenu()) return uMenu::quickexit != uMenu::QuickExit_Off;
                 sr_LightLoadingCancel();
 #endif
                 s_globalRepeat = false;
@@ -1542,8 +1529,7 @@ bool uMenu::Message(const tOutput& message, const tOutput& interpretation, REAL 
 
                 Color(1,1,1);
 #ifdef AA_LIGHT_EDITION
-                const std::string heading=sr_LightLower(tString(message));
-                DisplayText(-.8f,.8f,w,h,heading.c_str(),-1);
+                DisplayText(-.8f,.8f,w,h,m,-1);
 #else
                 DisplayText(0,.8,w,h, message);
 #endif
@@ -1557,11 +1543,7 @@ bool uMenu::Message(const tOutput& message, const tOutput& interpretation, REAL 
                     rTextField c(-.8,.6, w, h);
 
                     for (unsigned i = offset; i < lines.size(); ++i)
-#ifdef AA_LIGHT_EDITION
-                        c << sr_LightLower(lines[i]).c_str() << "\n";
-#else
                         c << lines[i] << "\n";
-#endif
                 }
             }
             rSysDep::SwapGL();

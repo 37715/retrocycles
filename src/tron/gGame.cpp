@@ -1,4 +1,6 @@
 #include "gLightHUD.h"
+#include "rLightUI.h"
+#include "rLightSettings.h"
 /*
 
 *************************************************************************
@@ -29,13 +31,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "gStuff.h"
 #include "eSound.h"
-#include <memory>
 #include "eGrid.h"
 #include "eTeam.h"
 #include "tSysTime.h"
 #include "gGame.h"
-#include "rLightUI.h"
-#include "rLightSettings.h"
 #include "rTexture.h"
 #include "gWall.h"
 #include "rConsole.h"
@@ -1790,10 +1789,10 @@ void RenderAllViewports(eGrid *grid){
     }
 
     // render the console and scores so it appears behind the global HUD
-#ifdef AA_LIGHT_EDITION
-    sr_LightPresentation(); // Arena backdrop precedes every sharp interface layer.
-#endif
     ePlayerNetID::DisplayScores();
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    if(sr_textOut) sg_LightFeed();
+#endif
     if( sr_con.autoDisplayAtSwap )
     {
         sr_con.Render();
@@ -1902,7 +1901,7 @@ void sg_SinglePlayerGame(){
     own_game( nSTANDALONE );
 }
 
-void sg_HostGame(){ AA_NO_HOSTING_FROM_A_PAGE
+void sg_HostGame(){
     {
         // create a game to check map once
         tJUST_CONTROLLED_PTR< gGame > game = tNEW(gGame);
@@ -2353,7 +2352,7 @@ void net_options(){
         gServerBrowser::highPort = gServerBrowser::lowPort;
 }
 
-void sg_HostGameMenu(){ AA_NO_HOSTING_FROM_A_PAGE
+void sg_HostGameMenu(){
     uMenu net_menu("$network_host_text");
 
     sg_HostMenu = &net_menu;
@@ -2401,7 +2400,7 @@ public:
 };
 #endif
 
-void net_game(){ AA_NET_MENU_REQUIRES_BRIDGE
+void net_game(){
 #ifndef DEDICATED
     uMenu net_menu("$network_menu_text");
 
@@ -2433,7 +2432,7 @@ void net_game(){ AA_NET_MENU_REQUIRES_BRIDGE
 
     uMenuItemFunction lan
     (&net_menu,"$network_menu_lan_text",
-     "$network_menu_lan_help",&gServerBrowser::BrowseLAN); AA_WEB_HIDE_MENU_ITEM( net_menu, lan )
+     "$network_menu_lan_help",&gServerBrowser::BrowseLAN);
 
     uMenuItemFunction inter
     (&net_menu,"$network_menu_internet_text",
@@ -2593,7 +2592,7 @@ static void LegacyMainMenu(bool ingame){
     }
 
     uMenuItemExit exx(&MainMenu,extitle,
-                      exhelp); AA_WEB_HIDE_MENU_ITEM_IF( !ingame, MainMenu, exx )
+                      exhelp);
 
     uMenuItemFunction *return_to_main=NULL;
     if (ingame){
@@ -2697,7 +2696,7 @@ static void LegacyMainMenu(bool ingame){
 
     uMenuItemToggle mp
     (&misc,"$misc_moviepack_text",
-     "$misc_moviepack_help",sg_moviepackUse); AA_WEB_HIDE_MENU_ITEM( misc, mp )
+     "$misc_moviepack_help",sg_moviepackUse);
 
 
     uMenuItemSubmenu misc_sm
@@ -2708,13 +2707,9 @@ static void LegacyMainMenu(bool ingame){
             (&Settings,"$sound_menu_text",
              "$sound_menu_help",&se_SoundMenu);
 
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    uMenuItemFunction subm(&Settings,tOutput("display"),tOutput("quality, resolution and performance."),sr_LightDisplayMenu);
-#else
     uMenuItemSubmenu subm
     (&Settings,&sg_screenMenu,
      "$display_settings_menu_help");
-#endif
 
     uMenuItemSubmenu *gamemenuitem = NULL;
     if (sn_GetNetState() != nCLIENT)
@@ -2783,25 +2778,33 @@ static void LegacyMainMenu(bool ingame){
 static bool sg_lightMenuIngame=false;
 class sg_LightSettingsMenu:public uMenu {
 public:
-    sg_LightSettingsMenu():uMenu(tOutput("Settings")) {}
+    sg_LightSettingsMenu():uMenu(tOutput("settings")) {}
     virtual void OnRender() {
         if(sg_lightMenuIngame && sg_RequestedDisconnection) Exit();
     }
 };
 static void sg_LightHelp() {
-    uMenu::Message(tOutput("How to play"),tOutput(
+    uMenu::Message(tOutput("how to play"),tOutput(
         "Turn with the left and right arrow keys.\n"
         "Hold the down arrow to brake.\n\n"
         "Your trail is a wall. Stay alive; make space disappear.\n"
         "Ride close to walls to gain speed. Rubber cushions close calls.\n\n"
         "Escape opens the menu. N toggles fullscreen.\n"
-        "Controls and game rules can be adjusted in Settings."),300);
+        "Controls and game rules can be adjusted in settings."),300);
+}
+static void sg_ClassicAdvanced() {
+    struct ParentMenu {
+        uMenu* parent=sg_IngameMenu;
+        ~ParentMenu() {sg_IngameMenu=parent;if(parent && sg_RequestedDisconnection) parent->Exit();}
+    } restoreParent;
+    LegacyMainMenu(sg_lightMenuIngame);
 }
 static void sg_LightSettings() {
     sg_LightSettingsMenu settings;settings.SetCenter(-.68f);settings.SetTop(.38f);settings.SetRowSpacing(.12f);
-    std::unique_ptr<uMenuItem> mute(se_LightMuteItem(&settings));
-    uMenuItemFunction display(&settings,tOutput("display"),tOutput("quality, resolution and performance."),sr_LightDisplayMenu);
-    uMenuItemFunction player(&settings,tOutput("Player & controls"),tOutput("Name, colour and driving controls."),sg_PlayerMenu);
+    uMenuItemFunction advanced(&settings,tOutput("advanced / original options"),tOutput("all original game, network, player and split-screen options."),sg_ClassicAdvanced);
+    uMenuItemFunction sound(&settings,tOutput("sound"),tOutput("original sound settings."),se_SoundMenu);
+    uMenuItemFunction display(&settings,tOutput("display"),tOutput("original graphics and display settings."),sr_LightDisplayMenu);
+    uMenuItemFunction player(&settings,tOutput("player & controls"),tOutput("name, colour and driving controls."),sg_PlayerMenu);
     settings.Enter();
 }
 static void sg_LightPlay() {
@@ -2810,7 +2813,8 @@ static void sg_LightPlay() {
     uMenuItemExit back(&play,tOutput("back"),tOutput("return to the opening menu."));
     uMenuItemFunction practice(&play,tOutput("practice"),tOutput("practice with computer opponents."),sg_SinglePlayerGame);
     uMenuItemFunction online(&play,tOutput("online"),tOutput("find a community server."),gServerBrowser::BrowseMaster);
-    play.Enter();
+    uMenuItemFunction network(&play,tOutput("host / lan / network"),tOutput("host a game, browse LAN or configure the network."),net_game);
+    play.SetSelected(online.GetID());play.Enter();
 }
 #endif
 void MainMenu(bool ingame) {
@@ -2821,21 +2825,24 @@ void MainMenu(bool ingame) {
         ~Context() {sg_lightMenuIngame=previous;sg_IngameMenu=parent;}
     } context(ingame);
     if(ingame) {sr_con.SetHeight(2);se_UserShowScores(false);}
-    uMenu menu(tOutput(ingame ? "take a breath" : "detached"),false);
+    SDL_WM_SetCaption("retrocycles", "retrocycles");
+    uMenu menu(tOutput(ingame ? "take a breath" : "retrocycles"),false);
     menu.SetCenter(-.44f);menu.SetTop(.42f);menu.SetBot(-.55f);
     if(!ingame) {menu.SetCenter(-.78f);menu.SetTop(.19f);menu.SetRowSpacing(.14f);}
     if(ingame) sg_IngameMenu=&menu;
+    else rViewport::Update(MAX_PLAYERS);
     if(ingame) {
-        uMenuItemFunction leave(&menu,tOutput("Leave match"),tOutput("Return to the opening menu."),ret_to_MainMenu);
-        uMenuItemFunction settings(&menu,tOutput("Settings"),tOutput("Make yourself comfortable."),sg_LightSettings);
+        uMenuItemFunction advanced(&menu,tOutput("match options"),tOutput("original match settings, voting and administration."),sg_ClassicAdvanced);
+        uMenuItemFunction leave(&menu,tOutput("leave match"),tOutput("return to the opening menu."),ret_to_MainMenu);
+        uMenuItemFunction settings(&menu,tOutput("settings"),tOutput("make yourself comfortable."),sg_LightSettings);
         uMenuItemFunction teams(&menu,tOutput("team menu"),tOutput("join a team or spectate."),gTeam::TeamMenu);
         uMenuItemExit resume(&menu,tOutput("resume"),tOutput("back to the arena."));
         menu.SetSelected(resume.GetID());menu.Enter();
         sg_IngameMenu=NULL;sr_con.SetHeight(7);
     } else {
         uMenuItemExit quit(&menu,tOutput("quit"),tOutput("see you next round."));
-        uMenuItemFunction help(&menu,tOutput("How to play"),tOutput("A few simple rules. Endless possibility."),sg_LightHelp);
-        uMenuItemFunction settings(&menu,tOutput("Settings"),tOutput("Sound, display and your controls."),sg_LightSettings);
+        uMenuItemFunction help(&menu,tOutput("how to play"),tOutput("a few simple rules. endless possibility."),sg_LightHelp);
+        uMenuItemFunction settings(&menu,tOutput("settings"),tOutput("sound, display and your controls."),sg_LightSettings);
         uMenuItemFunction play(&menu,tOutput("play"),tOutput("choose online or practice."),sg_LightPlay);
         menu.Enter();
     }
@@ -2866,28 +2873,9 @@ static bool sg_AbeforeB( int stateA, int stateB )
 }
 
 #ifndef DEDICATED
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-static std::vector<SDL_Event> sg_lightResetEvents;
-void sg_LightResetInputClear() {sg_lightResetEvents.clear();}
-static void sg_LightResetMenuIdle() {
-    // The grid may be half destroyed here. Never re-enter StateUpdate/GameLoop.
-    gGame::NetSync();
-    sr_LightRoundBackdrop();
-}
-sgLightResetIdleScope::sgLightResetIdleScope():previous(uMenu::IdleFunc()),changed(bool(sg_currentGame) &&
-    (sg_currentGame->GetState()!=GS_PLAY || sr_LightRoundWaiting())),deferredTasks(changed) {
-    if(changed) uMenu::SetIdle(sg_LightResetMenuIdle);
-}
-sgLightResetIdleScope::~sgLightResetIdleScope() {
-    if(changed && uMenu::IdleFunc()==sg_LightResetMenuIdle) uMenu::SetIdle(previous);
-}
-#endif
 static void ingame_menu_cleanup();
 static void ingame_menu()
 {
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    sgLightResetIdleScope resetIdle;
-#endif
     //    globalingame=true;
     try
     {
@@ -2906,52 +2894,6 @@ static void ingame_menu()
     }
     ingame_menu_cleanup();
 }
-
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-extern void se_LightResetChatDispatch();
-extern void sg_LightResetConsoleDispatch();
-bool sg_LightOpenResetMenu() {
-    if(!sg_currentGame || uMenu::MenuActive() || sg_IngameMenu || sr_LightLoadingActive() ||
-       (sg_currentGame->GetState()==GS_PLAY && !sr_LightRoundWaiting())) return false;
-    ingame_menu();
-    return true;
-}
-bool sg_LightResetInput() {
-    if(!sg_currentGame || uMenu::MenuActive() || sg_IngameMenu || !sr_LightRoundWaiting()) return false;
-    bool escape=false,textInput=false,consoleInput=false;
-    {
-        uInputProcessGuard guard;
-        SDL_Event event;
-        while(su_GetSDLInput(event)) {
-            if(event.type==SDL_KEYDOWN && event.key.keysym.sym==SDLK_ESCAPE) escape=true;
-            else if(event.type==SDL_QUIT) uMenu::quickexit=uMenu::QuickExit_Total;
-            else {
-                // Honour the user's text bindings, without dispatching world or
-                // camera actions while StateUpdate owns a partially rebuilt grid.
-                int key=event.type==SDL_KEYDOWN?int(event.key.keysym.sym):-1;
-                if(key>=0 && key<SDLK_NEWLAST && keymap[key] && keymap[key]->act) {
-                    const std::string action(keymap[key]->act->internalName);
-                    if(action=="SCORE") {keymap[key]->Activate(1,false);continue;}
-                    if(action=="CHAT" || action=="CONSOLE_INPUT" || action.compare(0,13,"INSTANT_CHAT_")==0) {
-                        keymap[key]->Activate(1,false);textInput=true;consoleInput=action=="CONSOLE_INPUT";break;
-                    }
-                }
-                // Replay controls only after the grid is ready. In particular, do
-                // not swallow key-up events and leave analog controls latched.
-                if(event.type==SDL_MOUSEMOTION && !sg_lightResetEvents.empty() && sg_lightResetEvents.back().type==SDL_MOUSEMOTION)
-                    sg_lightResetEvents.back()=event;
-                else sg_lightResetEvents.push_back(event);
-            }
-        }
-    }
-    if(escape) {sg_lightResetEvents.clear();sg_LightOpenResetMenu();}
-    else if(textInput) {
-        if(consoleInput) sg_LightResetConsoleDispatch();
-        else se_LightResetChatDispatch();
-    }
-    return true;
-}
-#endif
 
 static void ingame_menu_cleanup()
 {
@@ -3164,10 +3106,6 @@ void gGame::NetSync(){
 }
 
 void gGame::NetSyncIdle(){
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    sg_LightResetInput();
-    sr_LightPresentationTick();
-#endif
     NetSync();
     sn_Delay();
 }
@@ -3285,12 +3223,8 @@ void gGame::StateUpdate(){
     {
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
         sg_LightRecording(false);
-        sr_LightRoundPrepare();
-#ifdef AA_TEST_DRIVER
-        extern void aaTestResetStateWait(short state);
-        aaTestResetStateWait(state);
 #endif
-#endif
+
 	#ifdef CONNECTION_STRESS
         if ( sg_ConnectionStress )
         {
@@ -4366,8 +4300,8 @@ bool gGame::GameLoop(bool input){
         time=gtime;
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
         sg_LightRecording(gtime>=0);
-        sr_LightRoundTime(gtime,goon && se_mainGameTimer && se_mainGameTimer->IsSynced());
 #endif
+
 
         if (sn_GetNetState()==nSTANDALONE && sg_IngameMenu)
             se_PauseGameTimer(true, eTIMER_PAUSE_MENU);
@@ -4378,31 +4312,19 @@ bool gGame::GameLoop(bool input){
             lastcountdown=cd;
             tString s;
             s << cd;
-#ifndef AA_LIGHT_EDITION
             con.CenterDisplay(s,0);
-#endif
         }
     }
     //con << sg_netPlayerWalls.Len() << '\n';
 
 #ifndef DEDICATED
     if (input){
-#ifdef AA_LIGHT_EDITION
-        // Consume directly: the legacy input ring holds only 99 events and can
-        // silently drop the final release in a longer reset-wait batch.
-        std::vector<SDL_Event> resetEvents;resetEvents.swap(sg_lightResetEvents);
-        size_t resetEventIndex=0;
-#endif
         su_HandleDelayedEvents();
 
         SDL_Event tEvent;
 
         uInputProcessGuard inputProcessGuard;
-        while(
-#ifdef AA_LIGHT_EDITION
-            resetEventIndex<resetEvents.size() ? (tEvent=resetEvents[resetEventIndex++],time=gtime,true) :
-#endif
-            su_GetSDLInput(tEvent,time)){
+        while(su_GetSDLInput(tEvent,time)){
             if (time>gtime) time=gtime;
             if(time>lastTime_gameloop){
                 Timestep(time);
@@ -4504,16 +4426,7 @@ bool gGame::GameLoop(bool input){
         synced_ = true;
     }
 
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    ePlayer* local=ePlayer::PlayerConfig(0);
-    sr_LightRoundLobby(sn_GetNetState()==nCLIENT && state==GS_CREATE_GRID && stateNext==GS_TRANSFER_SETTINGS &&
-        local && local->netPlayer && !local->netPlayer->CurrentTeam());
-#endif
     static float lastTime = 1e42;
-#ifdef AA_TEST_DRIVER
-    extern void aaTestGameState(int,int,bool,bool,double);
-    aaTestGameState(state,stateNext,synced,synced_,gtime);
-#endif
 
     if(sg_gameTimeInterval >= 0 && (gtime >= lastTime + sg_gameTimeInterval || gtime < lastTime)) {
         sg_gameTimeWriter << gtime;
@@ -4576,12 +4489,7 @@ bool gGame::GameLoop(bool input){
         nNetObject::SyncAll();
         sn_SendPlanned();
 
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-        // Camera and grid are ready in GS_PLAY. Show the whole start countdown.
-        if ( !goon || !synced )
-#else
         if ( gtime<=-PREPARE_TIME+.5 || !goon || !synced )
-#endif
         {
 #ifndef DEDICATED
             if (input)
@@ -4717,11 +4625,9 @@ static void sg_EnterGameCleanup();
 
 void sg_EnterGameCore( nNetState enter_state ){
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    struct PresentationScope {
-        PresentationScope() {sr_LightRoundClear();sg_LightSession(true);sg_lightResetEvents.clear();}
-        ~PresentationScope() {sr_LightRoundClear();sg_LightSession(false);sg_lightResetEvents.clear();}
-    } presentation;
+    struct HUDSession {HUDSession(){sg_LightSession(true);} ~HUDSession(){sg_LightSession(false);}} hudSession;
 #endif
+
     se_UserShowScores( false );
 
     sg_RequestedDisconnection = false;

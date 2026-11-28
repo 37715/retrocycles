@@ -1,209 +1,79 @@
-# Armagetron Advanced → in the browser
+# retrocycles competitive - original game, modern interface
 
-This is a fork of [Armagetron Advanced](https://www.armagetronad.org/), the
-classic 3D lightcycle game, with one goal: **run the real game in a web
-browser**, on desktop and on phones, and play on the existing community
-servers.
+This branch uses official Armagetron Advanced **0.2.9.3.1**, commit
+`a59ab0cda54b8eb06fddbcd567824555812ca252`.
 
-It is not a rewrite or a look-alike. The original C++ engine, physics, AI and
-network protocol are compiled to WebAssembly with
-[Emscripten](https://emscripten.org/).
+The original dark arena, bikes, trails, textures, sounds, camera, physics,
+networking and settings defaults are restored. Retrocycles adds dark modern menus,
+Manrope typography, the improved HUD and scoreboard, and the server browser.
+Speed, brake, rubber and connection indicators follow the watched rider;
+score and K/D remain local. Original HUD visibility settings are respected.
 
-## ▶ Play it
+Play offers online servers, practice and original hosting/LAN options. Settings
+exposes the original graphics, sound, camera, controls and player slots. Match
+options, voting and administration remain available from the pause menu.
+The stock console and split-screen options remain available.
 
-**<https://escapedcat.github.io/armagetronad-web/>**
+## Run
 
-<img src="docs/demo-qr.png" alt="QR code linking to https://escapedcat.github.io/armagetronad-web/" width="180" align="right">
+Extract `retrocycles-classic-ui-preview-01.zip` into a fresh folder and run
+`Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
+fresh profile to get the original defaults and first-run keyboard setup.
+The earlier preview is preserved on GitHub main and tag detached-preview-30.
 
-Scan the code to open it on a phone. It needs no install and no account.
+## Bring your old setup
 
-- **First visit:** about **1.7 MiB**. After that the game is cached, and your
-  settings and key bindings are kept in the browser.
-- **Starting:** the game starts on load; there is no Play button.
-- **Desktop and Android:** tested in Chrome and Firefox on desktop, and in
-  Chrome and Brave on Android.
-- **iPhone / Safari:** untested.
+Open settings > display > import old settings. Choose steam to list matching
+installations and known saved profiles, or find my game to select a folder.
+The preview lists supported camera values, numeric SDL 1.2 bindings and the
+wall texture found there. Select what to copy and press import settings.
 
-<table>
-<tr>
-<td align="center"><img src="docs/screenshots/desktop.jpg" alt="Desktop: a round against three AI opponents, with the HUD" width="520"><br><sub>Desktop</sub></td>
-<td align="center" rowspan="2"><img src="docs/screenshots/phone-portrait.jpg" alt="Phone in portrait, driving: the game in a square, below it two big turn halves, a brake bar and a small Esc" width="180"><br><sub>Phone, portrait: driving</sub></td>
-<td align="center" rowspan="2"><img src="docs/screenshots/phone-portrait-menu.jpg" alt="Phone in portrait, in a menu: the Game Boy pad with a cross, Enter and Esc" width="180"><br><sub>Phone, portrait: menus</sub></td>
-</tr>
-<tr>
-<td align="center"><img src="docs/screenshots/phone-landscape.jpg" alt="Phone in landscape: tap the left or right half to turn" width="520"><br><sub>Phone, landscape</sub></td>
-</tr>
-</table>
+The source files are never changed. Existing destination files and a snapshot
+of your current settings are saved under profile/var/import-backups. File
+replacement is atomic; a failed write rolls back completed replacements.
+Camera values and imported bindings are merged into a marked block at the end
+of profile/var/autoexec.cfg, so they survive old autoexec overrides on restart.
+As with stock autoexec commands, these explicit overrides take precedence over
+user.cfg; edit/remove that marked block if you later want menus alone to own
+those settings. Unspecified keys stay as they were. Modern named/scancode
+bindings that this original SDL 1.2 build cannot interpret are skipped/reported.
+Only supported camera and keybind commands are read; other old configuration
+commands are not executed. dir_wall.png is copied into profile/textures.
+If settings and texture live in separate folders, import each folder in turn.
 
-### Controls
+In settings > display, legacy ui switches just brake and rubber to the original
+gauges. The modern scoreboard and remaining HUD stay in place. The preference
+is saved. The default remains the modern meters.
 
-**Desktop:**
+## Build
 
-| key | action |
-|---|---|
-| ← → | turn |
-| ↓ | brake |
-| Escape | in-game menu |
-| `n` | fullscreen |
+The matching `retrocycles-classic-ui-source-01.zip` includes native sources,
+assets and pinned dependency sources. Install Python 3 and Git. From
+`retrocycles-source/armagetronad`, run in PowerShell:
 
-The upstream default also binds `b` to **Toggle Spectator**. If you press it by
-accident you only watch from then on, until you set *Player Setup → Spectator
-Mode* back to Off.
+    ./native/light/bootstrap.ps1
+    ./native/light/build.ps1 -Variant Light
 
-**Phone:**
-- **Portrait:** the game sits in a square at the top, with controls below.
-  - **In menus**, a Game Boy pad: a cross, Enter and Esc.
-  - **While driving**, two big halves: left thumb turns left, right thumb
-    turns right, and sliding from one half into the other switches the turn.
-    The bar along the bottom brakes while held. The small Esc opens the menu
-    only on a long press, so a stray thumb can't pause the round.
-  - **Hold the game picture to look around** while driving: the left or right
-    half looks that way, the bottom quarter looks back, and letting go looks
-    ahead. The line under the pad says so.
-- **Landscape:** tap the left or right half of the screen to turn. In menus a
-  tap is Enter, and there are small Up, Down and Escape buttons.
-- **The layout is chosen when the game starts.** The rotate button in the
-  menus switches it with a short reload.
-- **Typing:** the phone keyboard opens by itself when a text field is
-  highlighted, such as the name in *Player Setup*, and closes when you move
-  off it. Its Enter confirms. If you fold the keyboard away, tap the game to
-  bring it back. New players start as `web_` plus four digits. On a server a
-  new name takes effect at the next round, as on desktop.
-- **Chat:** on a server, once you've crashed, between rounds or while
-  watching, the pad's Enter says **Chat**: tap it and the game's chat line
-  opens with the keyboard. The keyboard's Enter sends; an empty line just
-  closes. While your cycle is alive the pad's Enter does nothing, so a stray
-  tap can't turn your arrows into typing. A tap on the picture never opens
-  chat. Putting the keyboard away, by folding it or with a tap on the
-  picture, closes the chat line without sending. Pasting works from
-  the keyboard's clipboard (on Android, the clipboard chip above the keys).
-- **Single player** against the AI, on desktop and on phones, with sound.
-- **Online multiplayer on the real community servers.** Play → Multiplayer →
-  Online Multiplayer lists the live servers, and you join like any desktop
-  player.
-- **Maps you don't have yet download automatically** when you join a server
-  that uses them, and are cached. A few popular server maps come with the page.
-- **Settings persist** across visits: keys, player name, display and sound.
+The historical internal variant name Light now selects the modern interface
+on the original game. It does not enable a custom world renderer. Output is
+`../native-build/LightRelease/retrocycles.exe`. `-Smoke` creates a separate test
+build which must not be distributed. Compiler and dependency revisions are
+pinned in `native/light/toolchain-lock.json`.
 
-## How online play works
+    python native/classic-ui/verify_upstream.py
+    python native/classic-ui/generate_kill_patterns.py --check
+    ./native/light/package.ps1 -Variant Light -Destination C:/path/to/output
 
-A browser cannot send the UDP packets the game speaks. So the page talks
-WebSocket to a small **relay** (`bridge/`, on [Fly.io](https://fly.io/)), and
-the relay exchanges the UDP datagrams with the game servers. The servers are
-unmodified and don't know a browser is involved.
+The upstream verifier checks every pinned source and asset outside the explicit
+UI integration list, and rejects unexpected additions to those trees. The full
+executable differs because menus, font and HUD code have changed. See
+`docs/evidence/classic-ui/acceptance.txt` for validation and limitations.
 
-- **No sign-up.** The relay accepts visitors of the published page. It limits
-  each player's connections, traffic and requests, and refuses private
-  addresses, so it can't be used against anything else.
-  See [bridge/README.md](bridge/README.md).
-- **Maps go through the same relay.** Its `/resource` route fetches them from
-  the official map repository, `resource.armagetronad.net`.
-- **All web players share one address.** Servers see every browser player as
-  the relay's single IP. A server that autobans an address for too many kicks
-  (for example idle kicks) therefore locks out *every* web player for a while.
-  This has happened on a busy server.
-  - **After 60 s with the tab hidden, the page leaves the server.** It does
-    this with a regular logout, which isn't a kick: a background tab or a
-    phone that switched apps would otherwise be idle-kicked.
-  - **A player who keeps the tab visible but sits idle** can still be kicked,
-    so don't park on a server.
+## Credits
 
-## Known limitations
-
-- **Things a browser can't do:**
-  - LAN games and hosting a server. LAN Multiplayer is hidden; "Host Game"
-    explains why it can't work.
-  - Leaving the game: closing the tab is how you quit, so the main menu has no
-    Exit Game.
-- **Typing on a phone:** a word suggestion that rewrites a word at a text
-  field's length limit (15 characters for names) can delete one character too
-  many.
-- **Phone performance:**
-  - The frame rate drops the longer a round goes on. It's CPU-bound, and the
-    general fix is still open.
-  - Phones get lighter-weight crash sparks by default. `?sparks=1` restores
-    the stock sparks, and `?sparks=0` turns them off.
-- **Desktop:** `f` doesn't toggle fullscreen, though it's bound; use `n`.
-- **Maps from other repositories:** a server's own map repository is used only
-  if its host is on the relay's allowlist. Otherwise the client falls back to
-  the official repository.
-
-## Why this approach
-
-Armagetron's precise feel lives in about 114k lines of battle-tested C++:
-cycle physics, rubber, the collision grid, and server-authoritative netcode
-with client prediction. Earlier browser attempts were rewrites that had to
-re-create that feel by hand, such as
-[Armawebtron](https://github.com/Armawebtron/Armawebtron), a JS/Three.js
-rewrite. Compiling the actual engine avoids that problem. The reasoning is in
-[ADR 0000](docs/adr/0000-port-real-codebase-via-emscripten.md).
-
-## Build and run it
-
-The full sequence (toolchain, dependencies, build, run) is the
-**[Quickstart in `web/README.md`](web/README.md#quickstart)**. It takes about
-15 minutes from a fresh clone, mostly spent downloading the Emscripten SDK.
-
-```sh
-source deps/emsdk/emsdk_env.sh
-
-# The browser client. It MUST be served over HTTP: a file:// open cannot fetch
-# the .wasm and .data, and the page says so instead of starting.
-make -f web/Makefile client -j8
-python3 -m http.server 8000 --directory web/dist-m1
-# open http://localhost:8000/armagetronad.html
-
-# Online play from a local build: run the relay and point the page at it.
-(cd bridge && npm install && node relay.mjs --port 8010)
-# open http://localhost:8000/armagetronad.html?bridge=ws://127.0.0.1:8010
-
-# The dedicated server, compiled to wasm and run under Node.
-make -f web/Makefile dedicated -j8
-node web/dist-m0/armagetronad-dedicated.js \
-    --datadir . --userdatadir /tmp/aa-persist --daemon < /dev/null
-```
-
-The page connects to the public relay by default only on the published page.
-Locally it stays offline unless you pass `?bridge=`.
-
-**Tests and gates:**
-- **Relay tests:** `cd bridge && npm test`.
-- **Browser gates:** the `.steps` scripts in `web/tools/`, driven by
-  `web/tools/drive-browser.mjs` in headless Chrome. The `run-*-gate.sh` scripts
-  run the complete ones. Each one's header says what it proves and how to run
-  it.
-
-**Deploys:**
-- **Pages:** every merge to `main` builds the client and publishes it.
-- **Relay:** changes under `bridge/` redeploy the relay to Fly
-  (`.github/workflows/`).
-- **Dedicated server:** CI rebuilds its wasm on every pull request and checks
-  that it is byte-identical to the pin, because every port change must leave
-  the native and dedicated builds untouched.
-
-## Repo layout
-
-- **Based on upstream's `legacy_0.2.9` branch**, the current stable line. The
-  `upstream` remote points to the
-  [official GitLab repository](https://gitlab.com/armagetronad/armagetronad),
-  so upstream fixes merge cleanly.
-- **Port code is additive:** new files under `src/emscripten/`, `web/` and
-  `bridge/`, with preprocessor guards elsewhere.
-  - The guard for browser-only code is
-    `#if defined(__EMSCRIPTEN__) && !defined(DEDICATED)`, because the wasm
-    dedicated server defines `__EMSCRIPTEN__` too.
-    [docs/porting/browser-runtime-notes.md](docs/porting/browser-runtime-notes.md)
-    § 1 explains which form applies where.
-- **Where the history lives:**
-  - [PLAN.md](PLAN.md): the plan and milestone history.
-  - [CONTEXT.md](CONTEXT.md): shared vocabulary.
-  - [docs/adr/](docs/adr/): founding decisions.
-  - [docs/evidence/](docs/evidence/): what each milestone measured, how, and
-    how to re-run it.
-  - [docs/superpowers/](docs/superpowers/): specs and implementation plans.
-- **The original project's documentation** is in the plain-text
-  [README](README) and `README-DEVELOPER`.
-
-## License
-
-GPL-2.0-or-later, same as upstream — see [COPYING.txt](COPYING.txt).
+Armagetron Advanced by Manuel Moos and the Armagetron Advanced contributors.
+Game and modified code: GPL version 2 or later; see COPYING.txt. Manrope by the
+Manrope Project Authors: SIL Open Font License 1.1. Dependency notices and
+sources are included. Native build inputs: ArmagetronAd/build_codeblocks and
+ArmagetronAd/winlibs on GitLab. Previous web-fork history is retained in Git;
+the supported build for this branch is the native Windows build above.

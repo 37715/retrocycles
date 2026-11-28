@@ -1,9 +1,8 @@
 {
-  "source_base": "38bbf2d329190d81fa02bff74da695c1804188e5",
+  "source_base": "a59ab0cda54b8eb06fddbcd567824555812ca252",
   "build_codeblocks": "c633fa6599c888d92156648a882d76f3ca15b610",
   "winlibs": "d03e20bf8973a6cbd1e0ecb47dd8333c5614b139",
   "compiler": "GCC 14.1.0, i686-w64-mingw32",
   "toolchain_url": "https://github.com/skeeto/w64devkit/releases/download/v1.23.0/w64devkit-i686-1.23.0.zip",
-  "toolchain_sha256": "033ef6a29bfcb5ef4452ec5219ed74b64b95d56ae71c9252996e77dd777ab7bf",
-  "asset_dependencies": {"Pillow": "12.2.0", "numpy": "2.3.3"}
+  "toolchain_sha256": "033ef6a29bfcb5ef4452ec5219ed74b64b95d56ae71c9252996e77dd777ab7bf"
 }

@@ -31,11 +31,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "eCamera.h"
 #include "eSound.h"
 #include "rScreen.h"
-#include "rLightRenderer.h"
-#include "rLightSettings.h"
-#define DONTDOIT
-#include "uLightSlider.h"
-#undef DONTDOIT
 #include "eGameObject.h"
 #include "uInputQueue.h"
 //#include "eTess.h"
@@ -240,67 +235,20 @@ static tSettingItem<REAL> s_smZ("CAMERA_SMART_START_Z", s_startSmartZ);
 static tSettingItem<REAL> s_frZ("CAMERA_FREE_START_Z", s_startFreeZ);
 
 // custom camera displacement
-#ifdef AA_LIGHT_EDITION
-static REAL s_customBack = 20, s_customRise = 19.5, s_customTurnSpeed=4;
-static REAL s_customBackSpeed = .5, s_customRiseSpeed = .4, s_customPitch = -.75;
-static REAL s_glanceBack = 20, s_glanceRise = 19.5, s_glanceBackSpeed = .5, s_glanceRiseSpeed = .4, s_glancePitch = -.75;
-#else
-static REAL s_customBack = 30, s_customRise = 20, s_customTurnSpeed=40;
-static REAL s_customBackSpeed = 0, s_customRiseSpeed = 0, s_customPitch = -.7;
+static REAL s_customBack = 30, s_customRise = 20, s_customBackSpeed = 0, s_customRiseSpeed = 0 , s_customPitch = -.7, s_customZoom = 0.5, s_customTurnSpeed=40, s_customTurnSpeed180 = 2;
 static REAL s_glanceBack = 30, s_glanceRise = 20, s_glanceBackSpeed = 0, s_glanceRiseSpeed = 0 , s_glancePitch = -.7;
-#endif
-static REAL s_customZoom = 0.5, s_customTurnSpeed180 = 2;
 static REAL s_serverCustomBack = 30, s_serverCustomRise = 20, s_serverCustomBackSpeed = 0, s_serverCustomRiseSpeed = 0, s_serverCustomPitch = -.7, s_serverCustomTurnSpeed=-1, s_serverCustomTurnSpeed180 = 2;
 static REAL s_serverGlanceBack = 30, s_serverGlanceRise = 20, s_serverGlanceBackSpeed = 0, s_serverGlanceRiseSpeed = 0, s_serverGlancePitch = -.7;
 
 
-#ifdef AA_LIGHT_EDITION
-template<class T> using seCameraPreference=tConfItem<T>;
-#else
-template<class T> using seCameraPreference=tSettingItem<T>;
-#endif
-static seCameraPreference<REAL> s_iBack("CAMERA_CUSTOM_BACK", s_customBack);
-static seCameraPreference<REAL> s_iRise("CAMERA_CUSTOM_RISE", s_customRise);
+static tSettingItem<REAL> s_iBack("CAMERA_CUSTOM_BACK", s_customBack);
+static tSettingItem<REAL> s_iRise("CAMERA_CUSTOM_RISE", s_customRise);
 static tSettingItem<REAL> s_iBackSpeed("CAMERA_CUSTOM_BACK_FROMSPEED", s_customBackSpeed);
 static tSettingItem<REAL> s_iRiseSpeed("CAMERA_CUSTOM_RISE_FROMSPEED", s_customRiseSpeed);
-static seCameraPreference<REAL> s_iPitch("CAMERA_CUSTOM_PITCH", s_customPitch);
+static tSettingItem<REAL> s_iPitch("CAMERA_CUSTOM_PITCH", s_customPitch);
 static tSettingItem<REAL> s_iZoom("CAMERA_CUSTOM_ZOOM", s_customZoom);
-static seCameraPreference<REAL> s_iCustomTurnSpeed("CAMERA_CUSTOM_TURN_SPEED", s_customTurnSpeed);
+static tSettingItem<REAL> s_iCustomTurnSpeed("CAMERA_CUSTOM_TURN_SPEED", s_customTurnSpeed);
 static tSettingItem<REAL> s_iCustomTurnSpeed180("CAMERA_CUSTOM_TURN_SPEED_180", s_customTurnSpeed180);
-
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-void se_LightCameraMenu() {
-    ePlayer* player=ePlayer::PlayerConfig(0);if(!player) return;
-    player->startCamera=CAMERA_CUSTOM;
-    s_customRise=std::max(5.f,std::min(100.f,s_customRise));
-    s_customBack=std::max(5.f,std::min(100.f,s_customBack));
-    s_customPitch=std::max(-1.5f,std::min(.5f,s_customPitch));
-    player->startFOV=std::max(30,std::min(160,player->startFOV));
-    uMenu menu(tOutput("camera setup"),false);menu.SetPlainBackground();menu.SetCenter(-.42f);
-    uMenuItemExit back(&menu,tOutput("back"),tOutput("return to player & controls. changes are saved immediately."));
-    class InterfaceSize:public uMenuItemSelection<float> {
-    public:
-        using uMenuItemSelection<float>::uMenuItemSelection;
-        void Enter() override {LeftRight(select+1>=choices.Len()?1-choices.Len():1);}
-    } interfaceSize(&menu,tOutput("meter size"),tOutput("size of the rubber and brake meters only. click or use left/right; applies immediately."),sr_lightHudScale);
-    interfaceSize.NewChoice(tOutput("0.5x"),tOutput("compact"),.5f);
-    interfaceSize.NewChoice(tOutput("1x"),tOutput("default"),1.f);
-    interfaceSize.NewChoice(tOutput("1.5x"),tOutput("large"),1.5f);
-    interfaceSize.NewChoice(tOutput("2x"),tOutput("extra large"),2.f);
-    uLightSlider fov(&menu,"fov","30-160. updates immediately. higher values show more of the arena.",30,160,1,0,
-        [player](){return float(player->startFOV);},[player](float value){player->startFOV=int(value);});
-    uLightSlider smoothing(&menu,"turn smoothing","10-1000 ms. lower swings around faster; higher follows more slowly. default: 250 ms.",10,1000,10,0,
-        [](){return std::max(10.f,std::min(1000.f,1000.f/std::max(1.f,s_customTurnSpeed)));},
-        [](float value){s_customTurnSpeed=1000.f/value;});
-    uLightSlider pitch(&menu,"angle","negative looks down; positive looks up. default: -0.75. drag or use left/right.",-1.5f,.5f,.01f,2,
-        [](){return s_customPitch;},[](float value){s_customPitch=value;});
-    uLightSlider distance(&menu,"distance","base distance behind the vehicle. 5-100; default: 20. original speed-based pullback is retained.",5,100,.5f,1,
-        [](){return s_customBack;},[](float value){s_customBack=value;});
-    uLightSlider height(&menu,"height","base height above the vehicle. 5-100; default: 19.5. original speed-based rise is retained.",5,100,.5f,1,
-        [](){return s_customRise;},[](float value){s_customRise=value;});
-    menu.Enter();
-}
-#endif
 
 static tSettingItem<REAL> s_iGBack("CAMERA_GLANCE_BACK", s_glanceBack);
 static tSettingItem<REAL> s_iGRise("CAMERA_GLANCE_RISE", s_glanceRise);
@@ -377,9 +325,6 @@ static void se_SetWatchedObject( eCamera * cam, eGameObject * obj )
 void eCamera::MyInit(){
     if (localPlayer){
         mode=localPlayer->startCamera;
-#ifdef AA_LIGHT_EDITION
-        if(!forbid_camera[CAMERA_CUSTOM]) mode=localPlayer->startCamera=CAMERA_CUSTOM;
-#endif
         fov=localPlayer->startFOV;
     }
 
@@ -431,15 +376,6 @@ void eCamera::MyInit(){
 
     switch (mode){
     case CAMERA_CUSTOM:
-#ifdef AA_LIGHT_EDITION
-        // The first visible frame must use the same pose as subsequent frames.
-        // Legacy initialization starts on the vehicle until Timestep catches up.
-        pos=CenterPos()-dir*(s_customBack+CenterSpeed()*s_customBackSpeed);
-        z=CenterCamZ()+s_customRise+CenterSpeed()*s_customRiseSpeed;
-        rise=s_customPitch;
-        lastPos=pos;
-        break;
-#endif
     case CAMERA_SERVER_CUSTOM:
     case CAMERA_IN:
         z=10;
@@ -572,11 +508,6 @@ void eCamera::SwitchView(){
 }
 
 bool eCamera::Act(uActionCamera *Act,REAL x){
-#ifdef AA_LIGHT_EDITION
-    if(*Act==se_lookLeft || *Act==se_lookRight || *Act==se_lookUp || *Act==se_lookDown) return false;
-    // Old imported move bindings must not displace the single custom camera.
-    if(*Act==se_moveLeft || *Act==se_moveRight || *Act==se_moveUp || *Act==se_moveDown || *Act==se_moveForward || *Act==se_moveBack) return false;
-#endif
     eCoord objdir=CenterCamDir();
 
     int turn=0;
@@ -681,11 +612,7 @@ bool eCamera::Act(uActionCamera *Act,REAL x){
     pos=pos+dir*mf*.25+dir.Turn(eCoord(0,ml*.25));
 
     fov/=zi;
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
     if (fov>160 && zi < 1) fov=160;
-#else
-    if (fov>160 && zi < 1) fov=160;
-#endif
 
     if (fov<30 && zi > 1) fov=30;
 
@@ -1382,12 +1309,6 @@ void eCamera::Render(){
     if (!sr_glOut)
         return;
     displaying=true;
-#ifdef AA_LIGHT_EDITION
-    if(localPlayer && lightConfiguredFOV!=localPlayer->startFOV) {
-        lightConfiguredFOV=localPlayer->startFOV;
-        fov=std::max(30,std::min(160,lightConfiguredFOV));
-    }
-#endif
 
     se_cameraRise=rise;
     se_cameraZ=z;
@@ -1476,16 +1397,7 @@ void eCamera::Render(){
 
 
     if(CenterCockpitFixedBefore()){
-#ifdef AA_LIGHT_EDITION
-        // Render directly into native pixels. A finite perspective keeps
-        // straight collision walls straight and avoids a second resampling pass.
-        zNear=std::max(.5f,zNear);
-        REAL lookX=glancedir.x,lookY=glancedir.y,lookZ=rise,upX=top.x,upY=top.y,upZ=1;
-        vp->Perspective(std::max(30.f,std::min(160.f,fov)),zNear,1E+20);
-#else
-        REAL lookX=glancedir.x,lookY=glancedir.y,lookZ=rise,upX=top.x,upY=top.y,upZ=1;
         vp->Perspective(fov,zNear,1E+20);
-#endif
 
         /*
           gluLookAt(pos.x,
@@ -1504,17 +1416,14 @@ void eCamera::Render(){
                   0,
                   0,
 
-                  lookX,
-                  lookY,
-                  lookZ,
+                  glancedir.x,
+                  glancedir.y,
+                  rise,
 
-                  upX,upY,upZ);
+                  top.x,top.y,
+                  1);
 
         glTranslatef(-pos_diff.x,-pos_diff.y,-z);
-#if defined(AA_LIGHT_EDITION) && defined(AA_TEST_DRIVER)
-        extern void aaTestCameraProjection(float fov,int view,int views);
-        aaTestCameraProjection(fov,0,1);
-#endif
         glMatrixMode(GL_MODELVIEW);
 
         bool draw_center=((CenterPos()-pos).NormSquared()>1 ||
@@ -1528,9 +1437,6 @@ void eCamera::Render(){
         if (zNear < -.1 )
             zNear = .1;
 
-#ifdef AA_LIGHT_EDITION
-        sr_LightWorldBegin();
-#endif
         grid->Render( this, id, zNear );
 
         zNear *= .3f;
@@ -1541,9 +1447,6 @@ void eCamera::Render(){
 
         if (c) c->RenderCockpitVirtual();
         if (!draw_center && c) c->AddToList();
-#ifdef AA_LIGHT_EDITION
-        sr_LightWorldEnd();
-#endif
 
         /*
           glDisable(GL_TEXTURE);
@@ -1605,9 +1508,6 @@ void eCamera::SwitchCenter(int d){
 }
 
 void eCamera::Timestep(REAL ts){
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    if(localPlayer && !forbid_camera[CAMERA_CUSTOM]) mode=localPlayer->startCamera=CAMERA_CUSTOM;
-#endif
     // find net player
     if (!netPlayer && localPlayer)
     {
@@ -1669,16 +1569,6 @@ void eCamera::Timestep(REAL ts){
             customPitch = s_customPitch;
         }
 
-#ifdef AA_LIGHT_EDITION
-        // Ordinary glances rotate the same camera. A server can explicitly
-        // require its own glance setup; keep that multiplayer restriction.
-        glanceBack=customBack;glanceRise=customRise;glancePitch=customPitch;
-        if((mode==CAMERA_SERVER_CUSTOM && se_overrideCustomServerCustom) || se_overrideCustom) {
-            glanceBack=s_serverGlanceBack+speed*s_serverGlanceBackSpeed;
-            glanceRise=s_serverGlanceRise+speed*s_serverGlanceRiseSpeed;
-            glancePitch=s_serverGlancePitch;
-        }
-#else
         // select glance settings
         if ( ( mode == CAMERA_SERVER_CUSTOM && se_overrideCustomServerCustom ) ||
                 se_overrideCustom )
@@ -1694,7 +1584,6 @@ void eCamera::Timestep(REAL ts){
             glancePitch = s_glancePitch;
         }
 
-#endif
         // blend the two according to the glance status
         REAL blend = glanceSmoothAbs;
         if ( mode != CAMERA_CUSTOM && mode != CAMERA_SERVER_CUSTOM )
@@ -1704,10 +1593,6 @@ void eCamera::Timestep(REAL ts){
         customBack  = customBack  * ( 1-blend ) + glanceBack  * blend;
         customRise  = customRise  * ( 1-blend ) + glanceRise  * blend;
         customPitch = customPitch * ( 1-blend ) + glancePitch * blend;
-#ifdef AA_TEST_DRIVER
-        extern void aaTestGlanceValues(float,float,float,float);
-        aaTestGlanceValues(customBack,customRise,customPitch,glanceSmoothAbs);
-#endif
     }
 
     // switch away from dead players

@@ -1,0 +1,1 @@
+PASS: native folder picker opens and cancellation leaves the current setup unchanged.

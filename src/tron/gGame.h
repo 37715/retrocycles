@@ -109,19 +109,6 @@ public:
     void StartNewMatchNow();
 };
 
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-#include "tToDo.h"
-void sg_LightResetInputClear();
-// UI entered while a round is rebuilding must not recursively advance its grid.
-class sgLightResetIdleScope {
-    void (*previous)(); bool changed;
-    stToDoSuspender deferredTasks;
-public:
-    sgLightResetIdleScope();~sgLightResetIdleScope();
-    sgLightResetIdleScope(const sgLightResetIdleScope&)=delete;
-    sgLightResetIdleScope& operator=(const sgLightResetIdleScope&)=delete;
-};
-#endif
 void update_settings( bool const * goon = 0 );
 
 void ConnectToServer(nServerInfoBase *server);

@@ -80,9 +80,6 @@ protected:
     eCoord top;       // vector (top,1) is top of camera (limits views)
     REAL  z,rise;    // height above the floor and whether we look up or down
     REAL  fov;       // field of vision;
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    int lightConfiguredFOV=-1;
-#endif
 
     REAL turning;   // number of turns in the last seconds
     REAL smoothTurning; //that value smoothed

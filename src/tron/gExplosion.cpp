@@ -34,13 +34,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "eGrid.h"
 #include "tRandom.h"
 #include "tMath.h"
-#include "rLightRenderer.h"
 
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-static eWavData explode("sound/crash.wav");
-#else
 static eWavData explode("moviesounds/dietron.wav","sound/expl.wav");
-#endif
 
 static tList< gExplosion > sg_Explosions;
 
@@ -154,14 +149,12 @@ gExplosion::gExplosion(eGrid *grid, const eCoord &pos,REAL time, gRealColor& col
     explosion_r = color.r;
     explosion_g = color.g;
     explosion_b = color.b;
-#ifndef AA_LIGHT_EDITION
     sound.Reset();
-#endif
     sg_Explosions.Add( this, listID );
     z=0;
 
     theExplosion = 0;
-#if defined(USE_PARTICLES) && !defined(AA_LIGHT_EDITION)
+#ifdef USE_PARTICLES
     ParticleSystem expParams;
 
     expParams.particle_size = 10.0f;  // Obviously, the size of the particles
@@ -267,7 +260,7 @@ bool gExplosion::Timestep(REAL currentTime){
     		}
     	}
     */
-#if defined(USE_PARTICLES) && !defined(AA_LIGHT_EDITION)
+#ifdef USE_PARTICLES
     return theExplosion->Timestep(currentTime);
 #else
     if (currentTime>createTime+4)
@@ -346,12 +339,7 @@ bool sg_crashExplosion = true;
 
 #ifndef DEDICATED
 void gExplosion::Render(const eCamera *cam){
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    // Pure presentation: hole generation, expansion and lifetime stay in Timestep.
-    // Ordinary crashes have no visual burst. Kill credit owns its own marker.
-    return;
-#endif
-#if defined(USE_PARTICLES) && !defined(AA_LIGHT_EDITION)
+#ifdef USE_PARTICLES
     if (sg_crashExplosion){
         theExplosion->Render(cam);
     }
@@ -414,9 +402,7 @@ void gExplosion::Render(const eCamera *cam){
 
 void gExplosion::SoundMix(Uint8 *dest,unsigned int len,
                           int viewer,REAL rvol,REAL lvol){
-#ifndef AA_LIGHT_EDITION
     sound.Mix(dest,len,viewer,rvol*4,lvol*4);
-#endif
 }
 #endif
 

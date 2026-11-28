@@ -1,11 +1,13 @@
 // Presentation-only observations. No scores, physics or packets are changed.
 #ifndef AA_LIGHT_STATS_H
 #define AA_LIGHT_STATS_H
+#include "gClassicKillPatterns.h"
 #include <map>
 #include <vector>
 #include <string>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <climits>
 #include <cerrno>
 namespace lightstats {
@@ -88,13 +90,6 @@ public:
         }
     }
 };
-inline bool points(const std::string& s,const std::string& prefix,const char* suffix,int* award=nullptr) {
-    if(s.compare(0,prefix.size(),prefix)!=0) return false;
-    const char* start=s.c_str()+prefix.size();char* end=nullptr;
-    errno=0;long value=std::strtol(start,&end,10);
-    if(end==start || std::string(end)!=suffix || errno==ERANGE || value<INT_MIN || value>INT_MAX) return false;
-    if(award) *award=int(value);return true;
-}
 // Servers can strip leading/trailing spaces and collapse repeated blanks in
 // names. The local player may still retain the original preference. Normalize
 // horizontal whitespace on both sides of the comparison, keeping case,
@@ -108,31 +103,67 @@ inline std::string noticeWhitespace(const std::string& raw) {
     }
     return result;
 }
+
+namespace detail {
+inline bool matchEnding(const std::string& line, std::size_t offset,
+                        const NoticePattern& pattern, int& award) {
+    award = 0;
+    if (pattern.beforePoints) {
+        const std::size_t length = std::strlen(pattern.beforePoints);
+        if (line.compare(offset, length, pattern.beforePoints) != 0) return false;
+        offset += length;
+        const char* start = line.c_str() + offset;
+        if ((*start < '0' || *start > '9') && *start != '+' && *start != '-') return false;
+        char* end = nullptr;
+        errno = 0;
+        const long value = std::strtol(start, &end, 10);
+        if (end == start || errno == ERANGE || value < INT_MIN || value > INT_MAX) return false;
+        offset = static_cast<std::size_t>(end - line.c_str());
+        award = static_cast<int>(value);
+    }
+    return line.compare(offset, std::string::npos, pattern.ending) == 0;
+}
+}
+
 // Exact stock server notices only, modulo horizontal whitespace. Never derive
 // a kill from score increases, chat or predicted collisions. Distinct players
 // whose names normalize identically remain ambiguous and are rejected.
-inline Notice parse(const std::string& raw,const std::vector<Name>& originalNames) {
-    const std::string s=noticeWhitespace(raw);
-    std::vector<Name> names;names.reserve(originalNames.size());
-    for(const auto& name:originalNames) {
-        auto normalized=noticeWhitespace(name.text);
-        if(!normalized.empty()) names.push_back({name.id,normalized});
+inline Notice parse(const std::string& raw, const std::vector<Name>& originalNames) {
+    if (raw.find_first_of("\r\n\0", 0, 3) != std::string::npos) return {};
+    const std::string line = noticeWhitespace(raw);
+    std::vector<Name> names;
+    names.reserve(originalNames.size());
+    for (const auto& name : originalNames) {
+        auto normalized = noticeWhitespace(name.text);
+        if (!normalized.empty()) names.push_back({name.id, normalized});
     }
-    Notice result;int matches=0;
-    for(const auto& victim:names) {
-        if(s==victim.text+" committed suicide." || points(s,victim.text+" committed suicide and lost "," points.")) {
-            result.killer=result.victim=victim.id;result.teamkill=false;++matches;
-        }
-        for(const auto& killer:names) if(killer.id!=victim.id) {
-            const std::string base=killer.text+" core dumped "+victim.text;
-            bool team=s==killer.text+" core dumped teammate "+victim.text+"! Boo! No points for that!";
-            int award=0;
-            if(s==base+"." || points(s,base+" for "," points.",&award) || team) {
-                result.killer=killer.id;result.victim=victim.id;result.teamkill=team;result.points=award;++matches;
+    Notice result;
+    bool matched = false;
+    for (const auto& killer : names) {
+        const std::size_t afterKiller = killer.text.size();
+        if (line.compare(0, afterKiller, killer.text) != 0) continue;
+        for (const auto& pattern : detail::noticePatterns()) {
+            int award = 0;
+            if (pattern.kind == detail::NoticeKind::Suicide) {
+                if (!detail::matchEnding(line, afterKiller, pattern, award)) continue;
+                if (matched) return {};
+                result = {killer.id, killer.id, false, 0};
+                matched = true;
+                continue;
+            }
+            const std::size_t length = std::strlen(pattern.betweenNames);
+            if (line.compare(afterKiller, length, pattern.betweenNames) != 0) continue;
+            const std::size_t victimStart = afterKiller + length;
+            for (const auto& victim : names) {
+                if (victim.id == killer.id || line.compare(victimStart, victim.text.size(), victim.text) != 0) continue;
+                if (!detail::matchEnding(line, victimStart + victim.text.size(), pattern, award)) continue;
+                if (matched) return {};
+                result = {killer.id, victim.id, pattern.kind == detail::NoticeKind::Teamkill, award};
+                matched = true;
             }
         }
     }
-    return matches==1?result:Notice();
+    return result;
 }
 }
 #endif

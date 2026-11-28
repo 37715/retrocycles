@@ -1,0 +1,1 @@
+PASS: camera values and keybinds persisted across an actual process restart.

@@ -1,0 +1,1 @@
+PASS: repeated kills, duplicate notices, fragmented and multiline output, spoofed chat, oversized output, trailing-space names, ambiguous names, match resets, and inactive HUD callbacks through the native console pipeline.

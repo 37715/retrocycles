@@ -24,8 +24,9 @@ an approximation of the original renderer would not meet the request either.
 - Stock fixed-function world renderer, floor/grid/sky, original player colours,
   bikes, walls, zones, shadows, sparks, explosions and sound assets.
 - Stock gameplay camera behaviour and camera defaults, gameplay input bindings,
-  score rules, HUD and scoreboard. The global font renderer may draw their text
-  in Manrope, but their data, layout logic and behaviour stay upstream.
+  score rules. Keep the improved HUD and scoreboard, including brake, rubber,
+  speed, ping, FPS and kill/death displays, with colours suited to the dark game.
+  These read original game state; they must not change simulation or scoring.
 - Stock configuration values. Remove the light edition's camera, colour, zone,
   quality, sound and effect overrides. Do not import a light-edition profile into
   the new build automatically.
@@ -76,4 +77,24 @@ source comparisons, object checks and native smoke tests.
 
 ## Approval
 
-Pending user approval of this restoration boundary and menu direction.
+Approved by the user on 2026-11-28, with the explicit correction to retain the
+improved HUD and scoreboard. Implementation proceeds in the isolated branch.
+
+
+## User amendment: retrocycles competitive
+
+The user renamed the product to retrocycles and requested a small competitive
+label beside its title, a full-page grid with a soft fade, import of an original
+installation's camera/binds/wall texture, and optional legacy brake/rubber meters.
+These are explicit implementation instructions within the approved original-game
+and modern-interface scope. The earlier detached preview remains archived.
+
+Implementation choices: keep the existing native UI, add Steam installation
+lookup and a native folder picker, inspect recognized local configuration files,
+and copy supported camera settings, bindings and dir_wall.png into this client's
+isolated profile. Show discovered item counts and source before the import
+button, preserve the source installation, and back up replaced destination files.
+Skip unsupported settings instead of executing arbitrary old config commands.
+Original server and locale messages keep their case; authored interface labels
+are lowercase. Legacy UI affects brake/rubber styling only and is saved locally.
+The gameplay/source boundary remains unchanged.

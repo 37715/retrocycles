@@ -46,6 +46,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gCycle.h"
 #include <time.h>
 
+#include <algorithm>
+#if defined(AA_TEST_DRIVER) && defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+#include <cstdlib>
+#include <fstream>
+#include <vector>
+#endif
+
 #include "gHud.h"
 #include "rLightTheme.h"
 #include "rLightUI.h"
@@ -303,40 +310,158 @@ static void tank_display_hud(ePlayerNetID* me)
     }
 }
 
-static void display_hud_subby( ePlayer* player ){
+#if defined(AA_LIGHT_EDITION)
+static const gCycle* classicHUDCycle(const eGameObject* cameraCenter,const ePlayerNetID* localPlayer)
+{
+    if(auto* watched=dynamic_cast<const gCycle*>(cameraCenter)) return watched;
+    return localPlayer ? dynamic_cast<const gCycle*>(localPlayer->Object()) : nullptr;
+}
+
+static void display_legacy_resource_meters(const gCycle& cycle,rViewport& viewport)
+{
+    if(!subby_ShowRubberMeter && !subby_ShowBrakeMeter) return;
+
+    // Use the same aspect correction and gauge settings as the stock HUD.
+    viewport.CorrectAspectBottom().Select();
+    if(subby_ShowRubberMeter && sg_rubberCycle>0)
+    {
+        GLmeter_subby(cycle.GetRubber(),sg_rubberCycle,
+                     subby_RubberGaugeLocX,subby_RubberGaugeLocY,subby_RubberGaugeSize," Rubber Used");
+        if(gCycle::RubberMalusActive())
+            GLmeter_subby(100/(1+cycle.GetRubberMalus()),100,
+                         subby_RubberGaugeLocX,subby_RubberGaugeLocY,subby_RubberGaugeSize,"",true,false,1,.5,.5);
+    }
+    if(subby_ShowBrakeMeter)
+        GLmeter_subby(cycle.GetBrakingReservoir(),1.0,
+                     subby_BrakeGaugeLocX,subby_BrakeGaugeLocY,subby_BrakeGaugeSize," Brakes");
+    RenderEnd(true);
+    viewport.Select();
+}
+
+static void display_classic_riders(const ePlayerNetID* watched)
+{
+    static REAL fastestSpeed=0;
+    static tString fastestName;
+    static REAL lastGameTime=0;
+    const REAL gameTime=se_GameTime();
+    if(gameTime<0 && (gameTime> -1 || gameTime<lastGameTime))
+    {
+        fastestSpeed=0;
+        fastestName.Clear();
+    }
+    lastGameTime=gameTime;
+
+    int friends=0,enemies=0;
+    for(int i=0;i<se_PlayerNetIDs.Len();++i)
+    {
+        const auto* rider=se_PlayerNetIDs(i);
+        const auto* object=rider->Object();
+        const auto* cycle=dynamic_cast<const gCycle*>(object);
+        if(cycle && cycle->Speed()>fastestSpeed)
+        {
+            fastestSpeed=cycle->Speed();
+            fastestName=rider->GetName();
+        }
+        if(subby_ShowAlivePeople && watched && object && object->Alive())
+        {
+            if(rider->CurrentTeam()==watched->CurrentTeam()) ++friends;
+            else ++enemies;
+        }
+    }
+
+    extern bool se_LightScoresShown();
+    if(se_LightScoresShown()) return;
+    const float x=.55f;
+    if(subby_ShowSpeedFastest && fastestSpeed>0)
+    {
+        tString label;
+        label<<"fastest: "<<fastestName<<"  "<<int(fastestSpeed)<<" m/s";
+        float height=.027f;
+        sr_LightFitText(label,height,.40f);
+        aaLightText(x,-.693f,height,label,-1);
+    }
+    if(subby_ShowAlivePeople && watched)
+    {
+        tString label;
+        label<<"enemies: "<<enemies<<"  friends: "<<friends;
+        float height=.027f;
+        sr_LightFitText(label,height,.40f);
+        aaLightText(x,-.745f,height,label,-1);
+    }
+}
+#endif
+
+static void display_hud_subby( ePlayer* player,rViewport& playerViewport ){
     if ( !player )
         return;
     ePlayerNetID *me = player->netPlayer;
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    if(!me || !se_mainGameTimer || uMenu::MenuActive() || sr_LightRoundActive() || sr_LightLoadingActive()) return;
-    gCycle* cycle=dynamic_cast<gCycle*>(me->Object());
-    const float scale=std::max(.5f,std::min(2.f,sr_lightHudScale));
-    const float baseline=-.923f,valueY=baseline+.063f,barY=baseline+.043f*scale;
-    tString speed;if(cycle) speed << int(cycle->Speed()) << " m/s";else speed << "- m/s";
-    aaLightText(-.90f,valueY,.049f,speed,-1);
-    tString connection;connection << int(me->ping*1000) << " ms  /  " << int(se_FPS()+.5f) << " fps";
-    aaLightText(-.90f,baseline,.028f,connection,-1);
-    const float rubber=cycle && sg_rubberCycle>0 ? aaLightFraction(1-cycle->GetRubber()/sg_rubberCycle) : 0;
-    const float brake=cycle ? aaLightFraction(cycle->GetBrakingReservoir()) : 0;
-    // Only the two resource meters scale. Statistics keep a stable position
-    // and type size; larger meters stack within the centre of the screen.
-    const float meterWidth=.18f*scale;
-    const float meterX=scale>1.f?-.19f:-.20f;
-    const float brakeX=scale>1.f?meterX:.06f;
-    const float brakeY=scale>1.f?barY+.095f*scale:barY;
-    aaLightRect(meterX,barY,meterX+meterWidth,barY+.008f*scale,.81f,.86f,.91f);
-    aaLightRect(meterX,barY,meterX+meterWidth*rubber,barY+.008f*scale,.40f,.51f,.90f);
-    aaLightText(meterX,baseline,.028f*scale,tString("rubber"),-1);
-    aaLightRect(brakeX,brakeY,brakeX+meterWidth,brakeY+.008f*scale,.81f,.86f,.91f);
-    aaLightRect(brakeX,brakeY,brakeX+meterWidth*brake,brakeY+.008f*scale,.29f,.69f,.65f);
-    aaLightText(brakeX,brakeY-.043f*scale,.028f*scale,tString("brake"),-1);
-    auto stats=sg_LightStats(me);
-    const int values[]={me->TotalScore(),stats.kills,stats.deaths};
-    const char* labels[]={"score","kills","deaths"};
-    for(int i=0;i<3;++i) {
-        float x=.91f-(3-i)*.12f;tString value;value << values[i];
-        aaLightText(x,valueY,.049f,value,-1);aaLightText(x,baseline,.028f,tString(labels[i]),-1);
+    if(!subby_ShowHUD || !se_mainGameTimer || uMenu::MenuActive() ||
+       sr_LightRoundActive() || sr_LightLoadingActive()) return;
+    const auto* cycle=classicHUDCycle(player->cam ? player->cam->Center() : nullptr,me);
+    if(!me && !cycle) return;
+    const auto* watched=cycle && cycle->Player() ? cycle->Player() : me;
+    const float baseline=-.923f,valueY=baseline+.063f;
+    if(subby_ShowSpeedMeter)
+    {
+        tString speed;
+        if(cycle) speed<<int(cycle->Speed())<<" m/s";
+        else speed<<"- m/s";
+        aaLightText(-.90f,valueY,.049f,speed,-1);
     }
+    const bool showPing=subby_ShowPing && watched;
+    if(showPing || sr_FPSOut)
+    {
+        tString connection;
+        if(showPing) connection<<int(watched->ping*1000)<<" ms";
+        if(showPing && sr_FPSOut) connection<<"  /  ";
+        if(sr_FPSOut) connection<<int(se_FPS()+.5f)<<" fps";
+        aaLightText(-.90f,baseline,.028f,connection,-1);
+    }
+
+    if(sr_lightLegacyUI)
+    {
+        if(cycle) display_legacy_resource_meters(*cycle,playerViewport);
+    }
+    else
+    {
+        // Only the two resource meters scale. Statistics keep a stable position
+        // and type size; larger meters stack within the centre of the screen.
+        const float scale=std::max(.5f,std::min(2.f,sr_lightHudScale));
+        const float barY=baseline+.043f*scale;
+        const float meterWidth=.18f*scale;
+        const float meterX=scale>1.f?-.19f:-.20f;
+        if(subby_ShowRubberMeter)
+        {
+            const float rubber=cycle && sg_rubberCycle>0 ? aaLightFraction(1-cycle->GetRubber()/sg_rubberCycle) : 0;
+            aaLightRect(meterX,barY,meterX+meterWidth,barY+.008f*scale,.15f,.19f,.25f);
+            aaLightRect(meterX,barY,meterX+meterWidth*rubber,barY+.008f*scale,.42f,.57f,1.f);
+            aaLightText(meterX,baseline,.028f*scale,tString("rubber"),-1);
+        }
+        if(subby_ShowBrakeMeter)
+        {
+            const float brake=cycle ? aaLightFraction(cycle->GetBrakingReservoir()) : 0;
+            const float brakeX=scale>1.f?meterX:.06f;
+            const float brakeY=scale>1.f?barY+.095f*scale:barY;
+            aaLightRect(brakeX,brakeY,brakeX+meterWidth,brakeY+.008f*scale,.15f,.19f,.25f);
+            aaLightRect(brakeX,brakeY,brakeX+meterWidth*brake,brakeY+.008f*scale,.28f,.82f,.66f);
+            aaLightText(brakeX,brakeY-.043f*scale,.028f*scale,tString("brake"),-1);
+        }
+    }
+    if(subby_ShowScore && me)
+    {
+        const auto stats=sg_LightStats(me);
+        const int values[]={me->TotalScore(),stats.kills,stats.deaths};
+        const char* labels[]={"score","kills","deaths"};
+        for(int i=0;i<3;++i)
+        {
+            const float x=.91f-(3-i)*.12f;
+            tString value;value<<values[i];
+            aaLightText(x,valueY,.049f,value,-1);
+            aaLightText(x,baseline,.028f,tString(labels[i]),-1);
+        }
+    }
+    display_classic_riders(watched);
     aaLightText(.80f,.91f,.030f,tString("esc / menu"),-1);
     return;
 #endif
@@ -546,6 +671,195 @@ static void display_hud_subby( ePlayer* player ){
 
 }
 
+#if defined(AA_TEST_DRIVER) && defined(AA_LIGHT_EDITION)
+void aaTestClassicHUDOptions()
+{
+    ePlayer* player=ePlayer::PlayerConfig(0);
+    const auto* local=player && player->netPlayer ?
+        dynamic_cast<const gCycle*>(player->netPlayer->Object()) : nullptr;
+    extern bool se_LightScoresShown();
+    if(!local || !local->Alive() || !sr_glOut || !se_mainGameTimer || uMenu::MenuActive() ||
+       se_LightScoresShown() || sr_LightRoundActive() ||
+       sr_LightLoadingActive() || sr_screenWidth<320 || sr_screenHeight<240)
+    {
+        std::ofstream("hud-option-checks.txt")<<"FAIL: no live local cycle and HUD viewport.\n";
+        std::exit(96);
+    }
+
+    struct Region {float left,bottom,right,top;};
+    const Region connection={-.95f,-.99f,-.35f,-.915f};
+    struct Toggle {bool& flag; const char* name; Region region; bool original;};
+    Toggle controls[]={
+        {subby_ShowSpeedMeter,"SHOW_SPEED",{-.95f,-.915f,-.55f,-.80f},subby_ShowSpeedMeter},
+        {subby_ShowBrakeMeter,"SHOW_BRAKE",{.04f,-.98f,.28f,-.84f},subby_ShowBrakeMeter},
+        {subby_ShowRubberMeter,"SHOW_RUBBER",{-.23f,-.98f,0.f,-.84f},subby_ShowRubberMeter},
+        {subby_ShowScore,"SHOW_SCORE",{.51f,-.98f,.98f,-.80f},subby_ShowScore},
+        {subby_ShowPing,"SHOW_PING",connection,subby_ShowPing},
+        {sr_FPSOut,"SHOW_FPS",connection,sr_FPSOut},
+        {subby_ShowSpeedFastest,"SHOW_FASTEST",{.51f,-.735f,.98f,-.65f},subby_ShowSpeedFastest},
+        {subby_ShowAlivePeople,"SHOW_ALIVE",{.51f,-.792f,.98f,-.737f},subby_ShowAlivePeople}
+    };
+    const bool originalShowHUD=subby_ShowHUD;
+    const float originalScale=sr_lightHudScale;
+    const bool originalLegacyUI=sr_lightLegacyUI;
+    const tColor originalText=rTextField::GetDefaultColor();
+    const tColor originalBlend=rTextField::GetBlendColor();
+    const int width=sr_screenWidth,height=sr_screenHeight;
+
+    RenderEnd(true);
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
+    GLint matrixMode;
+    glGetIntegerv(GL_MATRIX_MODE,&matrixMode);
+    ProjMatrix();glPushMatrix();glLoadIdentity();
+    TexMatrix();glPushMatrix();glLoadIdentity();
+    ModelMatrix();glPushMatrix();glLoadIdentity();
+    glViewport(0,0,width,height);
+    glReadBuffer(GL_BACK);
+    glDrawBuffer(GL_BACK);
+    glPixelStorei(GL_PACK_ALIGNMENT,1);
+    glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_STENCIL_TEST);
+    glDisable(GL_ALPHA_TEST);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_LIGHTING);
+    glDisable(GL_FOG);
+    glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
+    glDepthMask(GL_FALSE);
+    glClearColor(0,0,0,1);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+
+    std::vector<unsigned char> originalFrame(width*height*4);
+    glReadPixels(0,0,width,height,GL_RGBA,GL_UNSIGNED_BYTE,originalFrame.data());
+    auto sample=[&](const Region& area)
+    {
+        glClear(GL_COLOR_BUFFER_BIT);
+        display_hud_subby(player,rViewport::s_viewportFullscreen);
+        RenderEnd(true);
+        const int left=int((1+area.left)*width*.5f),right=int((1+area.right)*width*.5f);
+        const int bottom=int((1+area.bottom)*height*.5f),top=int((1+area.top)*height*.5f);
+        std::vector<unsigned char> pixels((right-left)*(top-bottom)*3);
+        glReadPixels(left,bottom,right-left,top-bottom,GL_RGB,GL_UNSIGNED_BYTE,pixels.data());
+        return pixels;
+    };
+    auto hasHudPixels=[](const std::vector<unsigned char>& pixels)
+    {
+        return std::any_of(pixels.begin(),pixels.end(),[](unsigned char channel){return channel!=0;});
+    };
+
+    sr_lightHudScale=1.f;
+    sr_lightLegacyUI=false;
+    subby_ShowHUD=false;
+    for(auto& control:controls) control.flag=true;
+    const char* failure=hasHudPixels(sample({-1,-1,1,1})) ? "SHOW_HUD" : nullptr;
+
+    subby_ShowHUD=true;
+    for(auto& control:controls) control.flag=false;
+    for(auto& control:controls)
+    {
+        if(failure) break;
+        const bool drawsWhenOff=hasHudPixels(sample(control.region));
+        control.flag=true;
+        const bool drawsWhenOn=hasHudPixels(sample(control.region));
+        control.flag=false;
+        if(drawsWhenOff || !drawsWhenOn) failure=control.name;
+    }
+
+    if(!failure)
+    {
+        subby_ShowPing=true;
+        const auto ping=sample(connection);
+        sr_FPSOut=true;
+        const auto combined=sample(connection);
+        subby_ShowPing=false;
+        const auto fps=sample(connection);
+        if(combined==ping || combined==fps || ping==fps) failure="independent ping/FPS values";
+    }
+
+    if(!failure)
+    {
+        const Region whole={-1,-1,1,1};
+        for(auto& control:controls) control.flag=true;
+        subby_ShowBrakeMeter=false;
+        subby_ShowRubberMeter=false;
+        const auto withoutMeters=sample(whole);
+        sr_lightLegacyUI=true;
+        if(sample(whole)!=withoutMeters) failure="legacy ui changed non-meter HUD pixels";
+
+        struct Meter {bool& show; const char* name;};
+        Meter meters[]={{subby_ShowBrakeMeter,"legacy brake gauge"},
+                        {subby_ShowRubberMeter,"legacy rubber gauge"}};
+        for(auto& meter:meters)
+        {
+            if(failure) break;
+            meter.show=true;
+            sr_lightLegacyUI=false;
+            const auto modern=sample(whole);
+            sr_lightLegacyUI=true;
+            const auto legacy=sample(whole);
+            meter.show=false;
+            if(modern==withoutMeters || legacy==withoutMeters || legacy==modern)
+                failure=meter.name;
+        }
+
+        subby_ShowHUD=false;
+        subby_ShowBrakeMeter=true;
+        subby_ShowRubberMeter=true;
+        if(!failure && hasHudPixels(sample(whole))) failure="SHOW_HUD with legacy ui";
+    }
+
+    bool alternateChecked=false;
+    if(!failure)
+    {
+        if(classicHUDCycle(nullptr,player->netPlayer)!=local) failure="local cycle fallback";
+        for(int i=0;i<se_PlayerNetIDs.Len() && !failure;++i)
+        {
+            const auto* alternate=dynamic_cast<const gCycle*>(se_PlayerNetIDs(i)->Object());
+            if(!alternate || alternate==local || !alternate->Alive()) continue;
+            alternateChecked=true;
+            if(classicHUDCycle(alternate,player->netPlayer)!=alternate ||
+               classicHUDCycle(alternate,nullptr)!=alternate)
+                failure="spectator cycle selection";
+            break;
+        }
+    }
+
+    for(const auto& control:controls) control.flag=control.original;
+    subby_ShowHUD=originalShowHUD;
+    sr_lightHudScale=originalScale;
+    sr_lightLegacyUI=originalLegacyUI;
+    rTextField::SetDefaultColor(originalText);
+    rTextField::SetBlendColor(originalBlend);
+
+    glDisable(GL_BLEND);
+    glDisable(GL_TEXTURE_2D);
+    glRasterPos2f(-1,-1);
+    glDrawPixels(width,height,GL_RGBA,GL_UNSIGNED_BYTE,originalFrame.data());
+    ModelMatrix();glPopMatrix();
+    TexMatrix();glPopMatrix();
+    ProjMatrix();glPopMatrix();
+    if(matrixMode==GL_MODELVIEW) ModelMatrix();
+    else if(matrixMode==GL_TEXTURE) TexMatrix();
+    glPopClientAttrib();
+    glPopAttrib();
+    sr_LightFontViewport();
+
+    if(failure)
+    {
+        std::ofstream("hud-option-checks.txt")<<"FAIL: "<<failure<<" did not match HUD behavior.\n";
+        std::exit(96);
+    }
+    std::ofstream("hud-option-checks.txt")
+        <<"PASS: native HUD master switch, speed, brake, rubber, score, ping, FPS, and fastest/friends/enemies pixels.\n"
+        <<"PASS: legacy brake and rubber pixels differ, respect visibility, and preserve the rest of the HUD.\n"
+        <<(alternateChecked ? "PASS: alternate watched cycle and local fallback.\n" :
+          "PASS: local cycle fallback; no alternate live rider in fixture.\n");
+}
+#endif
+
 static void display_fps_subby()
 {
     if (!(se_mainGameTimer &&
@@ -582,7 +896,9 @@ static void display_fps_subby()
     }
 
     if(sr_FPSOut){
+#ifndef AA_LIGHT_EDITION
         c2 << "0xffffffFPS: " <<fps;
+#endif
     }
     // Show the time
     if(showTime) {
@@ -650,15 +966,14 @@ static void display_hud_subby_all()
         // get the player
         ePlayer* player = ePlayer::PlayerConfig( playerID );
 
-        // select the corrected viewport
+        rViewport& playerViewport=*viewportConfiguration->Port(viewport);
 #ifdef AA_LIGHT_EDITION
-        viewportConfiguration->Port( viewport )->Select();
+        playerViewport.Select();
 #else
-        viewportConfiguration->Port( viewport )->CorrectAspectBottom().Select();
+        playerViewport.CorrectAspectBottom().Select();
 #endif
 
-        // delegate
-        display_hud_subby( player );
+        display_hud_subby(player,playerViewport);
     }
 }
 

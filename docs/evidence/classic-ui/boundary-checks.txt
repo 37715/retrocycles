@@ -1,0 +1,1 @@
+PASS: all stock viewport layouts, black clear, mouse bindings, fullscreen callback cursor and restoration; GL=0

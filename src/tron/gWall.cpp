@@ -39,8 +39,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gGame.h"
 #include "rScreen.h"
 #include "rRender.h"
-#include "rLightTheme.h"
-#include "rLightRenderer.h"
 #include "eCamera.h"
 #include "tConfiguration.h"
 #include "gExplosion.h"
@@ -234,27 +232,6 @@ static REAL sg_arenaWallShadowDist = 100.0;
 static tSettingItem<REAL> sg_arenaWallShadowDistConf("ARENA_WALL_SHADOW_DIST",sg_arenaWallShadowDist);
 
 void gWallRim::RenderReal(const eCamera *cam){
-#ifdef AA_LIGHT_EDITION
-    // Only a nearby boundary cue: the collision edge itself is unchanged.
-    if(Edge() && cam) {
-        RenderEnd(true); glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        glDisable(GL_TEXTURE_2D); glDisable(GL_CULL_FACE);
-        glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
-        glDepthMask(GL_FALSE);
-        const eCoord a=EndPoint(0), b=EndPoint(1), delta=b-a;
-        const int steps=std::max(1,int(delta.Norm()/4)+1);
-        BeginQuadStrip();
-        for(int i=0;i<=steps;++i) {
-            const eCoord p=a+delta*(REAL(i)/steps);
-            const REAL distance=(p-cam->CenterPos()).Norm();
-            const REAL fade=std::max(REAL(0),std::min(REAL(1),(REAL(75)-distance)/45));
-            glColor4f(.56f,.69f,.81f,fade*.75f);
-            glVertex3f(p.x,p.y,.015f); glVertex3f(p.x,p.y,.32f);
-        }
-        RenderEnd(true); glPopAttrib();
-    }
-    return;
-#endif
     if ( Edge() ){
         const eCoord *p1=&EndPoint(0);
         const eCoord *p2=&EndPoint(1);
@@ -403,54 +380,6 @@ void gWallRim::RenderReal(const eCamera *cam){
                 eCoord P4=P2+normal*extension;
 
                 // render shadow
-#ifdef __EMSCRIPTEN__
-                // Close whatever batch a PREVIOUS rim wall left open before
-                // touching the colour. Without this the round aborts here about
-                // 8.6s in with "`numVertices` must be an integer".
-                //
-                // The gWallRim_helper() call further down this function ends
-                // with BeginQuads() + four TexVertex() (gWall.cpp:203-215) and
-                // never calls RenderEnd(), so every rim wall
-                // returns from RenderReal() with a GL_QUADS batch still open;
-                // it is closed one wall later, by the RenderEnd(true) further
-                // down this function. Meanwhile glRenderer::BeginPrimitive()
-                // (rGLRender.cpp:44) deliberately makes BeginQuads() a NO-OP
-                // when GL_QUADS is already current -- that is how it merges
-                // batches. So the shadow quad below does not start a batch of
-                // its own: it appends to the previous wall's textured one.
-                //
-                // Real OpenGL does not care -- glVertex captures whatever the
-                // current colour/texcoord state is, so a block may freely mix
-                // vertices that did and did not get a glTexCoord. Emscripten's
-                // emulation cannot express that: libglemu.js appends each
-                // attribute call to one flat array and derives a SINGLE
-                // interleaved stride for the whole block from the set of
-                // components it saw (addRendererComponent, libglemu.js:2043).
-                // Mixing formats makes 4*vertexCounter/stride non-integral and
-                // glEnd asserts (libglemu.js:3025-3028).
-                //
-                // Measured: the previous wall's four TexVertex leave
-                // vertexCounter at 24 with stride 24. Color(0,0,0) then lands
-                // INSIDE that open block, so it is recorded as a per-vertex
-                // attribute (one slot, vertexCounter 25) and grows the stride
-                // to 28 (VERTEX 16 + TEXTURE0 8 + COLOR 4). The four
-                // texcoord-less Vertex calls below add 16 more slots, and glEnd
-                // sees vertexCounter 41 against stride 28 -- 4*41/28 = 5.857.
-                //
-                // Ending the batch first makes both batches internally
-                // consistent: the colour becomes a state change (mode is -1, so
-                // libglemu stores it in clientColor rather than the vertex
-                // stream), and the shadow gets its own position-only block.
-                //
-                // Cost: one extra draw call per SHADOWED rim wall. On those
-                // frames what was a single glEnd becomes two -- this one and
-                // the RenderEnd(true) at :445. Rim walls that draw no shadow
-                // never reach this line and are unaffected; they were already
-                // one draw call each, because that same :445 RenderEnd closes
-                // every wall's batch one wall later regardless. Native builds
-                // keep the merge; they do not need this.
-                RenderEnd( true );
-#endif
                 Color(0,0,0);
                 BeginQuads();
                 Vertex(P1.x, P1.y, 0);
@@ -935,11 +864,7 @@ void gNetPlayerWall::RenderList(bool list, gWallRenderMode renderMode ){
     // clear list if walls are vanishing
     // or if the wall end was reached
     // or this is the cycle's first wall
-#ifdef AA_LIGHT_EDITION
-    if ( gWallRenderMode_Quads == renderMode )
-#else
     if ( gWallRenderMode_Lines == renderMode )
-#endif
     {
         if ( gCycleWallsDisplayListManager::CannotHaveList( dbegin, cycle_ ) ||
              this == cycle_->currentWall )
@@ -976,12 +901,7 @@ void gNetPlayerWall::RenderList(bool list, gWallRenderMode renderMode ){
                 return;
             }
 
-#ifdef AA_LIGHT_EDITION
-            aaLightPastel(r,g,b);
-            REAL intensity = 1; // Identical top-face colour where orthogonal ribbons meet.
-#else
             REAL intensity = .7 + .3 * xs/denom;
-#endif
             r *= intensity;
             g *= intensity;
             b *= intensity;
@@ -1020,12 +940,8 @@ void gNetPlayerWall::RenderList(bool list, gWallRenderMode renderMode ){
                     time = cycle_->currentWall->EndPos()/SEGLEN;
                 else
                     time=cycle_->GetDistance()/SEGLEN;
-                // Keep the attachment shape fixed after death; hfrac below
-                // handles its collapse without advancing the curve toward us.
-#ifndef AA_LIGHT_EDITION
                 if ( !cycle_->Alive() )
                     time += se_GameTime() - cycle_->deathTime;
-#endif
             }
             else
                 time=0;
@@ -1060,7 +976,7 @@ void gNetPlayerWall::RenderList(bool list, gWallRenderMode renderMode ){
                 }
             }
 
-            AA_WALL_CUT( p1, p2, ta, te ) if(sg_simpleTrail)
+            if(sg_simpleTrail)
             {
                 if (te+gBEG_LEN_GIVEUP <= time)
                 {
@@ -1073,8 +989,6 @@ void gNetPlayerWall::RenderList(bool list, gWallRenderMode renderMode ){
                     {
                         continue;
                     }
-
-                    ClearDisplayList();
 
                     REAL s=((time-gBEG_LEN_GIVEUP)-ta)/denom;
                     eCoord pm=p1+(p2-p1)*s;
@@ -1172,28 +1086,17 @@ void gNetPlayerWall::RenderNormal(const eCoord &p1,const eCoord &p2,REAL ta,REAL
             if (alpha>1) alpha=1;
             hfrac=1-dt;
 
-#ifndef AA_LIGHT_EDITION
             r+=ca;
             b+=ca;
             g+=ca;
-#endif
 
-#ifndef AA_LIGHT_EDITION
             a*=alpha;
-#endif
         }
     }
     REAL h=1;
 
 
     if (hfrac>0){
-#ifdef AA_LIGHT_EDITION
-        if(mode & gWallRenderMode_Quads) {
-            const srLightRibbonPoint start={p1.x,p1.y,h*hfrac,0,0},end={p2.x,p2.y,h*hfrac,0,0};
-            sr_LightRibbon(start,end,r,g,b,a,a);
-        }
-        return;
-#endif
         if ( ( mode & gWallRenderMode_Lines && sg_renderBulkLines  ) ){
 
             BeginLines();
@@ -1240,13 +1143,7 @@ void gNetPlayerWall::RenderNormal(const eCoord &p1,const eCoord &p2,REAL ta,REAL
 
 static inline REAL hfunc(REAL x){return 1-(x*x)/2;}
 //static inline REAL hfunc(REAL x){return 1-(x*x);}
-static inline REAL cfunc(REAL x){
-#ifdef AA_LIGHT_EDITION
-    return 0;
-#else
-    return (x*x);
-#endif
-}
+static inline REAL cfunc(REAL x){return (x*x);}
 //static inline REAL afunc(REAL x){return 1-(x*x)/2;}
 static inline REAL afunc(REAL x){return 1-(x*x);}
 static inline REAL sfunc(REAL x){return (x*x);}
@@ -1273,11 +1170,7 @@ void gNetPlayerWall::RenderBegin(const eCoord &p1,const eCoord &pp2,REAL ta,REAL
         re= 1;
     }
 
-    if (bool(cycle_) && !cycle_->Alive()
-#ifdef AA_LIGHT_EDITION
-        && gCycle::WallsStayUpDelay() >= 0
-#endif
-       ){
+    if (bool(cycle_) && !cycle_->Alive()){
         REAL dt=(se_GameTime()-cycle_->deathTime-gCycle::WallsStayUpDelay())*2;
         if (dt>1) dt=1;
         if (dt>0)
@@ -1287,11 +1180,9 @@ void gNetPlayerWall::RenderBegin(const eCoord &p1,const eCoord &pp2,REAL ta,REAL
             if (alpha>1) alpha=1;
             hfrac=1-dt;
 
-#ifndef AA_LIGHT_EDITION
             r+=ca;
             b+=ca;
             g+=ca;
-#endif
         }
         //a*=alpha;
     }
@@ -1346,24 +1237,6 @@ void gNetPlayerWall::RenderBegin(const eCoord &p1,const eCoord &pp2,REAL ta,REAL
 
     if( mode & gWallRenderMode_Quads && sg_renderBeginQuads )
     {
-#ifdef AA_LIGHT_EDITION
-        // Restore the original rising, leaning attachment profile. Sample the
-        // same curve as Classic, then give each segment the Light material.
-        // Simulation endpoints and lifetime are independent of this geometry.
-        srLightRibbonPoint previous={};REAL previousAlpha=0;
-        for(int i=0;i<=segs;++i) {
-            const REAL frag=i*seginv,rat=ra+frag*(re-ra),bend=xfunc(rat);
-            const REAL H=h*hfrac*hfunc(rat);
-            srLightRibbonPoint point={
-                (p1.x+frag*(p2.x-p1.x))*(1-bend)+ppos.x*bend,
-                (p1.y+frag*(p2.y-p1.y))*(1-bend)+ppos.y*bend,
-                H,H*cycle_->skew*sfunc(rat)*cycle_->dir.y,
-                -H*cycle_->skew*sfunc(rat)*cycle_->dir.x};
-            const REAL opacity=a*afunc(rat);
-            if(i && hfrac>0) sr_LightRibbon(previous,point,r,g,b,previousAlpha,opacity);
-            previous=point;previousAlpha=opacity;
-        }
-#else
         BeginQuadStrip();
 
         for (int i=0;i<=segs;i++){
@@ -1386,7 +1259,6 @@ void gNetPlayerWall::RenderBegin(const eCoord &p1,const eCoord &pp2,REAL ta,REAL
                        y-H*cycle_->skew*sfunc(rat)*cycle_->dir.x,
                        H);
         }
-#endif
     }
 
     // don't mix strips of different wall segments

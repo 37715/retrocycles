@@ -28,9 +28,23 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "tToDo.h"
 #include "tArray.h"
 
-#include "tZThread.h"
+#ifdef HAVE_LIBZTHREAD
+#include <zthread/FastRecursiveMutex.h>
 
 static ZThread::FastRecursiveMutex st_mutex;
+#elif defined(HAVE_PTHREAD)
+#include "pthread-binding.h"
+static tPThreadRecursiveMutex st_mutex;
+#else
+class tMockMutex
+{
+public:
+    void acquire(){}
+    void release(){}
+};
+
+static tMockMutex st_mutex;
+#endif
 
 tArray<tTODO_FUNC *> tToDos;
 
@@ -62,18 +76,8 @@ void st_ToDoOnce(tTODO_FUNC *td){ // postpone something, avoid double entries
 
 // a lone (but relatively safe) function pointer for things to do triggered by signals.
 static tTODO_FUNC * st_toDoFromSignal = 0;
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-static int st_deferredDepth=0;
-stToDoSuspender::stToDoSuspender(bool active):enabled(active) {if(enabled) ++st_deferredDepth;}
-stToDoSuspender::~stToDoSuspender() {if(enabled) --st_deferredDepth;}
-#endif
 
 void st_DoToDo(){ // do the things that have been postponed
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    // Nested reset menus also call this dispatcher. Keep unrelated world work
-    // pending until StateUpdate has finished rebuilding the arena.
-    if(st_deferredDepth) return;
-#endif
     if ( st_toDoFromSignal )
     {
         st_ToDo( st_toDoFromSignal );
@@ -99,22 +103,3 @@ void st_ToDo_Signal(tTODO_FUNC *td){ // postpone something
     }
     st_toDoFromSignal = td;
 }
-
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-void st_DoToDoOnly(tTODO_FUNC *td) {
-    st_mutex.acquire();
-    for(int i=tToDos.Len()-1;i>=0;--i) {
-        if(tToDos[i]!=td) continue;
-        // Preserve the order of every unrelated deferred callback.
-        for(int j=i;j+1<tToDos.Len();++j) tToDos[j]=tToDos[j+1];
-        tToDos.SetLen(tToDos.Len()-1);
-        tTODO_FUNC *previous=st_toDoCurrent;
-        st_toDoCurrent=td;
-        try {(*td)();}
-        catch(...) {st_toDoCurrent=previous;st_mutex.release();throw;}
-        st_toDoCurrent=previous;
-        break;
-    }
-    st_mutex.release();
-}
-#endif

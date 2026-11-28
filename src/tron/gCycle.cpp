@@ -27,8 +27,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
 #include "gCycle.h"
-#include "rLightTheme.h"
-#include "rLightRenderer.h"
 #include "nConfig.h"
 #include "rModel.h"
 //#include "eTess.h"
@@ -230,15 +228,9 @@ uActionPlayer gCycle::s_brake("CYCLE_BRAKE", -9);
 static uActionPlayer s_brakeToggle("CYCLE_BRAKE_TOGGLE", -9);
 static uActionTooltip sg_brakeTooltip( gCycle::s_brake, 1, &ePlayer::VetoActiveTooltip );
 
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-static eWavData cycle_run("sound/cyclrun.wav");
-static eWavData turn_wav("sound/turn.wav","sound/turn.wav");
-static eWavData scrap("sound/scrape.wav");
-#else
 static eWavData cycle_run("moviesounds/engine.wav","sound/cyclrun.wav");
 static eWavData turn_wav("moviesounds/cycturn.wav","sound/expl.wav");
 static eWavData scrap("sound/expl.wav");
-#endif
 
 // a class of textures where the transparent part of the
 // image is replaced by the player color
@@ -2199,11 +2191,6 @@ public:
 private:
     virtual void Render( eCamera const * camera )
     {
-#ifdef AA_LIGHT_EDITION
-        // Deferred floor-only replay keeps shadows above every reflection. The
-        // callback is consumed this frame, before any simulation/lifetime step.
-        sr_LightQueueFloor([this,camera]() {cycle_->displayList_.RenderAll(camera,cycle_);});
-#endif
         cycle_->displayList_.RenderAll( camera, cycle_ );
     }
 
@@ -2227,6 +2214,7 @@ void gCycle::MyInitAfterCreation(){
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
     sg_LightLifeCreated(this);
 #endif
+
 // create wall renderer
 #ifndef DEDICATED
     new gCycleWallRenderer( this );
@@ -2451,6 +2439,7 @@ gCycle::~gCycle(){
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
     sg_LightLifeEnded(this);
 #endif
+
 #ifdef DEBUG
     //  con << "deleting cylce...\n";
 #endif
@@ -3102,7 +3091,7 @@ bool gCycle::TimestepCore(REAL currentTime, bool calculateAcceleration ){
 
         if (fabs(skew)<fabs(lr*.8) ){
             skewDot-=lr*1000*animts;
-            if (crash_sparks && animts>0 && gSpark::MayCreate(currentTime, this))   // M8: per cycle, see gSparks.cpp
+            if (crash_sparks && animts>0)
             {
                 gPlayerWall *tmpplayerWall=0;
 
@@ -3125,7 +3114,7 @@ bool gCycle::TimestepCore(REAL currentTime, bool calculateAcceleration ){
 
         if (fabs(skew)<fabs(lr*.9) ){
             skewDot-=lr*100*animts;
-            if (crash_sparks && animts>0 && gSpark::MayCreate(currentTime, this))   // M8: per cycle, see gSparks.cpp
+            if (crash_sparks && animts>0)
             {
                 gPlayerWall *tmpplayerWall=0;
 
@@ -3288,8 +3277,9 @@ void gCycle::KillAt( const eCoord& deathPos){
     if (!Alive() || sn_GetNetState()==nCLIENT)
         return;
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    sg_LightDeath(this,hunter,hunter && Player() && hunter!=Player() && hunter->CurrentTeam()==Player()->CurrentTeam(),&deathPos,score_kill);
+    sg_LightDeath(this,hunter,hunter && Player() && hunter!=Player() && hunter->CurrentTeam()==Player()->CurrentTeam());
 #endif
+
 
 #ifdef KRAWALL_SERVER_LEAGUE
     if (    hunter           && Player()          &&
@@ -4021,12 +4011,6 @@ public:
         color.blend(.5f, Colour::white);
     }
     void line(int i) {
-#ifdef AA_LIGHT_EDITION
-        eCoord outer=directions.get(directions.ahead()+i)*.048f;
-        eCoord inner=outer*.72f;
-        glColor4f(.35f,.47f,.52f,.32f);
-        BeginLines();glVertex2f(inner.x,inner.y);glVertex2f(outer.x,outer.y);RenderEnd(true);
-#else
         eCoord midle = directions.get(directions.ahead() + i) * .1f;
         eCoord inner = midle * .5f;
         eCoord outer = midle + directions.get(directions.ahead() + 2 * i) * .05f;
@@ -4042,17 +4026,14 @@ public:
         Colour::black.toGl();
         glVertex2f(outer.x, outer.y);
         RenderEnd();
-#endif
     }
     void render() {
-#ifdef AA_LIGHT_EDITION
-        // The three legacy steering ticks are not part of the ceramic dart.
-        return;
-#else
-        glShadeModel(GL_SMOOTH);line(-1);line(0);line(1);
-#endif
+        //return; // disable, for now
+        glShadeModel(GL_SMOOTH);
+        line(-1);
+        line(0);
+        line(1);
     }
-
 };
 
 }
@@ -4224,9 +4205,6 @@ void gCycleWallsDisplayListManager::RenderAll( eCamera const * camera, gCycle * 
         return;
     }
 
-    // The light edition's bevelled surface supplies its own edge; legacy wire
-    // lines make thin trails shimmer and appear outlined in white.
-#ifndef AA_LIGHT_EDITION
     // first, render all lines
     sr_DepthOffset(true);
     if ( rTextureGroups::TextureMode[rTextureGroups::TEX_WALL] != 0 )
@@ -4245,9 +4223,6 @@ void gCycleWallsDisplayListManager::RenderAll( eCamera const * camera, gCycle * 
     if ( rTextureGroups::TextureMode[rTextureGroups::TEX_WALL] != 0 )
         glEnable(GL_TEXTURE_2D);
     
-#else
-    gNetPlayerWall * run = list;
-#endif
     run = list;
     while( run )
     {
@@ -4261,18 +4236,11 @@ void gCycleWallsDisplayListManager::RenderAll( eCamera const * camera, gCycle * 
 
 void gCycleWallsDisplayListManager::RenderAll( eCamera const * camera, gCycle * cycle )
 {
-#ifdef AA_LIGHT_EDITION
-    // Set camera-dependent shader uniforms outside all recorded geometry lists.
-    sr_LightWallsBegin();
-#endif
     // render everything you can with a display list
     RenderAllWithDisplayList( camera, cycle );
 
     // then, render the rest
     RenderAll( camera, cycle, wallList_ );
-#ifdef AA_LIGHT_EDITION
-    sr_LightWallsEnd();
-#endif
 }
 
 void gCycle::Render(const eCamera *cam){
@@ -4341,20 +4309,8 @@ void gCycle::Render(const eCamera *cam){
         static GLfloat lposb[4] = { -240, -100, 200,0};
         static GLfloat lighta[4] = { 1, .7, .7, 1 };
         static GLfloat lightb[4] = { .7, .7, 1, 1 };
-#ifdef AA_LIGHT_EDITION
-        // Soft neutral studio lighting. Normalize normals after the model's .5 scale.
-        glPushAttrib(GL_LIGHTING_BIT | GL_ENABLE_BIT | GL_CURRENT_BIT);
-        glEnable(GL_NORMALIZE);
-        const GLfloat ambient[]={.78f,.78f,.78f,1};
-        glLightModelfv(GL_LIGHT_MODEL_AMBIENT,ambient);
-        lighta[0]=lighta[1]=lighta[2]=.20f;
-        lightb[0]=lightb[1]=lightb[2]=.08f;
-        const GLfloat noSpecular[]={0,0,0,1};
-        glMaterialfv(GL_FRONT_AND_BACK,GL_SPECULAR,noSpecular);
-#else
 
         glMaterialfv(GL_FRONT_AND_BACK,GL_SPECULAR,color);
-#endif
         glMaterialfv(GL_FRONT_AND_BACK,GL_DIFFUSE,color);
 
         glLightfv(GL_LIGHT0, GL_DIFFUSE, lighta);
@@ -4427,33 +4383,9 @@ void gCycle::Render(const eCamera *cam){
 
             if ( !blinking )
             {
-#ifdef AA_LIGHT_EDITION
-                for(int pass=0;pass<2;++pass) {
-                    bool reflected=pass==0;
-                    if(reflected && !sr_LightReflectionBegin()) continue;
-                    // All three edition meshes share body coordinates. The ceramic
-                    // dart has a static shell, recessed colour panel and keel.
-                    const GLfloat ceramic[]={.79f,.82f,.84f,1};
-                    const GLfloat keel[]={.28f,.35f,.40f,1};
-                    GLfloat inset[]={color_.r,color_.g,color_.b,1};
-                    aaLightPastel(inset[0],inset[1],inset[2]);
-                    glDisable(GL_TEXTURE_2D);
-                    if(!reflected) sr_LightCycleGlow(inset[0],inset[1],inset[2],[this]() {front->Render();});
-                    glMaterialfv(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE,ceramic);
-                    sr_LightMaterial(inset[0],inset[1],inset[2],0);
-                    body->Render();
-                    glMaterialfv(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE,inset);
-                    sr_LightMaterial(inset[0],inset[1],inset[2],.5f);
-                    front->Render();
-                    glMaterialfv(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE,keel);
-                    sr_LightMaterial(inset[0],inset[1],inset[2],1);
-                    rear->Render();
-                    sr_LightMaterialEnd();
-                    if(reflected) sr_LightReflectionEnd();
-                }
-#else
                 bodyTex->Select();
                 body->Render();
+
                 wheelTex->Select();
                 
                 glPushMatrix();
@@ -4482,7 +4414,6 @@ void gCycle::Render(const eCamera *cam){
 
                 front->Render();
                 glPopMatrix();
-#endif
             }
             
             glPopMatrix();
@@ -4503,9 +4434,6 @@ void gCycle::Render(const eCamera *cam){
         glDisable(GL_LIGHT0);
         glDisable(GL_LIGHT1);
         glDisable(GL_LIGHTING);
-#ifdef AA_LIGHT_EDITION
-        glPopAttrib();
-#endif
 
         //glDisable(GL_TEXTURE);
         glDisable(GL_TEXTURE_2D);
@@ -4555,48 +4483,15 @@ void gCycle::Render(const eCamera *cam){
 
                 BeginTriangles();
 
-                // Emscripten's glBegin/glEnd emulation derives ONE interleaved
-                // vertex layout for the whole block from the set of attributes
-                // it sees, so every vertex must carry the SAME attributes.
-                // Real OpenGL has no such rule -- there glVertex just captures
-                // whatever the current colour happens to be, which is why this
-                // block legitimately sets a colour once per TRIANGLE.
-                //
-                // Under Emscripten that writes 26 float slots (1 colour + 3
-                // vertices, twice; a colour is 1 slot, a vertex 4) against a
-                // stride of 20 bytes (COLOR 4 + VERTEX 16), and glEnd asserts
-                // "`numVertices` must be an integer" on 4*26/20 = 5.2.
-                // See docs/porting/browser-runtime-notes.md section 10.
-                //
-                // Repeating the colour before every vertex makes the block
-                // uniform: 6 * (1+4) = 30 slots against stride 20 = 6 vertices,
-                // and each 5-slot record is exactly [colour, x, y, z, w].
-                // The two triangles keep their different shades. Native GL does
-                // not need the repeats, so they are guarded.
-                //
-                // This matters beyond cosmetics: the pyramid is drawn whenever
-                // the player is CHATTING (:4434), inactive (:4439), or just
-                // spawned on a multi-player team (:4445). A working chat key
-                // would abort the client mid-round.
-#ifdef __EMSCRIPTEN__
-#  define AA_PYRAMID_COLOR( r, g, b ) glColor4f( (r), (g), (b), alpha )
-#else
-#  define AA_PYRAMID_COLOR( r, g, b ) ((void)0)
-#endif
                 glColor4f( colorPyramid.r,colorPyramid.g,colorPyramid.b, alpha );
                 glVertex3f(0,0,3);
-                AA_PYRAMID_COLOR( colorPyramid.r,colorPyramid.g,colorPyramid.b );
                 glVertex3f(0,1,4.5);
-                AA_PYRAMID_COLOR( colorPyramid.r,colorPyramid.g,colorPyramid.b );
                 glVertex3f(0,-1,4.5);
 
                 glColor4f( colorPyramid.r * .7f,colorPyramid.g * .7f,colorPyramid.b * .7f, alpha );
                 glVertex3f(0,0,3);
-                AA_PYRAMID_COLOR( colorPyramid.r * .7f,colorPyramid.g * .7f,colorPyramid.b * .7f );
                 glVertex3f(1,0,4.5);
-                AA_PYRAMID_COLOR( colorPyramid.r * .7f,colorPyramid.g * .7f,colorPyramid.b * .7f );
                 glVertex3f(-1,0,4.5);
-#undef AA_PYRAMID_COLOR
 
                 RenderEnd();
 
@@ -4706,31 +4601,6 @@ void gCycle::Render(const eCamera *cam){
         glEnable(GL_CULL_FACE);
 
         if(!blinking && sr_floorDetail>rFLOOR_GRID && rTextureGroups::TextureMode[rTextureGroups::TEX_FLOOR]>0 && sr_alphaBlend){
-#ifdef AA_LIGHT_EDITION
-            RenderEnd(true);
-            struct ShadowPose {GLfloat matrix[16];};
-            ShadowPose pose;glGetFloatv(GL_MODELVIEW_MATRIX,pose.matrix);
-            auto drawShadow=[pose]() {
-            RenderEnd(true);ModelMatrix();glPushMatrix();glLoadMatrixf(pose.matrix);
-            glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
-            glDisable(GL_TEXTURE_2D);glDisable(GL_LIGHTING);glDisable(GL_CULL_FACE);glDepthMask(GL_FALSE);
-            glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
-            const float radii[]={0,.40f,.72f,1},opacity[]={.20f,.16f,.06f,0};
-            for(int ring=0;ring<3;++ring) {
-                BeginQuadStrip();
-                for(int i=0;i<=48;++i) for(int side=0;side<2;++side) {
-                    float angle=i*(6.283185307f/48),radius=radii[ring+side];
-                    glColor4f(.25f,.30f,.33f,opacity[ring+side]);
-                    glVertex3f(.7f+cos(angle)*1.65f*radius,sin(angle)*.59f*radius,.012f);
-                }
-                RenderEnd(true);
-            }
-            ModelMatrix();glPopMatrix();glPopAttrib();
-            };
-            // Consume in this frame after all opaque reflection composites.
-            // Unsupported shader hardware keeps the original immediate shadow.
-            if(!sr_LightQueueFloor(drawShadow)) drawShadow();
-#else
             glColor3f(0,0,0);
             cycle_shad.Select();
             BeginQuads();
@@ -4747,7 +4617,6 @@ void gCycle::Render(const eCamera *cam){
             glVertex3f(2.1,.4,h);
 
             RenderEnd();
-#endif
         }
 
         glDisable(GL_CULL_FACE);
@@ -4981,18 +4850,10 @@ void gCycle::SoundMix(Uint8 *dest,unsigned int len,
 
         if (turning)
         {
-            REAL turnGain=1;
-#ifdef AA_LIGHT_EDITION
-            // The watched vehicle's turn is immediate input feedback. Give it
-            // presence above propulsion without boosting every distant rider.
-            // Stereo position and the mixer's existing per-channel cap remain.
-            const tList<eCamera>& cameras=Grid()->Cameras();
-            if(viewer>=0 && viewer<cameras.Len() && cameras(viewer)->Center()==this) turnGain=4;
-#endif
             if (turn_wav.alt)
-                turning->Mix(dest,len,viewer,rvol*turnGain,lvol*turnGain,5);
+                turning->Mix(dest,len,viewer,rvol,lvol,5);
             else
-                turning->Mix(dest,len,viewer,rvol*turnGain,lvol*turnGain,1);
+                turning->Mix(dest,len,viewer,rvol,lvol,1);
         }
         
         if (spark)
@@ -5582,9 +5443,6 @@ void gCycle::ReadSync( nMessage &m )
     // killed?
     if (Alive() && sync_alive!=1 && GOID() >= 0 && grid )
     {
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-        sg_LightDeath(this,nullptr,false,&lastSyncMessage_.pos);
-#endif
         Die( lastSyncMessage_.time );
         MoveSafely( lastSyncMessage_.pos, lastTime, deathTime );
         distance=lastSyncMessage_.distance;

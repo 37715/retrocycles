@@ -290,7 +290,7 @@ rTextField::~rTextField(){
 
     if (cursor && sr_glOut){
 #ifdef AA_LIGHT_EDITION
-        glColor4f(.16f,.20f,.27f,1);
+        glColor4f(.95f,.95f,1.f,1);
 #else
         if (cursor==2)
             glColor4f(1,1,1,.5);
@@ -337,11 +337,7 @@ void rTextField::FlushLine(int len,bool newline){
     REAL g = color_.g_;
     REAL b = color_.b_;
     REAL a = color_.a_;
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    // Legacy messages often request white text. Keep their hues readable on ivory.
-    const REAL lightLuma=.2126f*r+.7152f*g+.0722f*b;
-    if(lightLuma>.64f) {const REAL scale=.38f/lightLuma;r*=scale;g*=scale;b*=scale;}
-#endif
+
 
     if (sr_glOut)
     {
@@ -619,7 +615,6 @@ rTextField & rTextField::StringOutput(const char * c, ColorMode colorMode )
 
 void DisplayText(REAL x,REAL y,REAL w,REAL h,const char *text,int center,int cursor,int cursorPos, rTextField::ColorMode colorMode ){
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    center=-1;
     const float available=center<0 ? .9f-x : center>0 ? x+.9f : 1.9f;
     sr_LightFitText(text,h,available,colorMode==rTextField::COLOR_USE);
     float measured=sr_LightTextWidth(text,h,colorMode==rTextField::COLOR_USE);

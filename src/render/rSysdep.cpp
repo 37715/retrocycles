@@ -49,15 +49,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "SDL_thread.h"
 #include "SDL_mutex.h"
 
-#ifdef __EMSCRIPTEN__
-// For emscripten_sleep(), the browser yield in SwapGL() below. Only the
-// browser client links with -sASYNCIFY; the M0 dedicated build does not, and
-// without it emscripten_sleep is a JS-side abort() (libasync.js:614) rather
-// than a link error -- so this include, and every call it enables, stays
-// inside #ifndef DEDICATED.
-#include <emscripten.h>
-#endif
-
 #include <png.h>
 #define SCREENSHOT_PNG_BITDEPTH 8
 #define SCREENSHOT_BYTES_PER_PIXEL 3
@@ -460,66 +451,7 @@ static rFastForwardCommandLineAnalyzer analyzer;
 rSysDep::rSwapMode rSysDep::swapMode_ = rSysDep::rSwap_glFlush;
 //rSysDep::rSwapMode rSysDep::swapMode_ = rSysDep::rSwap_60Hz;
 
-// MAX_FPS's COMPILED DEFAULT. 360 everywhere upstream; 60 in the browser
-// client only.
-//
-// This 60 used to be a line in web/webdefaults/autoexec.cfg, and that was the
-// wrong place for it. st_LoadConfig() (src/tools/tConfiguration.cpp) loads
-// user.cfg FIRST and autoexec.cfg LAST, so every item named in autoexec.cfg is
-// a HARD OVERRIDE, not a default: it wins over whatever the player saved. For
-// a correctness setting that is exactly right (INFINITY_PLANE and
-// USE_DISPLAYLISTS are still there for that reason). For a player preference
-// it is a bug, and MAX_FPS is a player preference -- it is menu-reachable via
-// System Setup / Display Settings / Screen Mode, where sg_ScreenModeMenu
-// (src/tron/gMenus.cpp) builds a uMenuItemSelection<int> over a hand-picked
-// list that contains 60, bound to sr_maxFPS; and sr_maxFPSConf below is a
-// tConfItem, so the choice IS written back to user.cfg. The player could
-// change it, the change was saved, and then autoexec.cfg silently undid it on
-// the next load. Nothing reported an error; the value just reappeared as 60.
-//
-// RE-ORDERING THE LOADS CANNOT FIX THAT, which is why the value had to move
-// into the binary rather than swap places with something. In st_LoadConfig,
-// Load( var, "user.cfg" ) is the FIRST load performed and the two
-// autoexec.cfg loads are the LAST; there is no slot ahead of user.cfg to move
-// autoexec.cfg into. A compiled default has the wanted precedence by
-// construction instead: it applies when there is no user.cfg, and it loses to
-// user.cfg the moment there is one, because after this change nothing loaded
-// after user.cfg mentions MAX_FPS at all.
-//
-// WHY 60 AND NOT UPSTREAM'S 360. 360 is a cap chosen for native hardware. In
-// the browser the limiter's sleep is an Asyncify yield (see the long comment
-// on sr_LimitFPS below), and this port has never been measured much above 60
-// frames per second anyway: docs/evidence/m1-task7 clocked ~63 fps in Chrome
-// and ~61 in Firefox against this same cap, and the M2 gate held a 60/59 fps
-// per-second median over three real rounds. So 360 would not raise the frame
-// rate, it would only remove the cap that keeps the frame budget predictable.
-// It is a default, not a decree: a player who wants 0 (uncapped), 30 or 120
-// can now pick it from the menu and keep it.
-//
-// BOTH HALVES OF THE GUARD ARE LOAD-BEARING.
-//   !defined( DEDICATED ) -- this definition sits OUTSIDE the file's
-//     `#ifndef DEDICATED` region, which opens below the `// buffer swap:`
-//     heading a few lines past this definition's `#endif`. It therefore
-//     compiles into the M0 dedicated server too, and that build's wasm has to
-//     stay byte-identical at 2,488,298 bytes / md5 9718a2a6...
-//
-//     AND THE SIZE HALF OF THAT PAIR WOULD NOT HAVE CAUGHT AN UNGUARDED EDIT.
-//     Measured: relinking the dedicated server with this guard weakened to
-//     `#if defined( __EMSCRIPTEN__ )` yields a wasm of EXACTLY 2,488,298
-//     bytes with a DIFFERENT md5. 360 -> 60 rewrites the initialiser of an
-//     i32 that already exists in the data segment, so nothing changes length.
-//     A size-only check passes a server that has silently had its frame cap
-//     changed. docs/evidence/m4-config-precedence/check-dedicated-byte-identity.mjs
-//     CONTROL 1b re-measures this on demand.
-//   defined( __EMSCRIPTEN__ ) -- keeps native builds on upstream's 360. Note
-//     em++ defines __EMSCRIPTEN__ for BOTH wasm builds this repo produces, so
-//     __EMSCRIPTEN__ alone would NOT spare the dedicated server; the DEDICATED
-//     half is what does that. See docs/porting/browser-runtime-notes.md § 1.
-#if !defined( DEDICATED ) && defined( __EMSCRIPTEN__ )
-int sr_maxFPS = 60;
-#else
 int sr_maxFPS = 360;
-#endif
 
 // buffer swap:
 #ifndef DEDICATED
@@ -611,50 +543,6 @@ void rSysDep::StopNetSyncThread()
 static tConfItem<int> sr_maxFPSConf("MAX_FPS", sr_maxFPS,
                                     [](const int& val) { return (val >= 0); });
 
-// NEVER CALL SDL_Delay() IN THE BROWSER CLIENT. It is the one sleep primitive
-// that is actively unsafe under Asyncify, and it fails nowhere near the call.
-//
-// Emscripten's SDL declares it as a JS-side *alias* of emscripten_sleep
-// (src/lib/libsdl.js, grep "SDL_Delay: 'emscripten_sleep'", inside #if ASYNCIFY),
-// so at runtime _SDL_Delay really is the function that starts an Asyncify
-// unwind. But the alias is resolved by src/jsifier.mjs WITHOUT copying the
-// target's `__async` decorator: the asyncFuncs list is built from
-// LibraryManager.library[symbol + '__async'] (grep "asyncFuncs.push") BEFORE
-// aliases are resolved (grep "LibraryManager.isAlias"), and only
-// emscripten_sleep carries that decorator (src/lib/libasync.js, grep
-// "emscripten_sleep__async"). asyncFuncs is what tools/link.py turns into
-// ASYNCIFY_IMPORTS (grep "js_info\['asyncFuncs'\]"), and ASYNCIFY_IMPORTS is
-// what tells Binaryen which call sites to instrument.
-//
-// Net effect: the JS side unwinds, the wasm side does not participate. The
-// caller of SDL_Delay is left uninstrumented while instrumented frames further
-// up the stack rewind anyway, restoring __stack_pointer from a garbage
-// asyncify-stack slot. Downstream that presents as "Attempt to set SP to
-// 0xffffffb0" -- a tiny absolute address, at every -sSTACK_SIZE, so it looks
-// like memory-layout corruption rather than a sleep problem.
-//
-// Verified two ways against the emsdk in deps/:
-//   - `emcc -v` prints the Binaryen argument; asyncify-imports contains
-//     *.emscripten_sleep and no *.SDL_Delay;
-//   - a five-line reduction with the shape of SwapGL() below (one
-//     emscripten_sleep(0), then a nested call that sleeps again) survives 100
-//     frames when the second sleep is emscripten_sleep, and dies with
-//     "RuntimeError: unreachable" when it is SDL_Delay. Same source, same
-//     flags. So the number of yields per frame is NOT the variable -- which
-//     primitive is used is.
-//
-// The rule, therefore: only call sleeps that appear in ASYNCIFY_IMPORTS.
-// emscripten_sleep does; so do tDelay()/tDelayForce(), which route through it
-// (tSysTime.cpp). SDL_Delay does not. If a third-party call site ever makes
-// SDL_Delay unavoidable, -sASYNCIFY_IMPORTS=SDL_Delay at link is the escape
-// hatch and it does work (verified with the same reduction) -- but prefer
-// removing the call, so that "the client's wasm imports no SDL_Delay" stays a
-// checkable invariant.
-//
-// A plain __EMSCRIPTEN__ guard is the right form here: this whole region of the
-// file is inside #ifndef DEDICATED (opened at :465), so the dedicated build --
-// which links without -sASYNCIFY and would abort on emscripten_sleep -- never
-// compiles this function at all. See docs/porting/browser-runtime-notes.md § 8.
 void sr_LimitFPS()
 {
     if (sr_maxFPS > 0 && !tRecorder::IsPlayingBack())
@@ -667,14 +555,7 @@ void sr_LimitFPS()
         const double target_now_time = last_time + SPF;
         if (now_time < target_now_time)
         {
-#ifdef __EMSCRIPTEN__
-            // Same wait, a primitive Asyncify actually instruments. This is a
-            // second yield inside the same SwapGL() call as the deliberate one
-            // at the top of that function, and that is fine -- see above.
-            emscripten_sleep(round(1000 * (target_now_time - now_time)));
-#else
             SDL_Delay(round(1000 * (target_now_time - now_time)));
-#endif
             last_time = target_now_time;
         }
         else
@@ -685,67 +566,6 @@ void sr_LimitFPS()
 }
 
 void rSysDep::SwapGL(){
-// AA_WEB_YIELD_BEFORE_PERFRAME IS A CONTROL-BUILD SWITCH AND NOTHING ELSE, and
-// it is the INVERSE of the one M5 task 4c used. 4c shipped the yield at the top
-// of this function and built a control with it moved down; task 5 made the
-// moved-down placement the shipped one, so the control now has to be the OLD
-// placement. web/Makefile's `client-oldyield` target defines this macro to link
-// armagetronad-oldyield.html -- identical in every other respect, with the
-// yield back above rPerFrameTask::DoPerFrameTasks(). That page is what keeps
-// the claim in docs/evidence/m5-defect-b-hud-flicker/README.md falsifiable by a
-// real browser: the HUD-missing composite rate must be HIGH on it and low on
-// the shipped page. With the macro undefined the preprocessed output of this
-// file is unchanged, which is what keeps the dedicated wasm byte-identical.
-#if !defined(DEDICATED) && defined(__EMSCRIPTEN__) && defined(AA_WEB_YIELD_BEFORE_PERFRAME)
-    // Control build only: the pre-task-5 placement, above the overlay layer.
-    emscripten_sleep( 0 );
-#endif
-// THE BROWSER YIELD USED TO BE HERE, AT THE TOP, AND THAT WAS THE HUD FLICKER.
-//
-// Why the yield exists at all, unchanged: the game has no frame callback.
-// Every one of its loops -- uMenu::Enter, gGame's round loop, the connection
-// and download waits -- is a plain while() that only returns when the activity
-// it drives is over. In a browser that never gives the event loop a turn, so
-// the tab freezes: no input, no repaint, eventually a "page unresponsive"
-// prompt. emscripten_sleep() unwinds the C++ stack back to the JS caller, lets
-// the browser run, and resumes this call where it left off.
-//
-// WHY IT MOVED (M5 task 5; diagnosed in M5 task 4c). A yield is a point at
-// which the browser may COMPOSITE, and what it composites is whatever is in
-// the drawing buffer at that instant. At the top of this function the buffer
-// holds the world and NOT the overlay, because rPerFrameTask::DoPerFrameTasks()
-// -- which IS the overlay and nothing else: the HUD, the score table, the
-// Rubber/Speed/Brakes meters, the FPS counter and the graphical console -- has
-// not run yet. So every frame handed the compositor a ~4 ms window on a picture
-// with the world drawn and the HUD missing. Measured over 40.5 s at a true
-// 60 fps on the compositor's own clock: 38 separate HUD-gone runs against 3 in
-// a control build with the yield moved. That is what the maintainer saw as the
-// HUD, the scores and the FPS counter blinking about once a second.
-//
-// The two yields are now below: one after the swap block on the drawing path,
-// and one on the !sr_glOut early-return path. See both for why those places and
-// not others. What has NOT changed is the invariant the old placement was
-// chosen for -- exactly one yield per call, on every path, for every caller.
-// SwapGL() returns early from the `if (!sr_glOut)` block roughly sixty lines
-// down, and !sr_glOut is not an edge case: the console turns rendering off
-// while it auto-scrolls, and the recorder's frame-skip and fast-forward paths
-// both drive it. A single yield after the swap block would be silently skipped
-// for exactly the loops that spin fastest, so that path carries its own.
-//
-// Deliberately NOT done in sr_LimitFPS() instead: that also runs after the
-// early return, so it would miss the same callers. sr_LimitFPS() does yield as
-// well when a frame finishes early, which is a second yield inside this same
-// call -- harmless, and measured to be harmless; see the comment above
-// sr_LimitFPS() for what actually is not.
-//
-// Two consequences that will look like bugs; both are explained in
-// docs/porting/browser-runtime-notes.md section 2. emscripten_sleep is
-// setTimeout, which browsers clamp to ~4ms once timeouts nest, so frames are
-// neither rAF-aligned nor faster than ~250 FPS. And because
-// rConsole::DisplayAtNewline() calls this function (rConsoleGraph.cpp:67), a
-// burst of console output during loading costs one event-loop round trip per
-// line -- check that before blaming Asyncify for a boot that looks hung.
-
     if ( s_benchmark )
     {
         static PerformanceCounter counter;
@@ -817,13 +637,6 @@ void rSysDep::SwapGL(){
         if ( tRecorder::IsRunning() )
             rPerFrameTask::DoPerFrameTasks();
 
-#if !defined(DEDICATED) && defined(__EMSCRIPTEN__) && !defined(AA_WEB_YIELD_BEFORE_PERFRAME)
-        // The early return skips everything below, so this path needs its own
-        // yield to keep "exactly one per call, on every path" true. There is
-        // no flicker hazard here: rendering is OFF on this path, so nothing
-        // has drawn a partial frame for a composite to catch.
-        emscripten_sleep( 0 );
-#endif
         return;
     }
 
@@ -881,39 +694,6 @@ void rSysDep::SwapGL(){
     sr_UnlockSDL();
     // lock mutex again
     SDL_mutexP(  sr_netLock );
-
-#if !defined(DEDICATED) && defined(__EMSCRIPTEN__) && !defined(AA_WEB_YIELD_BEFORE_PERFRAME)
-    // THE BROWSER YIELD, on the drawing path. See the long comment at the top
-    // of this function for what it is for and why it is no longer up there.
-    //
-    // WHY HERE AND NOT DIRECTLY AFTER DoPerFrameTasks(), which is where task
-    // 4c's control build (AA_WEB_YIELD_AFTER_PERFRAME) put it. Both places have
-    // the complete frame -- world plus overlay -- in the drawing buffer, so
-    // both fix the flicker. This one is additionally after the swap block, and
-    // the swap block contains glFlush(): rSysDep::swapMode_ defaults to
-    // rSwap_glFlush, so by the time control reaches this line every draw call
-    // for this frame, the overlay's included, has been submitted AND flushed.
-    // A yield above the flush hands the browser a frame whose last commands may
-    // still be sitting in the WebGL command queue. It is also after
-    // make_screenshot()'s glReadPixels, so a planned screenshot is never taken
-    // across an event-loop turn.
-    //
-    // THE MUTEX ARGUMENT FOR MOVING IT HERE DOES NOT HOLD, and it is worth
-    // saying so rather than repeating it. Task 4c's report worried that the
-    // control placement "moves the yield across SDL_mutexV(sr_netLock)". It
-    // does not: the control yields immediately BEFORE that unlock, exactly as
-    // the old top-of-function placement did. And there is no mutex here to
-    // cross in any case -- rSysDep::StartNetSyncThread() returns before it
-    // reaches SDL_CreateMutex(), so sr_netLock is always NULL; Emscripten's
-    // SDL_mutexP/SDL_mutexV are `(mutex) => 0` (libsdl.js); and sr_LockSDL()/
-    // sr_UnlockSDL() have had their bodies commented out upstream for years.
-    // What IS true, and is the reason this line sits after SDL_mutexP rather
-    // than between the V and the P, is that the unlocked span is the window a
-    // net-sync thread would run in if one were ever started again. Yielding
-    // outside it keeps "the browser never gets control while that window is
-    // open" true for free.
-    emscripten_sleep( 0 );
-#endif
 
 
     // disable output in fast forward mode
@@ -992,11 +772,7 @@ void  rSysDep::ClearGL(){
         }
         */
 
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-        glClearColor(.955f,.974f,.989f,1);
-#else
         glClearColor(0.0,0.0,0.0,1.0);
-#endif
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
 }

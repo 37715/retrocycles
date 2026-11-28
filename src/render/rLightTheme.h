@@ -7,18 +7,8 @@
 #include "uLightMath.h"
 #include "rLightFont.h"
 
-// Lift only low-luminance colours, retaining the existing bright palette.
-// A smooth neutral fill keeps dark blue/red and near-black materials readable.
-inline void aaLightPastel(float& r,float& g,float& b) {
-    r=std::max(0.f,std::min(1.f,r));
-    g=std::max(0.f,std::min(1.f,g));
-    b=std::max(0.f,std::min(1.f,b));
-    const float darkness=std::max(0.f,1.f-(.2126f*r+.7152f*g+.0722f*b)/.40f);
-    const float fill=.045f+.20f*darkness*darkness;
-    r=std::min(1.f,fill+.88f*r);
-    g=std::min(1.f,fill+.88f*g);
-    b=std::min(1.f,fill+.88f*b);
-}
+// Player colours are used exactly as supplied by the stock game.
+inline void aaLightPastel(float&,float&,float&) {}
 
 inline void aaLightRect(float x1,float y1,float x2,float y2,float r,float g,float b,float a=1) {
     RenderEnd(true);
@@ -29,7 +19,7 @@ inline void aaLightRect(float x1,float y1,float x2,float y2,float r,float g,floa
     RenderEnd(true);
 }
 inline void aaLightText(float x,float y,float size,const tString& text,int align=0) {
-    rTextField::SetDefaultColor(tColor(.135f,.145f,.165f,1));
+    rTextField::SetDefaultColor(tColor(.90f,.93f,.98f,1));
     rTextField::SetBlendColor(tColor(1,1,1,1));
     const std::string label=sr_LightLower(text);
     ::DisplayText(x,y,size*.50f*rTextField::AspectWidthMultiplier(),size,label.c_str(),-1);

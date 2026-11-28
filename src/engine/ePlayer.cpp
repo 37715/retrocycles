@@ -1,7 +1,4 @@
 #include "../tron/gLightHUD.h"
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-#include "../tron/gGame.h"
-#endif
 /*
 
 *************************************************************************
@@ -3872,16 +3869,16 @@ public:
     eMenuItemChat(uMenu *M,tString &c,ePlayer *Me):
     uMenuItemStringWithHistory(M,"$chat_title_text","",c, se_SpamMaxLen, se_chatHistory, se_chatHistoryMaxSize),me(Me) {}
 
+
     virtual ~eMenuItemChat(){ }
+
+    //virtual void Render(REAL x,REAL y,REAL alpha=1,bool selected=0);
 
     virtual bool Event(SDL_Event &e){
 #ifndef DEDICATED
         if (e.type==SDL_KEYDOWN &&
                 (e.key.keysym.sym==SDLK_KP_ENTER || e.key.keysym.sym==SDLK_RETURN)){
 
-#if defined(__EMSCRIPTEN__) // web: Enter on an empty chat line closes it without sending (spare lines above went to make room)
-            if ( content->Len() <= 1 ) { MyMenu()->Exit(); return true; }
-#endif
             for(int i=se_PlayerNetIDs.Len()-1;i>=0;i--)
                 if (se_PlayerNetIDs(i)->pID==me->ID())
                     se_PlayerNetIDs(i)->Chat(*content);
@@ -3948,13 +3945,7 @@ static ePlayer * se_chatterPlanned=NULL;
 static ePlayer * se_chatter =NULL;
 static tString se_say;
 static void do_chat(){
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    sgLightResetIdleScope resetIdle;
-#endif
     if (se_chatterPlanned){
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-        sg_LightResetInputClear();
-#endif
         su_ClearKeys();
 
         se_chatter=se_chatterPlanned;
@@ -3979,10 +3970,6 @@ static void do_chat(){
     se_chatter=NULL;
     se_chatterPlanned=NULL;
 }
-
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-void se_LightResetChatDispatch() {st_DoToDoOnly(&do_chat);}
-#endif
 
 static void chat( ePlayer * chatter, tString const & say )
 {
@@ -4748,6 +4735,7 @@ ePlayerNetID::~ePlayerNetID()
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
     sg_LightForgetPlayer(this);
 #endif
+
     // se_PlayerNetIDs.Remove(this,listID);
     if ( sn_GetNetState() == nSERVER && disconnected )
     {
@@ -6418,6 +6406,7 @@ void ePlayerNetID::ResetScore(){
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
     sg_LightMatchReset();
 #endif
+
     int i;
     for(i=se_PlayerNetIDs.Len()-1;i>=0;i--){
         se_PlayerNetIDs(i)->score=0;
@@ -6442,6 +6431,7 @@ static bool show_scores=false;
 bool se_LightScoresShown() {return show_scores;}
 #endif
 
+
 void ePlayerNetID::DisplayScores()
 {
     if( !show_scores || !se_mainGameTimer || se_alreadyDisplayedScores )
@@ -6455,6 +6445,7 @@ void ePlayerNetID::DisplayScores()
     if(sr_glOut) sg_LightScoreboard();
     return;
 #endif
+
 
     REAL W=sr_screenWidth;
     REAL H=sr_screenHeight;
@@ -6473,9 +6464,6 @@ void ePlayerNetID::DisplayScores()
         ::Color(1,1,1);
         float wmult = rTextField::AspectWidthMultiplier();
         rTextField c(-.7*wmult,.6,(10/W)*wmult,18/H);
-#ifdef AA_LIGHT_EDITION
-        c.SetFixedWidth();
-#endif
 
         // print team ranking if there actually is a team with more than one player
         int maxPlayers = 20;

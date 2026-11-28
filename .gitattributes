@@ -1,0 +1,9 @@
+
+# Preserve pinned upstream bytes, including on Windows checkouts.
+src/** -text
+config/** -text
+language/** -text
+models/** -text
+sound/** -text
+textures/** -text
+resource/** -text

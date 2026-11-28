@@ -64,11 +64,7 @@ static tSettingItem<REAL> sg_zoneSegLengthConf( "ZONE_SEG_LENGTH", sg_zoneSegLen
 static REAL sg_zoneBottom = 0.0f;
 static tSettingItem<REAL> sg_zoneBottomConf( "ZONE_BOTTOM", sg_zoneBottom );
 
-#ifdef AA_LIGHT_EDITION
-static REAL sg_zoneHeight = .3f;
-#else
 static REAL sg_zoneHeight = 5.0f;
-#endif
 static tSettingItem<REAL> sg_zoneHeightConf( "ZONE_HEIGHT", sg_zoneHeight );
 
 
@@ -432,11 +428,7 @@ REAL gZone::Radius( void ) const
 }
 
 // extra alpha blending factors
-#ifdef AA_LIGHT_EDITION
-static REAL sg_zoneAlpha = .3f, sg_zoneAlphaServer = 1.0;
-#else
 static REAL sg_zoneAlpha = 1.0, sg_zoneAlphaServer = 1.0;
-#endif
 static tSettingItem< REAL > sg_zoneAlphaConf( "ZONE_ALPHA", sg_zoneAlpha );
 static nSettingItem< REAL > sg_zoneAlphaConfServer( "ZONE_ALPHA_SERVER", sg_zoneAlphaServer );
 

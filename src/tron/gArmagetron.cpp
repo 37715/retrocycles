@@ -267,12 +267,6 @@ void sg_StartupPlayerMenu()
 
 #ifndef DEDICATED
 static void welcome(){
-#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    // Edition default.cfg includes keys_cursor.cfg. Enter the title menu directly;
-    // retain normal match settings rather than the old forced tutorial overrides.
-    st_FirstUse = false;
-    return;
-#endif
     bool textOutBack = sr_textOut;
     sr_textOut = false;
 
@@ -308,7 +302,7 @@ static void welcome(){
     }
     else
     {
-        bool showSplash = AA_WEB_SHOW_SPLASH;
+        bool showSplash = true;
 #ifdef DEBUG
         showSplash = false;
 #endif
@@ -510,17 +504,10 @@ int filter(const SDL_Event *tEvent){
             return false;
         }
 
-        if (tEvent->type==SDL_MOUSEMOTION
-#ifdef AA_LIGHT_EDITION
-            && su_mouseGrab && !uMenu::MenuActive()
-#endif
-           )
+        if (tEvent->type==SDL_MOUSEMOTION)
             if (tEvent->motion.x==sr_screenWidth/2 && tEvent->motion.y==sr_screenHeight/2)
                 return 0;
         if (su_mouseGrab &&
-#ifdef AA_LIGHT_EDITION
-                !uMenu::MenuActive() && tEvent->type==SDL_MOUSEMOTION &&
-#endif
                 tEvent->type!=SDL_MOUSEBUTTONDOWN &&
                 tEvent->type!=SDL_MOUSEBUTTONUP &&
                 ((tEvent->motion.x>=sr_screenWidth-10  || tEvent->motion.x<=10) ||
@@ -630,7 +617,6 @@ struct SDLSoundCleanup
 #endif
 }
 
-// The Light UI rasterizes directly into physical pixels.
 #include "rLightFont.h"
 int main(int argc,char **argv){
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
@@ -829,58 +815,7 @@ int main(int argc,char **argv){
 
             sr_glRendererInit();
 
-#ifndef __EMSCRIPTEN__
             SDL_SetEventFilter(&filter);
-#else
-            // No event filter is installed under Emscripten, on purpose.
-            //
-            // Emscripten's SDL declares SDL_SetEventFilter but implements
-            // nothing behind it, and its only replacement,
-            // emscripten_SDL_SetEventHandler, is not a filter: it REPLACES
-            // polling. Its own header says so ("This is used in place of
-            // SDL_PollEvent", SDL_events.h:620), and libsdl.js:885 drains the
-            // event queue into the handler and discards the return value. So
-            // installing it would starve su_GetSDLInput's SDL_PollEvent, and
-            // worst of all in the menus, where su_prefetchInput is false and
-            // the filter has nowhere to forward events to. It also allocates
-            // its scratch event at sizeof(SDL_KeyboardEvent) (28 bytes) while
-            // SDL_MouseMotionEvent is 36, so every mouse move would overrun
-            // the heap by 8 bytes.
-            //
-            // What this filter did, and what dropping it costs here:
-            //  - boss key (shift-esc) and cmd-Q: browser-reserved chords, so
-            //    they never reach us anyway.
-            //  - re-centring the mouse: gated on su_mouseGrab, false by
-            //    default (uInput.cpp:37).
-            //  - SDL_ACTIVEEVENT (alt-tab): already unreachable. The SDL 1.2
-            //    constant is 0x7000 (SDL_compat.h:99), but Emscripten reports
-            //    focus changes as SDL_WINDOWEVENT, 0x200 (libsdl.js:1376).
-            //  - SDL_QUIT: a real loss, but a smaller one than this comment
-            //    used to claim. It said the st_SaveConfig() in filter() "is
-            //    what saves settings when the window closes", and M4's plan
-            //    and web/README.md both inherited that reading. It is wrong:
-            //    st_SaveConfig has a dozen call sites, and sr_InitDisplay and
-            //    lowlevel_sr_InitDisplay (rScreen.cpp) call it unconditionally
-            //    on EVERY boot -- a crash detector persisting FAILED_ATTEMPTS
-            //    -- plus on every resolution change. The one in filter() is a
-            //    single lost site, not the save.
-            //
-            //    M4 closed the actual gap, which was narrower and different:
-            //    nothing called st_SaveConfig after a settings-MENU change, so
-            //    an edit stayed volatile until some unrelated event flushed
-            //    it. See se_WebPersistSaveOnMenuLeave in
-            //    src/emscripten/eWebPersist.cpp. Tab close is now covered
-            //    best-effort by a visibilitychange/beforeunload backstop in
-            //    web/shell.html, which is deliberately NOT load-bearing --
-            //    beforeunload has a measured payload cliff.
-            //
-            //    (The original also cited "above (:502)", a bare line number,
-            //    which this port's own rule forbids: same-file references name
-            //    a symbol. The symbol is filter.)
-            //
-            // filter() itself is left intact and unused, ready to be called
-            // from a poll loop by whichever milestone wires up input.
-#endif
 
             //std::cout << "set filter\n";
 
@@ -926,7 +861,7 @@ int main(int argc,char **argv){
 
                     sn_bigBrotherString = renderer_identification + "VER=" + sn_programVersion + "\n\n";
 
-                    AA_WEB_MAIN_MENU_FOREVER MainMenu();
+                    MainMenu();
 
                     // remove all players
                     for ( int i = se_PlayerNetIDs.Len()-1; i>=0; --i )

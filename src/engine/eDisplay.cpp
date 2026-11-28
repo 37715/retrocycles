@@ -47,8 +47,6 @@ static tSettingItem<REAL> f_m("FLOOR_MIRROR_INT",sr_floorMirror_strength);
 #include "eSensor.h"
 #include "rScreen.h"
 #include "rRender.h"
-#include "rLightRenderer.h"
-#include "../tron/gLightHUD.h"
 #include "eWall.h"
 #include "eAdvWall.h"
 #include "eFloor.h"
@@ -137,20 +135,6 @@ static void infinity_xy_plane(eCoord const & pos, const eCoord &dir,REAL h=0){
 
     // always use the rim if infinity rendering is turned off
     use_rim |= !sr_infinityPlane;
-
-#ifdef __EMSCRIPTEN__
-    // ...and always use it in the browser, whatever INFINITY_PLANE says. The
-    // else branch below is the only code in the tree that reaches
-    // glTexCoord4f, which Emscripten defines as abort('glTexCoord4f: TODO')
-    // (src/lib/libglemu.js, grep glTexCoord4f) -- an abort of the whole
-    // runtime, so the tab dies rather than the floor rendering wrong. Not a
-    // live crash (sr_infinityPlane defaults false) but one click away in the
-    // Tweaks menu. Do not replace this with a glTexCoord4f shim before reading
-    // docs/porting/browser-runtime-notes.md section 4: a projective divide
-    // cannot be expressed from C++ here, and the obvious per-vertex shim is
-    // wrong even where it is finite.
-    use_rim = true;
-#endif
 
     if (use_rim){
         /*
@@ -351,14 +335,6 @@ void eGrid::display_simple( int viewer,bool floor,
     glDisable(GL_CULL_FACE);
 
     eCoord camPos = CameraGlancePos( viewer );
-#ifdef AA_LIGHT_EDITION
-    // Fog is computed from world-to-camera distance in the material shader.
-    // Fixed-function fog cannot do this: this engine keeps view in PROJECTION.
-    RenderEnd(true);
-    glPushAttrib(GL_FOG_BIT);
-    glDisable(GL_FOG);
-    sr_upperSky=sr_lowerSky=false;
-#endif
     // eWallRim::Bound( camPos, 10 );
 
     if (sr_upperSky || se_BlackSky()){
@@ -401,28 +377,6 @@ void eGrid::display_simple( int viewer,bool floor,
         if ( !sr_alphaBlend && floorDetail > rFLOOR_TEXTURE )
             floorDetail = rFLOOR_TEXTURE;
 
-#ifdef AA_LIGHT_EDITION
-        if(!sr_LightEnvironment(CameraHeight(viewer),camPos.x,camPos.y)) {
-        glDisable(GL_TEXTURE_2D);
-        glDisable(GL_FOG);
-        // Camera-centred rings fade to the exact clear colour, independently of arena bounds.
-        const float radii[]={0,16,32,64,128,256,512,2048,8192};
-        glShadeModel(GL_SMOOTH);
-        for(int ring=0;ring<8;++ring) {
-            BeginQuadStrip();
-            for(int segment=0;segment<=96;++segment) {
-                const float angle=segment*(6.283185307f/96);
-                for(int side=0;side<2;++side) {
-                    const float radius=radii[ring+side];
-                    const float fade=std::min(1.f,std::max(0.f,(radius-180.f)/670.f));
-                    glColor4f(.72f+.15f*fade,.77f+.07f*fade,.81f+.05f*fade,flooralpha);
-                    glVertex3f(camPos.x+cos(angle)*radius,camPos.y+sin(angle)*radius,0);
-                }
-            }
-            RenderEnd(true);
-        }
-        }
-#else
         switch(floorDetail){
         case rFLOOR_OFF:
             break;
@@ -516,7 +470,6 @@ void eGrid::display_simple( int viewer,bool floor,
 
             break;
         }
-#endif
     }
 
     glEnable(GL_DEPTH_TEST);
@@ -604,27 +557,8 @@ void eGrid::display_simple( int viewer,bool floor,
 
     }
 
-    if (gameObjects) {
-#ifdef AA_LIGHT_EDITION
-        sr_LightSceneBegin();
-#endif
+    if (gameObjects)
         eGameObject::RenderAll(this, cameras(viewer));
-#ifdef AA_LIGHT_EDITION
-        sr_LightSceneEnd();
-#ifdef AA_TEST_DRIVER
-        extern void aaTestDeathFrame(bool before);
-        aaTestDeathFrame(true);
-#endif
-        sg_LightKillEffects();
-#ifdef AA_TEST_DRIVER
-        aaTestDeathFrame(false);
-#endif
-#endif
-    }
-
-#ifdef AA_LIGHT_EDITION
-    RenderEnd(true); glPopAttrib();
-#endif
 
     eDebugLine::Render();
 #ifdef DEBUG

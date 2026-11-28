@@ -1,0 +1,60 @@
+retrocycles competitive - classic UI preview 01
+Verified 2026-11-28 on Windows, native x86 SDL 1.2/OpenGL build.
+
+BASELINE
+Official Armagetron Advanced v0.2.9.3.1
+Commit a59ab0cda54b8eb06fddbcd567824555812ca252.
+366 source/asset files match raw upstream SHA256; 15 original files have
+explicit presentation integration. Added files are confined to font, menus,
+HUD and settings import. The verifier rejects unlisted source/asset additions.
+The Windows build sets TRUE_ARMAGETRONAD_VERSION to the pinned release instead
+of the IDE template's default CVS label. Both comparison builds use that flag.
+Original camera, physics, network, arena renderer, textures, models, sound,
+configuration and locale inputs are preserved. Staging expands program-name
+placeholders and installs maps according to upstream XML metadata.
+
+PASSED
+- Native menus: pointer settings/display, original graphics, import entry,
+  practice, gameplay HUD, scoreboard, pause, original match options, resume,
+  leaving a match and normal application quit. All GL checkpoints returned 0.
+- HUD pixel checks for original visibility controls and observed/local rider.
+  Legacy brake/rubber differ from modern bars; other HUD pixels remain equal.
+- All original viewport configurations; black clear; fullscreen cursor restore;
+  original mouse axis, middle/right button and wheel binding capture.
+- Server browser search, filtering, pointer input, all four sorts, +/- score
+  bias, and returning to the top when sorting.
+- Native console kill ledger: repeated/duplicate/fragmented notices, spoof and
+  ambiguity rejection, server-trimmed names, resets and inactive callbacks.
+- Standalone localized kill grammar, existing ledger and generated pattern checks.
+- Standalone importer: UTF-8/spaced paths, includes, precedence, malformed and
+  unsupported bindings, profile isolation, wall selection, both Steam library
+  schemas, game-only manifests and separate saved-profile choices.
+- Native import: camera/bind/wall copying, partial import merging, destination
+  backups, write-failure rollback, source overlap rejection and preservation.
+  Actual second-process startup confirmed persisted camera values and bindings.
+- Actual Windows folder picker opened and canceled without changing settings.
+- Missing Manrope font falls back to the original bitmap font; native browser
+  fixture completed. The release contains the Manrope font and its licence.
+- Pinned native release build. The package script checks the non-test binary
+  hash, original runtime asset bytes, empty profile and recursive DLL closure.
+
+BOUNDARIES
+The executable differs because it includes the new interface and font. The
+upstream-byte guarantee applies outside the documented UI integration list.
+Seven unchanged movement/AI/collision/network translation units were also
+compared as compiled objects with the same compiler and normalized source paths;
+see core-objects.json for both SHA256 values.
+The settings importer intentionally applies user-selected custom camera/bind
+settings and wall texture after installation. Default packages remain stock.
+
+LIMITATIONS
+No live online-server session or the user's personal Steam setup was modified
+or tested. Steam discovery used synthetic manifests; folder import and restart
+were exercised in isolated test profiles. Current server-provided messages and
+player names retain case. Some original localized menu text also retains case.
+Bindings using modern named/scancode formats are reported and skipped because
+this version retains the original SDL 1.2 input engine. Copy supported numeric
+bindings or configure those remaining controls manually.
+
+The original light preview is preserved on GitHub main and detached-preview-30.
+New source branch: https://github.com/37715/retrocycles/tree/og-0.2.9-ui

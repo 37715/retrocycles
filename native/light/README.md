@@ -1,79 +1,79 @@
-# detached - Windows preview 30
+# retrocycles competitive - original game, modern interface
 
-Extract the ZIP into a fresh folder and run Launch.cmd.
-The window and executable are named detached. Settings save inside profile.
-To retain your existing choices, copy your previous profile folder into this
-folder before launching. Legacy display and mute preferences are imported;
-subsequent saves use DETACHED_ names.
+This branch uses official Armagetron Advanced **0.2.9.3.1**, commit
+`a59ab0cda54b8eb06fddbcd567824555812ca252`.
 
-Preview 30 includes the latest combined camera and kill-count fixes from preview
-29. The menu background now plays a silent recording of real local AI gameplay,
-with a slow arena overview and a soft transition between loops. The warm menu
-palette and lowercase wordmark stay readable over the footage. Settings and
-server discovery use a stronger veil behind the text.
+The original dark arena, bikes, trails, textures, sounds, camera, physics,
+networking and settings defaults are restored. Retrocycles adds dark modern menus,
+Manrope typography, the improved HUD and scoreboard, and the server browser.
+Speed, brake, rubber and connection indicators follow the watched rider;
+score and K/D remain local. Original HUD visibility settings are respected.
 
-Playback uses a 1024x576 recording at 24 frames per second, retaining only two
-decoded GPU frames and the compressed clip. No background match is simulated.
-Playback runs only when menu art is drawn and respects the Windows menu
-animation preference. Missing or invalid footage uses a static warm background.
+Play offers online servers, practice and original hosting/LAN options. Settings
+exposes the original graphics, sound, camera, controls and player slots. Match
+options, voting and administration remain available from the pause menu.
+The stock console and split-screen options remain available.
 
-The preview 29 name-matching fix is retained: server-stripped whitespace can no
-longer prevent a kill notice matching your locally saved name. Ambiguous names,
-chat, and unrelated score awards are rejected. Your saved name is preserved.
+## Run
 
-Play opens online servers or local practice. Settings includes mute, display,
-player controls, Predict objects and camera setup. Glance remains available;
-Look controls are removed. Zone alpha and height default to 0.3.
+Extract `retrocycles-classic-ui-preview-01.zip` into a fresh folder and run
+`Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
+fresh profile to get the original defaults and first-run keyboard setup.
+The earlier preview is preserved on GitHub main and tag detached-preview-30.
 
-Death feedback remains a subtle floor wobble and the supplied hitmarker for
-every death. A confirmed local kill displays a compact +N at the opponent's
-recorded death position, using the actual positive kill award. No popup appears
-on your own death or at the screen edge. Sparks and explosions stay disabled.
-Kills and deaths reset with match score. Server sorting returns to the top.
-Diagnose-kills.cmd optionally records attribution and projection details in
-profile/var/kill-diagnostics.txt. Normal launching does not enable that log.
+## Bring your old setup
 
-## Rebuild
+Open settings > display > import old settings. Choose steam to list matching
+installations and known saved profiles, or find my game to select a folder.
+The preview lists supported camera values, numeric SDL 1.2 bindings and the
+wall texture found there. Select what to copy and press import settings.
 
-The accompanying detached-native-source-30.zip contains modified native sources,
-assets, generators and dependency inputs. Extract it into a fresh folder.
-Install Python 3 and Git. From detached-source/armagetronad-web in PowerShell:
+The source files are never changed. Existing destination files and a snapshot
+of your current settings are saved under profile/var/import-backups. File
+replacement is atomic; a failed write rolls back completed replacements.
+Camera values and imported bindings are merged into a marked block at the end
+of profile/var/autoexec.cfg, so they survive old autoexec overrides on restart.
+As with stock autoexec commands, these explicit overrides take precedence over
+user.cfg; edit/remove that marked block if you later want menus alone to own
+those settings. Unspecified keys stay as they were. Modern named/scancode
+bindings that this original SDL 1.2 build cannot interpret are skipped/reported.
+Only supported camera and keybind commands are read; other old configuration
+commands are not executed. dir_wall.png is copied into profile/textures.
+If settings and texture live in separate folders, import each folder in turn.
+
+In settings > display, legacy ui switches just brake and rubber to the original
+gauges. The modern scoreboard and remaining HUD stay in place. The preference
+is saved. The default remains the modern meters.
+
+## Build
+
+The matching `retrocycles-classic-ui-source-01.zip` includes native sources,
+assets and pinned dependency sources. Install Python 3 and Git. From
+`retrocycles-source/armagetronad`, run in PowerShell:
 
     ./native/light/bootstrap.ps1
     ./native/light/build.ps1 -Variant Light
 
-Bootstrap obtains the SHA256-pinned portable compiler from toolchain-lock.json.
-Output is ../native-build/LightRelease/detached.exe. Classic is built with
--Variant Classic; the server with -Dedicated. -Smoke builds the separate test
-executable, which must never be distributed. -Configuration Debug adds symbols.
-Package the release using:
+The historical internal variant name Light now selects the modern interface
+on the original game. It does not enable a custom world renderer. Output is
+`../native-build/LightRelease/retrocycles.exe`. `-Smoke` creates a separate test
+build which must not be distributed. Compiler and dependency revisions are
+pinned in `native/light/toolchain-lock.json`.
 
+    python native/classic-ui/verify_upstream.py
+    python native/classic-ui/generate_kill_patterns.py --check
     ./native/light/package.ps1 -Variant Light -Destination C:/path/to/output
 
-Generated assets are supplied. Regeneration requires Pillow 12.2.0 and NumPy
-2.3.3: python native/light/tools/generate_assets.py. The font source and licence
-are included. Static font regeneration uses fonttools 4.60.1 and
-native/light/tools/instantiate_font.py. DirectWrite is provided by Windows.
-To regenerate the supplied menu recording, run the separate smoke executable
-with AA_SMOKE_RECORD_MENU=1 in a fresh profile, then encode its captures with:
-
-    python native/light/tools/encode_menu_loop.py C:/path/to/capture-folder
-
-The test-only camera records local AI gameplay before HUD drawing. Encoding
-requires Pillow; playback uses the existing SDL_image/libjpeg dependencies.
-The source archive builds without Git metadata. build-manifest.json records the
-upstream base revision and identifies the modified source and release binary.
-See VERIFICATION.txt for checks and ASSETS.txt for provenance.
+The upstream verifier checks every pinned source and asset outside the explicit
+UI integration list, and rejects unexpected additions to those trees. The full
+executable differs because menus, font and HUD code have changed. See
+`docs/evidence/classic-ui/acceptance.txt` for validation and limitations.
 
 ## Credits
 
-Based on Armagetron Advanced by Manuel Moos and the Armagetron Advanced team,
-and escapedcat/armagetronad-web at the recorded revision. Original game licence:
-GPL version 2 or later; see COPYING.txt and retained source notices. Modified
-code and generated edition art/audio are supplied under the same terms.
-Manrope is by the Manrope Project Authors, SIL Open Font License 1.1 (included).
-SDL, SDL_image, SDL_mixer, MikMod, ZThread, libxml2, libiconv, libpng, libjpeg and
-zlib retain their upstream licences and notices. The source archive includes
-upstream winlibs and build_codeblocks contents and their notices.
-https://gitlab.com/armagetronad/winlibs
-https://gitlab.com/armagetronad/build_codeblocks
+Armagetron Advanced by Manuel Moos and the Armagetron Advanced contributors.
+Game and modified code: GPL version 2 or later; see COPYING.txt. Manrope by the
+Manrope Project Authors: SIL Open Font License 1.1. Dependency notices and
+sources are included. Native build inputs: ArmagetronAd/build_codeblocks and
+ArmagetronAd/winlibs on GitLab. Previous web-fork history is retained in Git;
+the supported build for this branch is the native Windows build above.
