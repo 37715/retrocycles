@@ -1,4 +1,4 @@
-PASS: HUD menu has fourteen controls and back
+PASS: HUD menu has sixteen controls including separate brake/rubber values and back
 PASS: activate HUD row 1
 PASS: activate HUD row 2
 PASS: activate HUD row 3
@@ -13,6 +13,8 @@ PASS: activate HUD row 11
 PASS: activate HUD row 12
 PASS: activate HUD row 13
 PASS: activate HUD row 14
+PASS: activate HUD row 15
+PASS: activate HUD row 16
 PASS: save edited HUD values
 PASS: managed autoexec contains exactly the edited HUD values
 PASS: restore original registered values before reload

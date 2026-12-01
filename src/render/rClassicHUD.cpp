@@ -14,11 +14,14 @@
 #endif
 
 bool sr_classicShowMenuHint=true;
+bool sr_classicShowRubberValue=false,sr_classicShowBrakeValue=false;
+static tConfItem<bool> rubberValue("RETROCYCLES_RUBBER_VALUE",sr_classicShowRubberValue);
+static tConfItem<bool> brakeValue("RETROCYCLES_BRAKE_VALUE",sr_classicShowBrakeValue);
 static tConfItem<bool> menuHint("RETROCYCLES_MENU_HINT",sr_classicShowMenuHint);
 namespace {
 using Values=std::map<std::string,std::string>;
 const char* keys[]={"SHOW_HUD","SHOW_SPEED","SHOW_BRAKE","SHOW_RUBBER",
-    "RETROCYCLES_LEGACY_UI","RETROCYCLES_HUD_SCALE","SHOW_SCORE","SHOW_FASTEST",
+    "RETROCYCLES_RUBBER_VALUE","RETROCYCLES_BRAKE_VALUE","RETROCYCLES_LEGACY_UI","RETROCYCLES_HUD_SCALE","SHOW_SCORE","SHOW_FASTEST",
     "SHOW_ALIVE","SHOW_FPS","SHOW_PING","SHOW_TIME","SHOW_TIME_24","RETROCYCLES_MENU_HINT"};
 Values snapshot() {
     Values values;
@@ -46,7 +49,7 @@ struct Rows {
     uMenuItemToggle clock,ping,fps,alive,fastest,score;
     MeterSize scale;
     uMenuItemSelection<bool> legacy;
-    uMenuItemToggle rubber,brake,speed,master;
+    uMenuItemToggle rubberValue,rubber,brakeValue,brake,speed,master;
     explicit Rows(uMenu& menu):
         back(&menu,tOutput("back"),tOutput("return to camera setup.")),
         hint(&menu,tOutput("menu hint"),tOutput("show esc / menu in the top-right corner."),sr_classicShowMenuHint),
@@ -59,7 +62,9 @@ struct Rows {
         score(&menu,tOutput("score / kills / deaths"),tOutput("show your match totals."),subby_ShowScore),
         scale(&menu),
         legacy(&menu,tOutput("meter style"),tOutput("modern bars or the original brake and rubber gauges."),sr_lightLegacyUI),
+        rubberValue(&menu,tOutput("rubber value"),tOutput("show rubber remaining / server maximum beside the meter."),sr_classicShowRubberValue),
         rubber(&menu,tOutput("rubber"),tOutput("show remaining rubber."),subby_ShowRubberMeter),
+        brakeValue(&menu,tOutput("brake value"),tOutput("show brake remaining / maximum beside the meter."),sr_classicShowBrakeValue),
         brake(&menu,tOutput("brake"),tOutput("show the brake reservoir."),subby_ShowBrakeMeter),
         speed(&menu,tOutput("speed"),tOutput("show the watched rider's speed."),subby_ShowSpeedMeter),
         master(&menu,tOutput("show hud"),tOutput("show or hide all HUD elements; individual choices are retained."),subby_ShowHUD) {
@@ -91,7 +96,7 @@ void aaTestClassicHUDSettings() {
         report<<(passed?"PASS":"FAIL")<<": "<<stage<<std::endl;ok=passed && ok;
     };
     uMenu menu(tOutput("hud settings test"),false);Rows rows(menu);
-    check(menu.NumItems()==15,"HUD menu has fourteen controls and back");
+    check(menu.NumItems()==17,"HUD menu has sixteen controls including separate brake/rubber values and back");
     // Exercise the same Enter path used by mouse activation and keyboard input.
     for(int index=1;index<menu.NumItems();++index) {
         const Values previous=snapshot();menu.Item(index)->Enter();

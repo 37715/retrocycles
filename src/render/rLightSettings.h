@@ -6,6 +6,7 @@
 extern float sr_lightHudScale;
 extern bool sr_lightLegacyUI;
 extern bool sr_classicShowMenuHint;
+extern bool sr_classicShowRubberValue,sr_classicShowBrakeValue;
 class uMenu;class uMenuItem;
 uMenuItem* sr_RetroMuteItem(uMenu* menu);
 void sr_RetroSetMuted(bool muted);

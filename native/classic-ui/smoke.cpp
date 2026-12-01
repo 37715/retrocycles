@@ -120,7 +120,7 @@ void aaTestPresentationFrame() {
     if(busy)return;double now=tRealSysTimeFloat();if(now-last<.8)return;last=now;
     if(now-started>45)std::exit(93);
     const char* mode=std::getenv("RETROCYCLES_SMOKE");if(!mode)return;
-    if(std::string(mode)!="menus" && std::string(mode)!="preset-menus" && std::string(mode)!="capture-presets" && std::string(mode)!="camera-live" && std::string(mode)!="hud-menus" && std::string(mode)!="help-menus" && std::string(mode)!="font-menus" && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
+    if(std::string(mode)!="hud-readouts" && std::string(mode)!="menus" && std::string(mode)!="preset-menus" && std::string(mode)!="capture-presets" && std::string(mode)!="camera-live" && std::string(mode)!="hud-menus" && std::string(mode)!="help-menus" && std::string(mode)!="font-menus" && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
     if(std::string(mode)=="scoreboard") {busy=true;aaTestTeamScoreboard();frame("scoreboard-teams");std::exit(0);}
     if(std::string(mode)=="browser") {
         busy=true;aaTestServerPointer();aaTestBrowser15();frame("browser");
@@ -130,6 +130,7 @@ void aaTestPresentationFrame() {
         const bool ok=sr_ClassicMenuTextHeight()==.050f;
         std::ofstream("font-reload-checks.txt")<<(ok?"PASS":"FAIL")<<": font size selected in the real menu survived a process restart.\n";std::exit(ok?0:115);
     }
+    if(std::string(mode)=="hud-values") {busy=true;aaTestClassicHUDSettings();std::exit(0);}
     if(std::string(mode)=="menu-details") {busy=true;aaTestMenuDetails();std::exit(0);}
     if(std::string(mode)=="menu-layout") {busy=true;aaTestClassicMenuLayout();std::exit(0);}
     if(std::string(mode)=="audio") {busy=true;aaTestClassicAudio();std::exit(0);}
@@ -152,7 +153,7 @@ void aaTestPresentationFrame() {
         case 4:require("display",7);if(sr_ClassicMenuTextHeight()!=.050f)std::exit(115);frame("font-small");activate(0);break;
         case 5:require("visuals",5);activate(3);break;
         case 6:require("camera setup",9);frame("camera-small");activate(1);break;
-        case 7:require("hud settings",15);frame("hud-small");click(0);break;
+        case 7:require("hud settings",17);frame("hud-small");click(0);break;
         case 8:require("camera setup",9);activate(0);break;
         case 9:require("visuals",5);activate(0);break;
         case 10:require("settings",4);activate(0);break;
@@ -178,15 +179,30 @@ void aaTestPresentationFrame() {
             activate(0);break;
         }++step;return;
     }
+    if(std::string(mode)=="hud-readouts") {
+        switch(step) {
+        case 0:require("retrocycles",4);activate(3);break;
+        case 1:require("play",3);activate(1);break;
+        case 2:
+            se_PauseGameTimer(false,eTIMER_PAUSE_INACTIVE);
+            if(uMenu::MenuActive() || se_GameTime()<=.1)return;
+            aaTestClassicHUDOptions();sr_classicShowRubberValue=sr_classicShowBrakeValue=true;break;
+        case 3:frame("hud-values-modern");sr_lightLegacyUI=true;break;
+        case 4:frame("hud-values-legacy");sr_lightLegacyUI=false;sr_classicShowRubberValue=sr_classicShowBrakeValue=false;key(SDLK_ESCAPE);break;
+        case 5:require("menu",5);activate(0);break;
+        case 6:require("play",3);activate(0);break;
+        case 7:require("retrocycles",4);activate(0);break;
+        }++step;return;
+    }
     if(std::string(mode)=="hud-menus") {
         switch(step) {
         case 0:require("retrocycles",4);activate(2);break;
         case 1:require("settings",4);activate(2);break;
         case 2:require("visuals",5);activate(3);break;
         case 3:require("camera setup",9);frame("camera-setup");click(1);break;
-        case 4:require("hud settings",15);frame("hud-settings");activate(1);break;
-        case 5:require("hud settings",15);frame("hud-settings-bottom");activate(1);break;
-        case 6:require("hud settings",15);click(0);break;
+        case 4:require("hud settings",17);frame("hud-settings");activate(1);break;
+        case 5:require("hud settings",17);frame("hud-settings-bottom");activate(1);break;
+        case 6:require("hud settings",17);click(0);break;
         case 7:require("camera setup",9);click(0);break;
         case 8:require("visuals",5);activate(0);break;
         case 9:require("settings",4);activate(3);break;

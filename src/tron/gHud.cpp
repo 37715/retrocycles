@@ -47,6 +47,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <time.h>
 
 #include <algorithm>
+#include <cmath>
 #if defined(AA_TEST_DRIVER) && defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
 #include <cstdlib>
 #include <fstream>
@@ -317,6 +318,25 @@ static const gCycle* classicHUDCycle(const eGameObject* cameraCenter,const ePlay
     return localPlayer ? dynamic_cast<const gCycle*>(localPlayer->Object()) : nullptr;
 }
 
+static std::string classicResourceValue(float remaining,float maximum,bool available=true)
+{
+    if(!available || !std::isfinite(remaining) || !std::isfinite(maximum) || maximum<=0) return "- / -";
+    auto decimal=[](float value) {
+        char buffer[64];snprintf(buffer,sizeof(buffer),"%.2f",value);
+        std::string result=buffer;
+        while(!result.empty() && result.back()=='0')result.pop_back();
+        if(!result.empty() && result.back()=='.')result.pop_back();
+        return result;
+    };
+    return decimal(std::max(0.f,std::min(maximum,remaining)))+" / "+decimal(maximum);
+}
+static void display_resource_value(float right,float y,float height,float width,const std::string& value)
+{
+    sr_LightFitText(value.c_str(),height,width);
+    rTextField::SetDefaultColor(tColor(.90f,.93f,.98f,1));
+    rTextField::SetBlendColor(tColor(1,1,1,1));
+    DisplayTextAutoWidth(right,y,value.c_str(),height,1);RenderEnd(true);
+}
 static void display_legacy_resource_meters(const gCycle& cycle,rViewport& viewport)
 {
     if(!subby_ShowRubberMeter && !subby_ShowBrakeMeter) return;
@@ -326,14 +346,23 @@ static void display_legacy_resource_meters(const gCycle& cycle,rViewport& viewpo
     if(subby_ShowRubberMeter && sg_rubberCycle>0)
     {
         GLmeter_subby(cycle.GetRubber(),sg_rubberCycle,
-                     subby_RubberGaugeLocX,subby_RubberGaugeLocY,subby_RubberGaugeSize," Rubber Used");
+                     subby_RubberGaugeLocX,subby_RubberGaugeLocY,subby_RubberGaugeSize," Rubber Used",false);
+        if(sr_classicShowRubberValue)
+            display_resource_value(subby_RubberGaugeLocX+subby_RubberGaugeSize,
+                subby_RubberGaugeLocY+subby_RubberGaugeSize+.055f,.035f,subby_RubberGaugeSize*2,
+                classicResourceValue(sg_rubberCycle-cycle.GetRubber(),sg_rubberCycle)+" left");
         if(gCycle::RubberMalusActive())
             GLmeter_subby(100/(1+cycle.GetRubberMalus()),100,
                          subby_RubberGaugeLocX,subby_RubberGaugeLocY,subby_RubberGaugeSize,"",true,false,1,.5,.5);
     }
-    if(subby_ShowBrakeMeter)
+    if(subby_ShowBrakeMeter) {
         GLmeter_subby(cycle.GetBrakingReservoir(),1.0,
-                     subby_BrakeGaugeLocX,subby_BrakeGaugeLocY,subby_BrakeGaugeSize," Brakes");
+                     subby_BrakeGaugeLocX,subby_BrakeGaugeLocY,subby_BrakeGaugeSize," Brakes",false);
+        if(sr_classicShowBrakeValue)
+            display_resource_value(subby_BrakeGaugeLocX+subby_BrakeGaugeSize,
+                subby_BrakeGaugeLocY+subby_BrakeGaugeSize+.055f,.035f,subby_BrakeGaugeSize*2,
+                classicResourceValue(cycle.GetBrakingReservoir(),1)+" left");
+    }
     RenderEnd(true);
     viewport.Select();
 }
@@ -477,6 +506,9 @@ static void display_hud_subby( ePlayer* player,rViewport& playerViewport ){
             aaLightRect(meterX,barY,meterX+meterWidth,barY+.008f*scale,.15f,.19f,.25f);
             display_resource_bar(meterX,barY,meterWidth,.008f*scale,rubber,.28f,.82f,.52f);
             aaLightText(meterX,baseline,.028f*scale,tString("rubber"),-1);
+            if(sr_classicShowRubberValue)
+                display_resource_value(meterX+meterWidth,barY+.034f*scale,.030f*scale,meterWidth,
+                    classicResourceValue(cycle?sg_rubberCycle-cycle->GetRubber():0,sg_rubberCycle,cycle!=nullptr));
         }
         if(subby_ShowBrakeMeter)
         {
@@ -485,6 +517,9 @@ static void display_hud_subby( ePlayer* player,rViewport& playerViewport ){
             aaLightRect(brakeX,barY,brakeX+meterWidth,barY+.008f*scale,.15f,.19f,.25f);
             display_resource_bar(brakeX,barY,meterWidth,.008f*scale,brake,.42f,.57f,1.f);
             aaLightText(brakeX,baseline,.028f*scale,tString("brake"),-1);
+            if(sr_classicShowBrakeValue)
+                display_resource_value(brakeX+meterWidth,barY+.034f*scale,.030f*scale,meterWidth,
+                    classicResourceValue(cycle?cycle->GetBrakingReservoir():0,1,cycle!=nullptr));
         }
     }
     if(subby_ShowScore && me)
@@ -742,6 +777,7 @@ void aaTestClassicHUDOptions()
         {showTime,"SHOW_TIME",corner,showTime},
         {sr_classicShowMenuHint,"RETROCYCLES_MENU_HINT",corner,sr_classicShowMenuHint}
     };
+    const bool originalRubberValue=sr_classicShowRubberValue,originalBrakeValue=sr_classicShowBrakeValue;
     const bool originalShowHUD=subby_ShowHUD;
     const float originalScale=sr_lightHudScale;
     const bool originalLegacyUI=sr_lightLegacyUI;
@@ -887,11 +923,12 @@ void aaTestClassicHUDOptions()
 
     if(!failure)
     {
+        sr_classicShowRubberValue=sr_classicShowBrakeValue=true;
         const Region lowerHUD={-1,-.99f,1,-.72f};
         subby_ShowHUD=true;sr_lightLegacyUI=false;
         for(auto& control:controls)control.flag=true;
         showTime=false;sr_classicShowMenuHint=false;
-        for(float size:{1.5f,2.f}) {
+        for(float size:{.75f,1.f,1.5f,2.f}) {
             sr_lightHudScale=size;
             subby_ShowBrakeMeter=false;subby_ShowRubberMeter=false;
             const auto background=sample(lowerHUD);
@@ -934,6 +971,28 @@ void aaTestClassicHUDOptions()
         }
     }
 
+    if(!failure) {
+        if(classicResourceValue(7.5f,10)!="7.5 / 10" || classicResourceValue(.75f,1)!="0.75 / 1" ||
+           classicResourceValue(-2,10)!="0 / 10" || classicResourceValue(12,10)!="10 / 10" ||
+           classicResourceValue(0,0)!="- / -" || classicResourceValue(0,10,false)!="- / -")
+            failure="remaining amount / maximum formatting and bounds";
+        const Region whole={-1,-1,1,1};
+        subby_ShowHUD=true;sr_lightHudScale=1;
+        for(bool legacy:{false,true}) {
+            sr_lightLegacyUI=legacy;
+            subby_ShowRubberMeter=subby_ShowBrakeMeter=true;
+            sr_classicShowRubberValue=sr_classicShowBrakeValue=false;
+            const auto noValues=sample(whole);
+            sr_classicShowRubberValue=true;const auto rubberValue=sample(whole);
+            sr_classicShowRubberValue=false;sr_classicShowBrakeValue=true;const auto brakeValue=sample(whole);
+            if(rubberValue==noValues || brakeValue==noValues || rubberValue==brakeValue)
+                failure="separate live rubber/brake number pixels in both meter styles";
+            subby_ShowRubberMeter=subby_ShowBrakeMeter=false;
+            const auto hidden=sample(whole);
+            sr_classicShowRubberValue=sr_classicShowBrakeValue=true;
+            if(sample(whole)!=hidden)failure="hidden meters must hide numeric readouts";
+        }
+    }
     bool alternateChecked=false;
     if(!failure)
     {
@@ -951,6 +1010,7 @@ void aaTestClassicHUDOptions()
     }
 
     for(const auto& control:controls) control.flag=control.original;
+    sr_classicShowRubberValue=originalRubberValue;sr_classicShowBrakeValue=originalBrakeValue;
     subby_ShowHUD=originalShowHUD;
     sr_lightHudScale=originalScale;
     sr_lightLegacyUI=originalLegacyUI;
@@ -976,6 +1036,7 @@ void aaTestClassicHUDOptions()
         std::exit(96);
     }
     std::ofstream("hud-option-checks.txt")
+        <<"PASS: remaining amount / maximum values, independent numeric toggles, hidden-meter suppression and both meter styles.\n"
         <<"PASS: native HUD master switch, speed, brake, rubber, score, ping, FPS, fastest/friends/enemies, clock and menu hint pixels.\n"
         <<"PASS: clock/menu hint render independently, do not overlap, share a right edge, and support 12/24 hour formatting.\n"
         <<"PASS: legacy brake and rubber pixels differ, respect visibility, and preserve the rest of the HUD.\n"

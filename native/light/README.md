@@ -19,7 +19,7 @@ There are no host/LAN, multiple-player or duplicate legacy menu routes.
 
 ## Run
 
-Extract `retrocycles-classic-ui-preview-08.zip` into a fresh folder and run
+Extract `retrocycles-classic-ui-preview-09.zip` into a fresh folder and run
 `Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
 fresh profile to get the original defaults and first-run keyboard setup.
 The earlier preview is preserved on GitHub main and tag detached-preview-30.
@@ -49,6 +49,10 @@ Only recognised client preferences and supported bindings are read; other
 configuration commands are not executed. Texture files are copied into their
 matching profile paths.
 If settings and texture live in separate folders, import each folder in turn.
+
+Separate rubber value and brake value toggles show the remaining amount / maximum
+(e.g. 7.5 / 10 and 0.75 / 1) on modern bars or legacy gauges. Values are optional,
+update live for the watched rider, and follow the corresponding meter visibility.
 
 Open settings > visuals > camera setup > hud settings to show or hide speed,
 brake, rubber, score/K/D, highest speed, friends/enemies, frame rate, ping, clock
@@ -126,7 +130,7 @@ Sort and search changes return to the top. Back and refresh stay visible.
 
 ## Build
 
-The matching `retrocycles-classic-ui-source-08.zip` includes native sources,
+The matching `retrocycles-classic-ui-source-09.zip` includes native sources,
 assets and pinned dependency sources. Install Python 3 and Git. From
 `retrocycles-source/armagetronad`, run in PowerShell:
 

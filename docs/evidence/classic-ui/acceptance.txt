@@ -1,5 +1,5 @@
-retrocycles competitive - classic UI preview 08
-Verified 2026-11-28 on Windows, native x86 SDL 1.2/OpenGL build.
+retrocycles competitive - classic UI preview 09
+Verified 2026-12-01 on Windows, native x86 SDL 1.2/OpenGL build.
 
 BASELINE
 Official Armagetron Advanced v0.2.9.3.1, commit
@@ -21,7 +21,13 @@ PASSED
   steps, typed commit/cancel/invalid input, click-to-edit and driving input isolation.
   Axes toggle applies immediately. Imported and edited FOV survives a new process.
 - HUD settings under camera setup, individual visibility, 12/24 hour clock and
-  menu hint; all 14 choices save and reload through imported overrides.
+  menu hint; all 16 choices save and reload through imported overrides.
+- Optional rubber/brake value toggles show remaining amount / maximum using
+  the watched rider and current server rubber limit. Both toggles persist and
+  reload, render independently in modern/legacy styles, and hide with the meter.
+  Clamped values, unavailable values and compact decimal formatting verified.
+  Numeric readouts stay separate from speed, score and one another at all four
+  meter sizes.
 - HUD visibility and watched/local rider pixel checks; optional original gauges.
   Brake is blue and rubber green, fading toward red with lower remaining charge.
   Clock/menu hint pixels do not overlap and share a right edge. Large and extra
