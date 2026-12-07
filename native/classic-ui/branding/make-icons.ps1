@@ -3,14 +3,6 @@ param([Parameter(Mandatory=$true)][string]$Gif)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Drawing
 $icons=$PSScriptRoot
-if (-not ('TaskbarIcon' -as [type])) {
-  $drawing=[Drawing.Bitmap].Assembly
-  $refs=@($drawing.Location)
-  if ($PSVersionTable.PSEdition -eq 'Core') {
-    $refs+=$drawing.GetReferencedAssemblies().Name | Where-Object { $_ -match '^(System.Private.Windows.|System.Drawing.|System.ComponentModel.Primitives)' }
-  }
-  Add-Type -Path (Join-Path $icons 'TaskbarIcon.cs') -ReferencedAssemblies $refs
-}
 $source=[Drawing.Image]::FromFile((Resolve-Path -LiteralPath $Gif).Path)
 $time=[Drawing.Imaging.FrameDimension]::Time
 $delays=$source.GetPropertyItem(20736).Value
@@ -40,7 +32,6 @@ $opening.Save((Join-Path $icons 'retrocycles.png'),[Drawing.Imaging.ImageFormat]
 $opening.Dispose()
 $master=[System.Drawing.Bitmap]::new((Join-Path $icons 'retrocycles.png'))
 if ($master.Width -ne $master.Height) { throw 'Expected square artwork' }
-$taskbar=[TaskbarIcon]::Render(0)
 $frames=@(16,20,24,28,32,40,48,56,64,80,96,128,256)
 $stream=[IO.MemoryStream]::new()
 $writer=[IO.BinaryWriter]::new($stream)
@@ -57,8 +48,7 @@ foreach($size in $frames) {
   $graphics.CompositingMode='SourceCopy'
   $graphics.InterpolationMode='HighQualityBicubic'
   $graphics.PixelOffsetMode='HighQuality'
-  $art=if ($size -le 64) {$taskbar} else {$master}
-  $graphics.DrawImage($art,[Drawing.Rectangle]::new(0,0,$size,$size),0,0,$art.Width,$art.Height,[Drawing.GraphicsUnit]::Pixel,$wrap)
+  $graphics.DrawImage($master,[Drawing.Rectangle]::new(0,0,$size,$size),0,0,$master.Width,$master.Height,[Drawing.GraphicsUnit]::Pixel,$wrap)
   $graphics.Dispose()
   $frame=[IO.MemoryStream]::new()
   $bitmap.Save($frame,[Drawing.Imaging.ImageFormat]::Png)
@@ -80,7 +70,6 @@ $writer.Dispose()
 $stream.Dispose()
 $payload.Dispose()
 $master.Dispose()
-$taskbar.Dispose()
 $wrap.Dispose()
 
 # The first 6.4 seconds hold the opening image. The moving half samples
@@ -90,7 +79,7 @@ $writer=[IO.BinaryWriter]::new($animation)
 $writer.Write([uint32]6400)
 $writer.Write([uint32]100)
 for($index=320;$index -lt $count;$index+=5) {
-  $disc=[TaskbarIcon]::Render($index)
+  $disc=Get-Disc $index
   $small=[Drawing.Bitmap]::new(64,64,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
   $ctx=[Drawing.Graphics]::FromImage($small)
   $ctx.InterpolationMode='HighQualityBicubic'

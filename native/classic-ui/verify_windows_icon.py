@@ -87,13 +87,6 @@ for size in sizes:
     alpha=expected[2][3::4]
     assert len(alpha)==size*size and max(alpha)==255, f'No opaque icon pixels at {size}px'
     assert all(alpha[i]==0 for i in (0,size-1,-size,-1)), f'Background tile detected at {size}px'
-    if size <= 64:
-        # The taskbar lettering should fill the middle 44% of the icon.
-        # A straight reduction of the large crest leaves dark gaps here.
-        red = expected[2][2::4]
-        for y in range(round(.28*size), round(.72*size)):
-            ink = sum(v > 128 for v in red[y*size:(y+1)*size])
-            assert ink >= size*.22, f'Undersized RCL lettering at {size}px on row {y}'
     assert expected[:2]==(size,size) and any(expected[2]) and extract(exe,size)==expected, f'Icon mismatch at {size}px'
 print('PASS: executable matches the ICO at all sizes:',sizes)
 if len(sys.argv)>2:

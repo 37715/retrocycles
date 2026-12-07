@@ -31,9 +31,7 @@ and the user-supplied hitmarker source. Legacy style selects original audio.
 
 The Windows icons use the supplied RCL icon.gif (SHA-256
 87e1b8be06f34d204855c93c7590da9fc9cab427c1180aef214db7939be29e38).
-The opening frame supplies the static PNG and the larger ICO sizes.
-TaskbarIcon.cs draws the small versions and a simplified version of the trail
-at 10 fps, preserving the original 12.8 second loop. This runs only during icon
-generation. The game reuses precomputed frames. The native resources in
+The opening frame supplies the static PNG and ICO. The animated half is sampled
+at 10 fps, with the original loop duration preserved. The native resources in
 native/classic-ui/branding are ready to build. To regenerate them on Windows
 run make-icons.ps1 -Gif <path-to-original-gif> from that folder.
