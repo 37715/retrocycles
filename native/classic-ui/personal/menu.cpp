@@ -145,7 +145,7 @@ class PersonalMenu:public uMenu {
     }
     void signInPanel() {
         card(-.22f,-.33f,.94f,.37f);
-        text(-.17f,.26f,.07f,data.connecting?"connect your RCL account":"your competitive profile");
+        text(-.17f,.26f,.07f,data.connecting?"connect your RCL account":"sign in");
         text(-.17f,.14f,.047f,data.connecting?"continue sign-in in your browser":"your ranks, results and match history",1.02f,true);
         if(data.connecting) {
             text(-.17f,-.01f,.095f,data.code.empty()?"opening...":data.code,1.0f,false,true);
@@ -228,7 +228,7 @@ class PersonalMenu:public uMenu {
         }
         if(!data.message.empty() && data.connected)text(-.22f,-.70f,.035f,data.message,1.16f,true);
         else if(data.profileLoading)text(-.22f,-.70f,.035f,"updating your profile...",1.16f,true);
-        button(-.20f,-.84f,.30f,"back",[this]{Exit();});
+        button(-.20f,-.84f,.30f,"back",[this]{if(data.connecting)data.cancel();Exit();});
         if(!data.connecting)button(.62f,-.84f,.30f,"refresh",[this]{data.refresh();if(page==Leaderboard)data.requestBoard(modes[selectedMode],boardPage);});
         glPopMatrix();
         for(auto& b:buttons) {b.left-=.36f;b.right-=.36f;}
@@ -257,7 +257,7 @@ class PersonalMenu:public uMenu {
         }
         if(event.type!=SDL_KEYDOWN)return;
         const auto key=event.key.keysym.sym;
-        if(key==SDLK_ESCAPE) {if(data.connecting)data.cancel();else uMenu::HandleEvent(event);return;}
+        if(key==SDLK_ESCAPE) {if(data.connecting)data.cancel();uMenu::HandleEvent(event);return;}
         if(key==SDLK_TAB) {if(!buttons.empty())focus=(focus+int(buttons.size())+((event.key.keysym.mod&KMOD_SHIFT)?-1:1))%int(buttons.size());return;}
         if(key==SDLK_UP||key==SDLK_DOWN||key==SDLK_LEFT||key==SDLK_RIGHT) {
             if(buttons.empty())return;

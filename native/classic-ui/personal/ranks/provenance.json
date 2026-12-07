@@ -34,5 +34,11 @@
   "legend": {
     "source": "rcl-dashboard/public/assets/ranks/legend-v2.png",
     "sha256": "0b25da66a8e78ef01a895c3bd34736c34882faca63518373df29642d9920927a"
+  },
+  "account": {
+    "source": "rcl-dashboard/components/hub/layout/Nav.tsx",
+    "svg": "account.svg",
+    "rasterization": "CairoSVG, 96x96 RGBA; original 24x24 viewBox, 1.5px stroke; white mask tinted at render time",
+    "sha256": "7e6053138db8b19bc37640b4aac87d07bc0478c009d8c89009a403d5c7d44706"
   }
 }
