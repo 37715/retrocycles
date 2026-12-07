@@ -37,3 +37,12 @@ python native/classic-ui/tests/turn_queue_reference.py
 Native test
 RETROCYCLES_SMOKE=turn-input with the isolated smoke executable.
 The release executable never includes smoke test driver code.
+
+Optional live trace
+Diagnose-turns.cmd explicitly selects the usual portable or default profile.
+RETROCYCLES_TURN_TRACE=1 keeps the last 2048 turn-only events in memory, with
+before-dispatch bike counters, direction, timing and effective settings.
+It saves on normal exit. Native checks verify the disabled path creates no
+file, enabled mode saves 74 test events, configured doublebind rejection works,
+and a local practice snapshot changes from turn count 1 to 2 after a left.
+No movement source changes are required.
