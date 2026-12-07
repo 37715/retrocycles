@@ -1,1 +1,1 @@
-PASS: original home renderer, account keyboard access, distinct profile/leaderboard/history menus and nested Back navigation; GL=0
+PASS: original home, sign-in, rich leaderboard, public and own profiles, performance, honours, filled/empty history and nested keyboard Back; GL=0

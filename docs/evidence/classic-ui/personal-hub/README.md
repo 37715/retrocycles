@@ -1,22 +1,37 @@
-# Personal menu verification — RCL-491
+# Detailed native personal hub verification
 
-Source: `a4590922ad1bcd86ec7cc04592b02b8846b0523f`.
-[Passing Windows run](https://github.com/jamie-legg/retrocycles-rcl-client/actions/runs/47914231764).
+Tested code: `20f9ccf278a24cf019cf8fc430a725e346caf9a3` (RCL-491).
+[Passing Windows run](https://github.com/jamie-legg/retrocycles-rcl-client/actions/runs/47931968021).
 
-These are actual native Windows backbuffer captures, converted from PPM to PNG
-without changing pixels. Profile and leaderboard values are explicit test
-fixtures, not real player data. Captures use an isolated smoke executable and
-Mesa llvmpipe 26.3.1, installed only in its directory; release packages retain
-the normal Windows OpenGL path. Both measured resolutions (800x600 and
-1920x1080) passed keyboard navigation, separate menu/Back-stack assertions and
-OpenGL error checks. Home placement matches the original native menu settings.
+The workflow built and packaged the release, verified its clean source/binary
+manifest, passed the pinned source, turn/replay and personal protocol checks,
+then built a separate smoke executable. The latter exercised the original home,
+account access, distinct profile/leaderboard menus, public-player navigation,
+per-mode performance, honours, populated and empty histories, and nested Back.
+All render assertions reported GL=0 at 800x600 and 1920x1080.
 
-The release executable built and packaged successfully in the same run. Native
-protocol, package, upstream-source, turn and replay checks passed. Physical mouse
-input, a real user's browser approval and the existing online gameplay acceptance
-gates remain manual checks; these captures do not establish those behaviours.
+The PNGs are unchanged-pixel conversions of actual native backbuffer captures.
+Players, statistics, results and honours in these images are explicit test
+fixtures. No real account tokens or personal data are used by the smoke driver.
+The runner uses SHA256-pinned Mesa llvmpipe only in its isolated smoke directory;
+the packaged release retains normal Windows OpenGL and never includes Mesa DLLs.
 
-Production dashboard `cc4e2392` was deployed after migration 071. Live checks
-passed for all three public boards, sign-in start/pending, browser login redirect,
-unauthenticated account rejection and public health. Backend suite: 20 passing
-tests including isolated PostgreSQL approval/revocation races.
+| Screen | 800x600 | 1920x1080 |
+| --- | --- | --- |
+| Original home | [capture](800/personal-home.png) | [capture](1920/personal-home.png) |
+| Sign in | [capture](800/personal-sign-in.png) | [capture](1920/personal-sign-in.png) |
+| Leaderboard | [capture](800/personal-leaderboard.png) | [capture](1920/personal-leaderboard.png) |
+| Own profile | [capture](800/personal-profile.png) | [capture](1920/personal-profile.png) |
+| Public profile | [capture](800/personal-public-profile.png) | [capture](1920/personal-public-profile.png) |
+| Performance | [capture](800/personal-performance.png) | [capture](1920/personal-performance.png) |
+| Match history | [capture](800/personal-history.png) | [capture](1920/personal-history.png) |
+| Honours | [capture](800/personal-honours.png) | [capture](1920/personal-honours.png) |
+
+Both resolutions were visually inspected. The follow-up increased small-window
+text and control sizes, preserved artwork aspect ratios and removed redundant
+row outlines. The home renderer remains unchanged from the accepted revision.
+
+Keyboard/synthetic navigation does not establish physical mouse behaviour or
+real browser approval. Existing gameplay/Steam acceptance gates in HANDOFF.md
+remain open. Font coverage remains Latin-1. History is bounded to twelve recent
+reports (Fortress feed: ten); honours show the latest sixty with the full total.

@@ -158,5 +158,7 @@ approval, token storage, revocation and gameplay remain unchanged. Missing
 statistics stay missing. Form charts show recorded RP changes, not fabricated
 absolute progression. Recent histories remain bounded (12; Fortress feed 10);
 honours expose the latest 60 with the full recorded count. Physical input still
-requires Windows user acceptance. Hosted build/capture results for this revision
-will be recorded after verification.
+requires Windows user acceptance. Windows release/package and native navigation/capture checks passed for
+`20f9ccf2` at both resolutions. See the updated [evidence](docs/evidence/classic-ui/personal-hub/README.md).
+The detailed backend is deployed at `85956055`; live verification is recorded
+in the dashboard runbook.
