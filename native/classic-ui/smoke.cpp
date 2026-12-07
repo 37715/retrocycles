@@ -126,6 +126,7 @@ void aaTestPresentationFrame() {
     const char* mode=std::getenv("RETROCYCLES_SMOKE");if(!mode)return;
     if(std::string(mode)!="personal" && std::string(mode)!="hud-readouts" && std::string(mode)!="menus" && std::string(mode)!="preset-menus" && std::string(mode)!="capture-presets" && std::string(mode)!="camera-live" && std::string(mode)!="hud-menus" && std::string(mode)!="help-menus" && std::string(mode)!="font-menus" && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
     if(std::string(mode)=="personal") {
+        if(step==0 && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
         switch(step++) {
         case 0:require("retrocycles",6);frame("personal-home");key(SDLK_TAB);break;
         case 1:frame("personal-account-focus");key(SDLK_RETURN);break;

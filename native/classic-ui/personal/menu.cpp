@@ -82,6 +82,9 @@ void accountIcon(float x,float y,bool selected) {
     glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     const auto c=selected?sr_ClassicAccent():tColor(.72f,.76f,.79f,1);
     glColor4f(c.r_,c.g_,c.b_,1);icon.texture.Select(true);
+    // The texture loader builds mipmaps; use them when shrinking the SVG mask.
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
     BeginQuads();glTexCoord2f(0,0);glVertex2f(l,t);glTexCoord2f(1,0);glVertex2f(r,t);
     glTexCoord2f(1,1);glVertex2f(r,b);glTexCoord2f(0,1);glVertex2f(l,b);RenderEnd(true);glPopAttrib();
 }
