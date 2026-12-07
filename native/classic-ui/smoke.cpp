@@ -128,7 +128,11 @@ void aaTestPresentationFrame() {
     if(std::string(mode)=="personal") {
         if(step==0 && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
         switch(step++) {
-        case 0:require("retrocycles",6);frame("personal-home");key(SDLK_TAB);break;
+        case 0:
+            require("retrocycles",6);
+            if(const char* width=std::getenv("RETROCYCLES_SMOKE_WIDTH"))if(sr_screenWidth!=std::atoi(width))std::exit(121);
+            if(const char* height=std::getenv("RETROCYCLES_SMOKE_HEIGHT"))if(sr_screenHeight!=std::atoi(height))std::exit(122);
+            frame("personal-home");key(SDLK_TAB);break;
         case 1:frame("personal-account-focus");key(SDLK_RETURN);break;
         case 2:require("personal",1);frame("personal-sign-in");key(SDLK_ESCAPE);break;
         case 3:require("retrocycles",6);activate(3);break;
