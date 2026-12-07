@@ -109,7 +109,7 @@ void Service::signOut() {
 void Service::refresh() {nextProfile={};message.clear();if(!leaderboard.mode.empty())requestBoard(leaderboard.mode,leaderboard.page);}
 void Service::requestBoard(const std::string& selected,int page) {
     if(!mode(selected)||page<0||page>500)return;
-    requestedMode=selected;requestedPage=page;wantBoard=true;boardLoading=true;boardError.clear();
+    requestedMode=selected;requestedPage=page;wantBoard=true;boardRetry=false;boardLoading=true;boardError.clear();
 }
 void Service::tick() {
     if(!initialized) {initialized=true;token=loadCredential();}
@@ -142,11 +142,11 @@ void Service::tick() {
                     } else if(job=="profile") {profile=snapshot(rows);connected=true;profileLoading=false;message=sessionOnly?"connected for this session; Windows could not save sign-in.":"";}
                     else if(job=="board") {
                         auto loaded=board(rows);
-                        if(loaded.mode==requestedMode && loaded.page==requestedPage) {leaderboard=loaded;boardLoading=false;boardError.clear();}
+                        if(loaded.mode==requestedMode && loaded.page==requestedPage) {leaderboard=loaded;boardLoading=false;boardRetry=false;boardError.clear();}
                     }
                 }
             } catch(...) {
-                if(job=="board") {boardLoading=wantBoard;boardError="leaderboard temporarily unavailable. choose refresh to retry.";}
+                if(job=="board") {boardLoading=wantBoard;boardRetry=!wantBoard;nextBoard=now+std::chrono::seconds(15);boardError="leaderboard temporarily unavailable; retrying shortly.";}
                 else if(job=="start") {cancel();message="could not connect to RCL. please try again.";}
                 else if(job=="profile") {profileLoading=false;message=connected?"showing your last update; RCL is temporarily unavailable.":"profile temporarily unavailable. choose refresh to retry.";}
                 else message="waiting for RCL; you can retry or cancel sign-in.";
@@ -158,7 +158,7 @@ void Service::tick() {
     else if(wantStart) {wantStart=false;launch("start","POST","/api/client/v1/connect","action=start");}
     else if(connecting && !requestId.empty() && now>=nextPoll) {nextPoll=now+std::chrono::seconds(3);launch("poll","POST","/api/client/v1/connect","action=poll&id="+requestId+"&secret="+requestSecret);}
     else if(!token.empty() && now>=nextProfile) {nextProfile=now+std::chrono::seconds(60);profileLoading=true;launch("profile","GET","/api/client/v1/account",{},token);}
-    else if(wantBoard) {wantBoard=false;launch("board","GET","/api/client/v1/leaderboard?mode="+requestedMode+"&page="+std::to_string(requestedPage));}
+    else if(wantBoard || (boardRetry && now>=nextBoard)) {wantBoard=false;boardRetry=false;launch("board","GET","/api/client/v1/leaderboard?mode="+requestedMode+"&page="+std::to_string(requestedPage));}
 }
 }
 #endif

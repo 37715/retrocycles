@@ -9,9 +9,9 @@ struct Reply {int status=0;std::string body;};
 class Service {
     std::string token,requestId,requestSecret,revoke,job,requestedMode="tst";
     int requestedPage=0,generation=0,jobGeneration=0;
-    bool initialized=false,wantStart=false,wantBoard=false,sessionOnly=false;
+    bool initialized=false,wantStart=false,wantBoard=false,sessionOnly=false,boardRetry=false;
     std::future<Reply> pending;
-    std::chrono::steady_clock::time_point nextProfile{},nextPoll{},deadline{};
+    std::chrono::steady_clock::time_point nextProfile{},nextPoll{},nextBoard{},deadline{};
     void launch(const std::string& kind,const std::string& method,const std::string& path,const std::string& body={},const std::string& credential={});
 public:
     Snapshot profile;
