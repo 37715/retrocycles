@@ -41,7 +41,7 @@ def main():
                         str(build/manifest['executable'])],check=True)
     program=manifest['executable'];assert hashlib.sha256((build/program).read_bytes()).hexdigest()==manifest['sha256']
     subprocess.run([os.sys.executable,str(ROOT/'native/classic-ui/verify_upstream.py')],check=True)
-    name='retrocycles-classic-ui-preview-12' if args.variant=='Light' else 'Armagetron-Classic'
+    name='retrocycles-classic-ui-preview-13' if args.variant=='Light' else 'Armagetron-Classic'
     # Fresh generation, never copy a developer/user profile into the deliverable.
     staging=WORK/'packages'/name
     if staging.exists():
@@ -65,7 +65,7 @@ def main():
     (staging/'runtime-dependencies.json').write_text(json.dumps(imports,indent=2))
     with zipfile.ZipFile(destination/(name+'.zip'),'w',zipfile.ZIP_DEFLATED) as z:
         archive_tree(z,staging,name)
-    with zipfile.ZipFile(destination/'retrocycles-classic-ui-source-12.zip','w',zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(destination/'retrocycles-classic-ui-source-13.zip','w',zipfile.ZIP_DEFLATED) as z:
         # Complete native build inputs and pinned dependency sources.
         for folder in ['src','config','language','resource','models','sound','textures','native','batch']:
             archive_tree(z,ROOT/folder,'retrocycles-source/armagetronad/'+folder)

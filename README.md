@@ -19,9 +19,9 @@ There are no host/LAN, multiple-player or duplicate legacy menu routes.
 
 ## Run
 
-The Windows executable and running window use a transparent neon yellow RC bike mark.
+The Windows executable and running window use the square neon yellow lightcycle mark on a transparent background.
 
-Extract `retrocycles-classic-ui-preview-12.zip` into a fresh folder and run
+Extract `retrocycles-classic-ui-preview-13.zip` into a fresh folder and run
 `Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
 fresh profile to get the original defaults and first-run keyboard setup.
 The earlier preview is preserved on GitHub main and tag detached-preview-30.
@@ -132,7 +132,7 @@ Sort and search changes return to the top. Back and refresh stay visible.
 
 ## Build
 
-The matching `retrocycles-classic-ui-source-12.zip` includes native sources,
+The matching `retrocycles-classic-ui-source-13.zip` includes native sources,
 assets and pinned dependency sources. Install Python 3 and Git. From
 `retrocycles-source/armagetronad`, run in PowerShell:
 

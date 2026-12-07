@@ -30,5 +30,5 @@ See native/classic-ui/audio/provenance.json and hitmarker.source.json for hashes
 and the user-supplied hitmarker source. Legacy style selects original audio.
 
 The competitive client bike mark was generated for this project with OpenAI image generation.
-The RC design was redrawn as a geometric vector with transparent cutouts.
+The SVG adapts the angular preview 11 mark to a square with transparent cutouts.
 The SVG master, transparent PNG and Windows icon are in native/classic-ui/branding.
