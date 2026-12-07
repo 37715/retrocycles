@@ -1,4 +1,4 @@
 PASS: executable matches the ICO at all sizes: [16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 128, 256]
 PASS: running window small icon matches at 16 px
 PASS: running window large icon matches at 32 px
-PASS: extracted preview 10 started with an isolated profile and closed normally (exit 0).
+PASS: extracted preview 11 started with an isolated profile and closed normally (exit 0).

@@ -30,4 +30,4 @@ See native/classic-ui/audio/provenance.json and hitmarker.source.json for hashes
 and the user-supplied hitmarker source. Legacy style selects original audio.
 
 The competitive client bike mark was generated for this project with OpenAI image generation.
-The transparent PNG and multiresolution Windows icon are in native/classic-ui/branding.
+The square black and neon yellow PNG and multiresolution Windows icon are in native/classic-ui/branding.
