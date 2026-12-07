@@ -3,7 +3,6 @@
 #define AA_LIGHT_UI_H
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
 bool sr_LightMenuMotion();
-void sr_ClassicHomeCrest(float titleX, float titleY, float titleHeight);
 void sr_LightPauseBackdrop();
 void sr_LightLoadingBegin(const char* label);
 void sr_LightLoadingEnd();

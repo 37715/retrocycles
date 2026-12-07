@@ -93,6 +93,26 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #endif
 
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+extern void su_InitializeTurnTrace();
+// Read-only diagnostic bridge: keep input logging independent of cycle types.
+// No simulation step or turn request is made while taking this snapshot.
+bool sg_ClassicTurnTraceState(int player,int& turns,int& winding,int& alive,
+    double& gameTime,double& cycleTime,double& lastTurnTime,double& turnDelay,double& sameTurnDelay,double& speed)
+{
+    gameTime=se_GameTime();
+    if(player<1 || player>uMAX_PLAYERS)return false;
+    ePlayer* local=ePlayer::PlayerConfig(player-1);
+    if(!local || !local->netPlayer)return false;
+    const gCycle* cycle=dynamic_cast<const gCycle*>(local->netPlayer->Object());
+    if(!cycle)return false;
+    turns=cycle->GetTurns();winding=cycle->WindingNumber();alive=cycle->Alive()?1:0;
+    cycleTime=cycle->LastTime();lastTurnTime=cycle->GetLastTurnTime();
+    turnDelay=cycle->GetTurnDelay();sameTurnDelay=cycle->GetTurnDelayDb();speed=cycle->Speed();
+    return true;
+}
+#endif
+
 #ifndef DEDICATED
 #include "rSDL.h"
 #include <SDL_thread.h>
@@ -2846,6 +2866,7 @@ static void sg_LightPlay() {
 #endif
 void MainMenu(bool ingame) {
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    su_InitializeTurnTrace();
     struct Context {
         bool previous;uMenu* parent;
         Context(bool ingame):previous(sg_lightMenuIngame),parent(sg_IngameMenu) {sg_lightMenuIngame=ingame;}

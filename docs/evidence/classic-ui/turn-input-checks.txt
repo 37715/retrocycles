@@ -1,0 +1,8 @@
+direct dispatcher, triple-bound left: RLLLRLLR
+SDL queue, triple-bound left: RLLLRLLR
+SDL queue, letter right: RLLLRLLR
+stock filter, zero-Unicode z discarded: RLLRLLR
+stock filter, zero-Unicode x and z discarded: LLLL
+PASS: configured doublebind rejection suppresses only the second distinct left key.
+PASS: opt-in environment switch; bounded 2048-event trace keeps chronological tail; active=1 (saved to active profile var/turn-input.txt at normal exit).
+PASS: direct and queued valid events preserve R LLL R LL R; zero-Unicode filtering recorded separately.

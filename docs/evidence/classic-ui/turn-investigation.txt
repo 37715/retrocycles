@@ -1,0 +1,39 @@
+Queued-turn investigation, 2026-12-07
+
+Reported sequence
+Right, triple-left, right, double-left, right, with the second square started
+before the first finishes. User confirms comparison is Retrocycles through Steam.
+
+Observed
+- Current gCycleMovement.cpp/h and gameplay event dispatcher match pinned
+  0.2.9.3.1. The full upstream source boundary check remains required.
+- Native direct dispatch and SDL queue retain RLLLRLLR, using shared left/up/z
+  bindings and either right-arrow or x. Zero-Unicode printable-key filtering
+  was tested separately and documented as stock behavior.
+- A standalone Windows probe loaded the current and installed Steam SDL.dll.
+  Both selected windib, reported 1.2.14 and produced identical ordered events
+  when all presses were queued and when polled after each.
+- Inspected actual Steam executable SHA256
+  20f58927084a0c17ee41833d23f97fed5984daf6e94189c2643936f69cbf4e4c.
+  Its CYCLE_TURN_MEMORY initializer is 3. Disassembly around 0x4e86e0
+  confirms the same append/cancel overflow branch as pinned source.
+- The separately labelled queue model shows RLLLRLLR becoming RLLL when
+  remaining inputs all queue before draining. This explains a possible spiral,
+  but does not establish why the user experiences a difference between clients.
+- Inspected Steam/Armagetron Roaming profiles have matching triple-left binds,
+  prediction enabled and no turn-memory or doublebind override.
+- Icon updates in the native flow fixture: 62 samples, mean 0.263 ms,
+  p95 0.380 ms, max 0.468 ms. Eight gameplay samples max 0.445 ms.
+  This did not reproduce a meaningful input stall. Animation remains unchanged.
+
+Limitation
+The reported live gameplay discrepancy is unresolved. Source parity and
+synthetic input checks do not prove equivalent effective runtime timing.
+No turn-buffer policy, physics or gameplay default was changed as a guess.
+
+Reproducible source test
+python native/classic-ui/tests/turn_queue_reference.py
+
+Native test
+RETROCYCLES_SMOKE=turn-input with the isolated smoke executable.
+The release executable never includes smoke test driver code.

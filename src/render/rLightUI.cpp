@@ -5,7 +5,6 @@
 #include "rLightUI.h"
 #include "rLightTheme.h"
 #include "rSDL.h"
-#include "rTexture.h"
 #include <cmath>
 #include "rSysdep.h"
 #include "tSysTime.h"
@@ -29,36 +28,6 @@ struct State {
 };
 bool loading=false,canceled=false,presenting=false,framePresented=false;
 int suspended=0;double lastTick=-1;std::string label;
-
-// Keep the original frames in a single power-of-two texture. rITexture
-// unloads its GL name before a mode change, while the decoded image survives.
-class MenuCrest : public rITexture {
-    rSurface atlas{"rcl-menu.png"};
-    GLuint texture=0;
-    void OnSelect(bool enforce) override {
-        if(!texture) {
-            SDL_Surface *s=atlas.GetSurface();
-            if(!s || s->w!=1024 || s->h!=1024) return;
-            glGenTextures(1,&texture);
-            glBindTexture(GL_TEXTURE_2D,texture);
-            glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
-            glPixelStorei(GL_UNPACK_ALIGNMENT,1);
-            glTexImage2D(GL_TEXTURE_2D,0,GL_RGB8,s->w,s->h,0,atlas.GetFormat(),GL_UNSIGNED_BYTE,s->pixels);
-            glPopClientAttrib();
-            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
-        } else glBindTexture(GL_TEXTURE_2D,texture);
-        rITexture::OnSelect(enforce);
-    }
-    void OnUnload() override {
-        if(texture) glDeleteTextures(1,&texture);
-        texture=0;
-        rITexture::OnUnload();
-    }
-public:
-    ~MenuCrest() override {Unload();}
-    bool ready() const {return texture!=0;}
-};
 
 double loadingStart=0;
 // A short section of the crest's right-angled trail acts as the activity
@@ -89,78 +58,81 @@ void connectionTrail() {
     }
 }
 
-// Project a menu-only floor into screen space. Fade each vertex toward the
-// vanishing point and at both screen edges so the grid has no visible cutoff.
-void gridVertex(float x, float depth) {
-    const float edgeLight = .40f + .60f * std::max(0.f, 1.f - x * x);
-    const float remaining = 1.f - depth;
-    glColor4f(.24f, .35f, .61f, .29f * remaining * remaining * edgeLight);
-    glVertex2f(x, -1.f + 1.64f * depth);
+// Flat, top-down trail drawings echo the league hub. All points are in one
+// square-cell coordinate system, independent of aspect ratio and resolution.
+struct MazePoint {float x,y;};
+const MazePoint routeA[]={{-3,21},{5,21},{5,18},{8,18},{8,14},{12,14},{12,11},{9,11},{9,5},{18,5},{18,7},{21,7},{21,2},{12,2},{12,-2}};
+const MazePoint routeB[]={{25,22},{25,16},{21,16},{21,12},{17,12},{17,15},{13,15},{13,19},{9,19},{9,22},{1,22}};
+const MazePoint routeC[]={{28,0},{24,0},{24,9},{20,9},{20,10},{15,10},{15,13},{11,13},{11,16},{6,16},{6,20},{0,20}};
+const MazePoint routeD[]={{7,-3},{7,3},{10,3},{10,0},{19,0},{19,4},{17,4},{17,3},{11,3},{11,9},{14,9},{14,8},{22,8},{22,18},{18,18},{18,21}};
+const MazePoint routeE[]={{-4,11},{1,11},{1,7},{4,7},{4,10},{6,10},{6,13},{3,13},{3,17},{1,17},{1,19},{4,19},{4,15},{7,15},{7,12},{8,12}};
+float mazeFade(float x, float y) {
+    const float side=std::max(0.f,std::min(1.f,(x+.08f)*6));
+    const float edge=std::max(0.f,std::min(1.f,(1.02f-std::abs(x))*10));
+    const float end=std::max(0.f,std::min(1.f,(1.03f-std::abs(y))*7));
+    return side*edge*end;
+}
+template<size_t N> void mazeRoute(const MazePoint (&route)[N], bool yellow, float phase, float opacity) {
+    const float cell=sr_screenHeight*.035f;
+    const float originX=sr_screenWidth*.49f, originY=sr_screenHeight*.09f;
+    const float dx=2.f/sr_screenWidth,dy=2.f/sr_screenHeight;
+    const tColor color=yellow?sr_ClassicAccent():tColor(.53f,.57f,.56f,1);
+    float length=0;
+    for(size_t i=1;i<N;++i) length+=std::abs(route[i].x-route[i-1].x)+std::abs(route[i].y-route[i-1].y);
+    const float head=std::fmod(phase,length+12);
+    const auto point=[&](float x,float y) {return MazePoint{-1+(originX+x*cell)*dx,1-(originY+y*cell)*dy};};
+    float walked=0;
+    glShadeModel(GL_SMOOTH);
+    for(size_t i=1;i<N;++i) {
+        const auto p=route[i-1], q=route[i];
+        const float len=std::abs(q.x-p.x)+std::abs(q.y-p.y);
+        const auto segment=[&](float a,float b,float alpha,float width) {
+            if(b<=a) return;
+            const auto v=point(p.x+(q.x-p.x)*a,p.y+(q.y-p.y)*a);
+            const auto w=point(p.x+(q.x-p.x)*b,p.y+(q.y-p.y)*b);
+            const float hx=(p.x==q.x?width:.45f)*dx, hy=(p.y==q.y?width:.45f)*dy;
+            const float left=std::min(v.x,w.x)-hx,right=std::max(v.x,w.x)+hx;
+            const float bottom=std::min(v.y,w.y)-hy,top=std::max(v.y,w.y)+hy;
+            BeginQuads();
+            for(auto z:{MazePoint{left,bottom},MazePoint{right,bottom},MazePoint{right,top},MazePoint{left,top}}) {
+                glColor4f(color.r_,color.g_,color.b_,alpha*opacity*mazeFade(z.x,z.y));
+                glVertex2f(z.x,z.y);
+            }
+            RenderEnd(true);
+        };
+        segment(0,1,yellow?.13f:.11f,.6f);
+        if(sr_LightMenuMotion()) {
+            segment(std::max(0.f,(head-walked-3)/len),std::min(1.f,(head-walked)/len),yellow?.47f:.29f,.7f);
+            if(head>=walked && head<=walked+len) {
+                const float t=(head-walked)/len;
+                const auto h=point(p.x+(q.x-p.x)*t,p.y+(q.y-p.y)*t);
+                const float size=std::max(1.5f,sr_screenHeight/400.f);
+                aaLightRect(h.x-size*dx,h.y-size*dy,h.x+size*dx,h.y+size*dy,
+                    color.r_,color.g_,color.b_,.68f*opacity*mazeFade(h.x,h.y));
+            }
+        }
+        walked+=len;
+    }
+}
+void drawMenuMaze(bool prominent) {
+    const float phase=sr_LightMenuMotion()?float(tRealSysTimeFloat())*2.2f:0;
+    const float opacity=prominent?1.f:.32f;
+    mazeRoute(routeA,true,phase,opacity);
+    mazeRoute(routeB,false,phase+20,opacity);
+    mazeRoute(routeC,false,phase+47,opacity);
+    mazeRoute(routeD,true,phase+70,opacity);
+    mazeRoute(routeE,false,phase+30,opacity);
 }
 
-void drawMenuGrid() {
-    constexpr int depthSegments = 16;
-    constexpr int widthSegments = 24;
-    constexpr float vanishingX = .26f;
-    glShadeModel(GL_SMOOTH);
-    glEnable(GL_LINE_SMOOTH);
-    glLineWidth(1);
-    BeginLines();
-    for (int line = -64; line <= 64; ++line) {
-        const float offset = .137f * line;
-        for (int segment = 0; segment < depthSegments; ++segment) {
-            const float nearDepth = float(segment) / depthSegments;
-            const float farDepth = float(segment + 1) / depthSegments;
-            gridVertex(vanishingX + offset * (1.f - nearDepth), nearDepth);
-            gridVertex(vanishingX + offset * (1.f - farDepth), farDepth);
-        }
-    }
-    for (int row = 1; row <= 18; ++row) {
-        const float distance = .17f * row;
-        const float depth = distance / (1.f + distance);
-        for (int segment = 0; segment < widthSegments; ++segment) {
-            gridVertex(-1.f + 2.f * segment / widthSegments, depth);
-            gridVertex(-1.f + 2.f * (segment + 1) / widthSegments, depth);
-        }
-    }
-    RenderEnd(true);
-}
 }
 bool sr_LightMenuMotion() {
     static const bool enabled=[](){BOOL v=TRUE;SystemParametersInfo(SPI_GETMENUANIMATION,0,&v,0);return v!=FALSE;}();return enabled;
 }
-void sr_ClassicHomeCrest(float titleX, float titleY, float titleHeight) {
-    if(!sr_glOut || !sr_screenWidth || !sr_screenHeight) return;
-    const float aspect=float(sr_screenHeight)/sr_screenWidth;
-    const float height=std::min(titleHeight*.91f,(titleX+1.f)*.73f/aspect);
-    if(height<=0) return;
-    State state;
-    static MenuCrest crest;
-    crest.Select(true);
-    if(!crest.ready()) return;
-    static const double epoch=tRealSysTimeFloat();
-    const double phase=sr_LightMenuMotion()?std::fmod(tRealSysTimeFloat()-epoch,12.8):0;
-    const int frame=std::max(0,std::min(63,int(phase*10)-64));
-    const float u=(128*(frame%8)+.5f)/1024, v=(128*(frame/8)+.5f)/1024;
-    const float cell=127.f/1024;
-    const float right=titleX-.036f*aspect, left=right-height*aspect;
-    const float top=titleY+height*.39f, bottom=top-height;
-    glEnable(GL_TEXTURE_2D);
-    glTexEnvi(GL_TEXTURE_ENV,GL_TEXTURE_ENV_MODE,GL_MODULATE);
-    glBlendFunc(GL_SRC_ALPHA,GL_ONE); // Black in the GIF lets the existing grid show through.
-    glColor4f(1,1,1,.88f);
-    BeginQuads();
-    glTexCoord2f(u,v);glVertex2f(left,top);
-    glTexCoord2f(u+cell,v);glVertex2f(right,top);
-    glTexCoord2f(u+cell,v+cell);glVertex2f(right,bottom);
-    glTexCoord2f(u,v+cell);glVertex2f(left,bottom);
-    RenderEnd(true);
-}
 void aaLightMenuArt(bool artwork) {
     if(!sr_glOut) return;
     State state;
-    aaLightRect(-1,-1,1,1,.012f,.016f,.028f);
-    if(artwork) drawMenuGrid();
+    aaLightRect(-1,-1,1,1,.028f,.032f,.033f);
+    drawMenuMaze(artwork);
 }
 void sr_LightPauseBackdrop() {if(sr_glOut){State s;aaLightRect(-1,-1,1,1,.005f,.008f,.016f,.66f);}}
 void sr_LightLoadingBegin(const char* text) {loadingStart=tRealSysTimeFloat();label=text;loading=true;canceled=false;lastTick=-1;sr_LightPresentationTick();}
@@ -184,7 +156,7 @@ void sr_LightBrowserActivity(bool checking) {
     if(checking) aaLightText(.67f,.82f,.025f,tString("refreshing"));
 }
 void sr_LightServerFocus(float left,float bottom,float right,float top,float alpha) {
-    aaLightRect(left,bottom,right,top,.12f,.18f,.30f,.70f*alpha);
+    aaLightRect(left,bottom,right,top,.15f,.17f,.16f,.70f*alpha);
     const tColor accent=sr_ClassicAccent();
     aaLightRect(left,bottom,left+.003f,top,accent.r_,accent.g_,accent.b_,alpha);
 }

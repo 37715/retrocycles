@@ -34,13 +34,22 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "uMenu.h"
 #include "tSysTime.h"
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+#include "tDirectories.h"
+#include <array>
+#include <cstdlib>
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
+extern bool sg_ClassicTurnTraceState(int player,int& turns,int& winding,int& alive,
+    double& gameTime,double& cycleTime,double& lastTurnTime,double& turnDelay,double& sameTurnDelay,double& speed);
 #endif
 #if defined(AA_TEST_DRIVER) && defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+#include "uInputQueue.h"
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <set>
 #endif
 
@@ -709,6 +718,93 @@ static REAL ts=0;
 
 static bool su_delayed = false;
 
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+namespace {
+bool su_TurnTraceEnabled(const char* value) {return value && value[0]=='1' && value[1]=='\0';}
+struct TurnTraceEvent {
+    double time;
+    int source,memory,predict;
+    char direction;
+    bool down,rejected,delayed,menu;
+    int turns=-1,winding=0,alive=-1;
+    double gameTime=0,cycleTime=0,lastTurnTime=0,turnDelay=0,sameTurnDelay=0,speed=0;
+};
+struct TurnTraceBuffer {
+    static constexpr size_t capacity=2048;
+    std::array<TurnTraceEvent,capacity> events;
+    unsigned long long total=0;
+    void Add(const TurnTraceEvent& event) {events[size_t(total++%capacity)]=event;}
+    size_t Size() const {return total<capacity?size_t(total):capacity;}
+    void Write(std::ostream& out) const {
+        out<<"retrocycles turn input trace v1\n"
+           <<"dispatch only; forwarded does not mean a bike completed the turn\n"
+           <<"cycle snapshot is before dispatch; turns/alive -1 means no local bike\n"
+           <<"retained "<<Size()<<" of "<<total<<" events; capacity "<<capacity<<"\n"
+           <<"sequence realtime_seconds source edge result delayed menu turn_memory predict_objects turns winding alive game_seconds cycle_seconds last_turn_seconds turn_delay same_turn_delay speed\n";
+        out.setf(std::ios::fixed,std::ios::floatfield);out.precision(6);
+        for(unsigned long long i=total-Size();i<total;++i) {
+            const auto& event=events[size_t(i%capacity)];
+            out<<i+1<<' '<<event.time<<' '<<(event.direction=='L'?"left":"right")<<event.source
+               <<' '<<(event.down?"down":"up")<<' '<<(event.rejected?"doublebind_rejected":"forwarded")
+               <<' '<<event.delayed<<' '<<event.menu<<' '<<event.memory<<' '<<event.predict
+               <<' '<<event.turns<<' '<<event.winding<<' '<<event.alive<<' '<<event.gameTime<<' '<<event.cycleTime
+               <<' '<<event.lastTurnTime<<' '<<event.turnDelay<<' '<<event.sameTurnDelay<<' '<<event.speed<<'\n';
+        }
+    }
+};
+int su_TurnTraceSetting(const char* name) {
+    const auto& settings=tConfItemBase::GetConfItemMap();
+    const auto found=settings.find(tString(name));
+    if(found==settings.end())return -1;
+    std::ostringstream value;found->second->WriteVal(value);
+    std::istringstream input(value.str());int result=-1;input>>result;return result;
+}
+class TurnTraceSession {
+    const bool enabled=su_TurnTraceEnabled(std::getenv("RETROCYCLES_TURN_TRACE"));
+    std::unique_ptr<TurnTraceBuffer> buffer;
+    std::string path;
+public:
+    TurnTraceSession() {
+        if(enabled) {
+            // Resolve the active portable/default profile before static teardown.
+            path=static_cast<const char*>(tDirectories::Var().GetWritePath("turn-input.txt"));
+            buffer.reset(new TurnTraceBuffer);
+        }
+    }
+    bool Enabled() const {return enabled;}
+    void Add(const TurnTraceEvent& event) {buffer->Add(event);}
+    ~TurnTraceSession() {
+        // No per-input disk writes or flushes. A normal exit saves the bounded
+        // tail; crashes intentionally do not promise a trace file.
+        if(buffer && buffer->total && !path.empty()) {std::ofstream out(path.c_str());if(out)buffer->Write(out);}
+    }
+};
+TurnTraceSession& su_TurnTraceSession() {static TurnTraceSession session;return session;}
+void su_TraceTurn(int symbol,REAL amount,bool rejected,bool delayed) {
+    auto& session=su_TurnTraceSession();
+    if(!session.Enabled())return;
+    uBind* binding=keymap[symbol];
+    if(!binding || !binding->act)return;
+    const std::string action=static_cast<const char*>(binding->act->internalName);
+    if(action!="CYCLE_TURN_LEFT" && action!="CYCLE_TURN_RIGHT")return;
+    const double time=tRealSysTimeFloat();
+    int source=0;
+    for(int i=0;i<=symbol;++i)if(keymap[i]==binding)++source;
+    TurnTraceEvent event={time,source,su_TurnTraceSetting("CYCLE_TURN_MEMORY"),su_TurnTraceSetting("PREDICT_OBJECTS"),
+        action=="CYCLE_TURN_LEFT"?'L':'R',amount>0,rejected,delayed,uMenu::MenuActive()};
+    for(int player=1;player<=uMAX_PLAYERS;++player)if(binding->CheckPlayer(player)) {
+        sg_ClassicTurnTraceState(player,event.turns,event.winding,event.alive,event.gameTime,event.cycleTime,
+            event.lastTurnTime,event.turnDelay,event.sameTurnDelay,event.speed);
+        break;
+    }
+    session.Add(event);
+}
+}
+// Called from the opening menu, before riding, to keep trace allocation and
+// profile-directory creation off the first driving input.
+void su_InitializeTurnTrace() {su_TurnTraceSession();}
+#endif
+
 void su_HandleDelayedEvents ()
 {
     // nothing to do
@@ -798,7 +894,11 @@ bool su_HandleEvent(SDL_Event &e, bool delayed ){
         if (keymap[sym]->act->type==uAction::uINPUT_ANALOG)
             pm*=ts*key_sensitivity;
         pressed[sym]=(realpm>0);
-        if ( pm > 0 && keymap[sym]->IsDoubleBind( sym ) )
+        const bool doublebind=pm>0 && keymap[sym]->IsDoubleBind(sym);
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+        su_TraceTurn(sym,realpm,doublebind,delayed);
+#endif
+        if (doublebind)
             return true;
         return (keymap[sym]->Activate(pm, delayed ));
 
@@ -832,6 +932,119 @@ void su_ClearKeys()
         pressed[sym] = false;
     }
 }
+
+#if defined(AA_TEST_DRIVER) && defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+// Exercise the shipped dispatcher and SDL event queue without steering a bike.
+// Multiple keys share a binding, just as uBindPlayer::NewBind does in gameplay.
+void aaTestClassicTurnInput17()
+{
+    const auto check=[](bool ok,const char* issue) {
+        if(!ok) {std::fprintf(stderr,"Turn input probe: %s\n",issue);std::abort();}
+    };
+    class Probe : public uBind {
+        std::string& received;
+        char direction;
+        bool Delayable() override {return true;}
+        bool DoActivate(REAL amount) override {
+            if(amount>.5f) received+=direction;
+            return true;
+        }
+    public:
+        Probe(uAction* action,std::string& output,char turn):uBind(action),received(output),direction(turn){}
+        bool CheckPlayer(int player) override {return player==1;}
+    };
+    const SDLKey symbols[]={SDLK_RIGHT,SDLK_LEFT,SDLK_UP,SDLK_z,SDLK_x};
+    tJUST_CONTROLLED_PTR<uBind> previous[5];
+    bool previousPressed[5];
+    for(int i=0;i<5;++i) {previous[i]=keymap[symbols[i]];previousPressed[i]=pressed[symbols[i]];}
+    const bool previousDelayed=su_delayed;
+    const REAL previousDoublebind=su_doubleBindTimeout;
+    su_delayed=false;
+    su_doubleBindTimeout=-10;
+    std::string received;
+    tJUST_CONTROLLED_PTR<uBind> left=new Probe(uAction::Find("CYCLE_TURN_LEFT"),received,'L');
+    tJUST_CONTROLLED_PTR<uBind> right=new Probe(uAction::Find("CYCLE_TURN_RIGHT"),received,'R');
+    check(left->act && right->act,"turn actions missing");
+    keymap[SDLK_LEFT]=left;keymap[SDLK_UP]=left;keymap[SDLK_z]=left;
+    keymap[SDLK_RIGHT]=right;keymap[SDLK_x]=right;
+    std::ofstream report("turn-input-checks.txt");
+    const auto event=[](SDLKey symbol,bool down,bool unicode) {
+        SDL_Event input={};
+        input.type=down?SDL_KEYDOWN:SDL_KEYUP;
+        input.key.state=down?SDL_PRESSED:SDL_RELEASED;
+        input.key.keysym.sym=symbol;
+        input.key.keysym.scancode=Uint8(symbol);
+        input.key.keysym.unicode=unicode && down && symbol<=SDLK_z?Uint16(symbol):0;
+        return input;
+    };
+    const auto drain=[&](bool dispatch) {
+        uInputProcessGuard guard;
+        for(int i=0;i<4096;++i) {
+            SDL_Event input={};REAL time=0;
+            bool present=su_GetSDLInput(input,time);
+            if(present) {if(dispatch)su_HandleEvent(input,false);}
+            // A filtered event returns false with its type still populated.
+            // Continue with the next batch, as the next gameplay frame does.
+            else if(input.type==0)return;
+        }
+        check(false,"event queue did not drain");
+    };
+    drain(false);
+    const auto replay=[&](const char* label,bool queued,bool unicode,bool letterRight,const char* expected) {
+        const SDLKey rightKey=letterRight?SDLK_x:SDLK_RIGHT;
+        const SDLKey sequence[]={rightKey,SDLK_LEFT,SDLK_UP,SDLK_z,rightKey,SDLK_LEFT,SDLK_UP,rightKey};
+        received.clear();
+        for(SDLKey symbol:sequence) {
+            for(bool down:{true,false}) {
+                SDL_Event input=event(symbol,down,unicode);
+                if(queued)check(SDL_PushEvent(&input)==0,"could not enqueue key");
+                else check(su_HandleEvent(input,false),"bound key was not handled");
+            }
+        }
+        if(queued)drain(true);
+        report<<label<<": "<<received<<"\n";report.flush();
+        check(received==expected,label);
+    };
+    replay("direct dispatcher, triple-bound left",false,true,false,"RLLLRLLR");
+    replay("SDL queue, triple-bound left",true,true,false,"RLLLRLLR");
+    replay("SDL queue, letter right",true,true,true,"RLLLRLLR");
+    // Document the stock filter boundary separately: SDL must supply Unicode
+    // for printable keys. These cases intentionally reproduce discarded input.
+    replay("stock filter, zero-Unicode z discarded",true,false,false,"RLLRLLR");
+    replay("stock filter, zero-Unicode x and z discarded",true,false,true,"LLLL");
+    left=new Probe(uAction::Find("CYCLE_TURN_LEFT"),received,'L');
+    keymap[SDLK_LEFT]=left;keymap[SDLK_UP]=left;keymap[SDLK_z]=left;
+    received.clear();su_doubleBindTimeout=-10;
+    for(SDLKey symbol:{SDLK_LEFT,SDLK_UP}) {
+        // A fresh bind's last timestamp is -1; start with detection disabled
+        // so the artificial 60-second window cannot reject the first press.
+        if(symbol==SDLK_UP)su_doubleBindTimeout=60;
+        for(bool down:{true,false}) {
+            SDL_Event input=event(symbol,down,true);
+            check(su_HandleEvent(input,false),"doublebind probe was not handled");
+        }
+    }
+    check(received=="L","stock configured doublebind rejection");
+    report<<"PASS: configured doublebind rejection suppresses only the second distinct left key.\n";
+    for(int i=0;i<5;++i) {keymap[symbols[i]]=previous[i];pressed[symbols[i]]=previousPressed[i];}
+    su_delayed=previousDelayed;
+    su_doubleBindTimeout=previousDoublebind;
+    check(!su_TurnTraceEnabled(nullptr) && !su_TurnTraceEnabled("") && !su_TurnTraceEnabled("0") &&
+        !su_TurnTraceEnabled("true") && !su_TurnTraceEnabled("10") && su_TurnTraceEnabled("1"),"diagnostic environment switch");
+    TurnTraceBuffer bounded;
+    for(size_t i=0;i<TurnTraceBuffer::capacity+7;++i)
+        bounded.Add({double(i),1,3,1,'L',true,false,false,false});
+    check(bounded.Size()==2048 && bounded.total==2055,"diagnostic ring capacity");
+    std::ostringstream saved;bounded.Write(saved);
+    check(saved.str().find("retained 2048 of 2055 events")!=std::string::npos &&
+        saved.str().find("\n8 7.000000 left1 down forwarded")!=std::string::npos &&
+        saved.str().find("\n2055 2054.000000 left1 down forwarded")!=std::string::npos,"diagnostic chronological ring tail");
+    check(su_TurnTraceSession().Enabled()==su_TurnTraceEnabled(std::getenv("RETROCYCLES_TURN_TRACE")),"diagnostic enabled at launch");
+    report<<"PASS: opt-in environment switch; bounded 2048-event trace keeps chronological tail; active="
+          <<su_TurnTraceSession().Enabled()<<" (saved to active profile var/turn-input.txt at normal exit).\n";
+    report<<"PASS: direct and queued valid events preserve R LLL R LL R; zero-Unicode filtering recorded separately.\n";
+}
+#endif
 
 // *****************
 // Player binds

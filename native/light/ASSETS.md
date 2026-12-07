@@ -13,7 +13,8 @@ Native DirectWrite rasterizes the new font. If the font cannot be loaded, the
 original bitmap font is used. Original Latin-1 character and colour handling
 is retained; this is not a new Unicode shaping implementation.
 
-Menus use fixed-function geometry in black, muted blue and red. No video,
+Menus use flat, fixed-function maze paths inspired by hub.retrocyclesleague.com,
+with dark neutral backgrounds and yellow-green accents. No video,
 custom world shaders, replacement bike meshes, floating kill
 rewards or floor ripple effects are included in this version.
 
@@ -36,6 +37,6 @@ at 10 fps, with the original loop duration preserved. The native resources in
 native/classic-ui/branding are ready to build. To regenerate them on Windows
 run make-icons.ps1 -Gif <path-to-original-gif> from that folder.
 
-The home crest uses the same supplied GIF. In native/classic-ui/branding,
-make-menu-atlas.ps1 -Gif <path-to-original-gif> regenerates rcl-menu.png.
-The menu uses one 1024 by 1024 texture with 64 cells and no runtime GIF decoding.
+The menu maze artwork is drawn as native vector paths. It requires no texture
+atlas, runtime image decoding, shader or world simulation. The historical menu
+atlas conversion remains in the source tree but is not shipped or loaded.

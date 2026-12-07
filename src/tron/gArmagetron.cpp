@@ -590,14 +590,31 @@ class WindowIcons {
         if (hwnd != icons.window) return;
         DWORD period = icons.hold + icons.interval * icons.frames.size();
         DWORD phase = (GetTickCount() - icons.start) % period;
+#ifdef AA_TEST_DRIVER
+        LARGE_INTEGER iconFrequency, iconBefore, iconAfter;
+        QueryPerformanceFrequency(&iconFrequency);
+        QueryPerformanceCounter(&iconBefore);
+#endif
         if (phase < icons.hold) {
             icons.opening.show(hwnd);
+#ifdef AA_TEST_DRIVER
+            QueryPerformanceCounter(&iconAfter);
+#endif
             SetTimer(hwnd, id, icons.hold - phase, tick);
         } else {
             DWORD elapsed = phase - icons.hold;
             icons.frames[elapsed / icons.interval].show(hwnd);
+#ifdef AA_TEST_DRIVER
+            QueryPerformanceCounter(&iconAfter);
+#endif
             SetTimer(hwnd, id, icons.interval - elapsed % icons.interval, tick);
         }
+#ifdef AA_TEST_DRIVER
+        // Keep synchronous shell-update cost visible in native smoke evidence.
+        const double iconMicros = 1000000.0 * (iconAfter.QuadPart - iconBefore.QuadPart) / iconFrequency.QuadPart;
+        fprintf(stderr, "icon-timing phase=%lu update_us=%.3f menu=%d\n",
+            static_cast<unsigned long>(phase), iconMicros, uMenu::MenuActive() ? 1 : 0);
+#endif
     }
 
     UINT_PTR timerId() const { return reinterpret_cast<UINT_PTR>(this); }

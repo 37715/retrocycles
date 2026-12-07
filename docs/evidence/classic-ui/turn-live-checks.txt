@@ -1,0 +1,7 @@
+retrocycles turn input trace v1
+dispatch only; forwarded does not mean a bike completed the turn
+cycle snapshot is before dispatch; turns/alive -1 means no local bike
+retained 2 of 2 events; capacity 2048
+sequence realtime_seconds source edge result delayed menu turn_memory predict_objects turns winding alive game_seconds cycle_seconds last_turn_seconds turn_delay same_turn_delay speed
+1 30.646837 left2 down forwarded 0 0 3 0 1 2 1 0.989916 0.794648 -10.000000 0.100000 0.100000 29.817106
+2 30.646906 left2 up forwarded 0 0 3 0 2 1 1 0.989916 0.794648 0.794648 0.100000 0.100000 28.326250

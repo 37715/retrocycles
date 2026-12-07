@@ -41,7 +41,7 @@ def main():
                         str(build/manifest['executable'])],check=True)
     program=manifest['executable'];assert hashlib.sha256((build/program).read_bytes()).hexdigest()==manifest['sha256']
     subprocess.run([os.sys.executable,str(ROOT/'native/classic-ui/verify_upstream.py')],check=True)
-    name='retrocycles-classic-ui-preview-16' if args.variant=='Light' else 'Armagetron-Classic'
+    name='retrocycles-classic-ui-preview-17' if args.variant=='Light' else 'Armagetron-Classic'
     # Fresh generation, never copy a developer/user profile into the deliverable.
     staging=WORK/'packages'/name
     if staging.exists():
@@ -55,7 +55,7 @@ def main():
                 target=staging/source.relative_to(ROOT)
                 assert source.read_bytes()==target.read_bytes(), 'Runtime asset changed: '+str(source)
     if args.variant=='Light':
-        assert (staging/'rcl-menu.png').read_bytes()==(ROOT/'native/classic-ui/branding/rcl-menu.png').read_bytes()
+        assert not (staging/'rcl-menu.png').exists(), 'Obsolete menu logo atlas must not ship'
     assert not any((staging/'profile').rglob('*')), 'Runtime must start with an empty profile'
     shutil.copytree(ROOT/'native/light/licenses',staging/'licenses',dirs_exist_ok=True)
     shutil.copy2(build/program,staging/program)
@@ -67,7 +67,7 @@ def main():
     (staging/'runtime-dependencies.json').write_text(json.dumps(imports,indent=2))
     with zipfile.ZipFile(destination/(name+'.zip'),'w',zipfile.ZIP_DEFLATED) as z:
         archive_tree(z,staging,name)
-    with zipfile.ZipFile(destination/'retrocycles-classic-ui-source-16.zip','w',zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(destination/'retrocycles-classic-ui-source-17.zip','w',zipfile.ZIP_DEFLATED) as z:
         # Complete native build inputs and pinned dependency sources.
         for folder in ['src','config','language','resource','models','sound','textures','native','batch']:
             archive_tree(z,ROOT/folder,'retrocycles-source/armagetronad/'+folder)

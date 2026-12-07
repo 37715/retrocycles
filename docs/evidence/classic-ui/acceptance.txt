@@ -1,5 +1,5 @@
-retrocycles competitive - classic UI preview 16
-Windows icon and release verified 2026-12-07 on Windows, native x86 SDL 1.2/OpenGL build.
+retrocycles competitive - classic UI preview 17
+Menu identity and release verified 2026-12-07 on Windows, native x86 SDL 1.2/OpenGL build.
 
 BASELINE
 Official Armagetron Advanced v0.2.9.3.1, commit
@@ -12,7 +12,8 @@ Original world assets and gameplay defaults remain unchanged. Optional user
 imports and presets modify only this client's profile after selection.
 
 PASSED
-- Home crest, menu focus and connection trail at 1280x800 and 800x600.
+- Flat RCL-hub-inspired maze artwork, menu focus and connection trail at
+  1280x800 and 800x600. No menu crest badge, projected logo or texture atlas.
   Native menu and local practice walkthrough completed with GL=0.
 - Server browser fixture used queued SDL mouse down, mouse up and a key
   with no Unicode. Search accepted it and filtered the async server list.
@@ -112,9 +113,22 @@ PASSED
   views checked at 1280x800 and 800x600.
 - Console kill ledger: repeated/fragmented/localized notices, duplication,
   spoof/ambiguity rejection, match reset and inactive callbacks.
+- Optional turn trace: disabled launch writes no file; enabled launch saves
+  ordered input and effective settings on normal exit. The 2048-event ring
+  retains the chronological tail; shared triple binds and configured doublebind
+  rejection are exercised through actual native dispatch. A local-practice
+  capture contains before-dispatch bike turn counts, direction and timings.
 - Native release build and upstream source boundary verification.
 - Extracted non-test runtime ZIP launched from a clean temporary profile and
   closed normally. Packaged binary hash and clean source manifest verified.
+
+QUEUED TURN REPORT
+The reported R LLL R LL R live-gameplay discrepancy is not fixed by this
+release. Direct dispatcher, real SDL queue, stock-source and actual Steam
+binary investigations are documented in turn-investigation.txt. Original
+turn-buffer policy and gameplay defaults remain unchanged. The optional
+Diagnose-turns.cmd launcher collects a bounded turn-only trace for a live
+reproduction; ordinary launches keep it disabled.
 
 DELIVERY CHECKS
 The packaging script checks the non-test binary hash, original asset bytes,

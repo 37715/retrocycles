@@ -177,13 +177,13 @@ def stage(output, variant):
         assert presets.parent == output.resolve()
         if presets.exists(): shutil.rmtree(presets)
         shutil.copytree(ROOT / 'native/classic-ui/presets', presets)
-        shutil.copy2(ROOT / 'native/classic-ui/branding/rcl-menu.png', output / 'rcl-menu.png')
         shutil.copytree(ROOT / 'native/classic-ui/audio', output / 'classic-audio', dirs_exist_ok=True)
     (output / 'profile').mkdir(exist_ok=True)
     program='retrocycles.exe' if variant=='Light' else 'armagetronad.exe'
     (output / 'Launch.cmd').write_text('@echo off\ncd /d "%~dp0"\nstart "" '+program+' --datadir . --userdatadir profile --userconfigdir profile\n')
     if variant=='Light':
         (output / 'Diagnose-kills.cmd').write_text('@echo off\ncd /d "%~dp0"\nset RETROCYCLES_KILL_DIAGNOSTICS=1\nstart "" retrocycles.exe --datadir . --userdatadir profile --userconfigdir profile\n')
+        shutil.copy2(ROOT / 'native/classic-ui/Diagnose-turns.cmd', output / 'Diagnose-turns.cmd')
 
 
 

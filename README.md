@@ -19,19 +19,31 @@ There are no host/LAN, multiple-player or duplicate legacy menu routes.
 
 ## Run
 
-The home title uses the original RCL animation. Pale yellow marks the current
-menu choice, active search field and sort direction. The connection indicator
-traces the same right-angle turns. Windows menu animation preferences control
-motion inside the menus. The HUD, player colours and arena are unchanged.
+The menus use flat maze drawings inspired by https://hub.retrocyclesleague.com.
+Thin trails and small moving tips sit within the background, with a brighter
+maze on home/play and a quiet treatment behind settings. Yellow-green marks
+selected controls, active search and sorting. The same right-angle trail
+language continues in connecting and the menu focus marker. Windows menu
+animation preferences control motion. No logo badge or projected crest is
+rendered in the menus. The HUD, player colours and arena are unchanged.
 
 The executable uses the RCL crest. The running window shows the crest for 6.4 seconds,
 then animates the trail for 6.4 seconds and repeats. Windows may keep the static
 icon for pinned shortcuts or grouped taskbar buttons.
 
-Extract `retrocycles-classic-ui-preview-16.zip` into a fresh folder and run
+Extract `retrocycles-classic-ui-preview-17.zip` into a fresh folder and run
 `Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
 fresh profile to get the original defaults and first-run keyboard setup.
 The earlier preview is preserved on GitHub main and tag detached-preview-30.
+
+## Turn diagnostics
+
+A reported queued-turn discrepancy against Steam is still under investigation.
+No turn-buffer rules or gameplay defaults have been changed. To capture a
+reproduction, run Diagnose-turns.cmd, choose the same launch method you usually
+use, reproduce the issue, then quit normally. The command shows the trace
+location afterward. It keeps only the last 2048 turn events in memory and saves
+them on exit. Ordinary launches do not enable tracing.
 
 ## Import settings
 
@@ -140,7 +152,7 @@ Sort and search changes return to the top. Back and refresh stay visible.
 
 ## Build
 
-The matching `retrocycles-classic-ui-source-16.zip` includes native sources,
+The matching `retrocycles-classic-ui-source-17.zip` includes native sources,
 assets and pinned dependency sources. Install Python 3 and Git. From
 `retrocycles-source/armagetronad`, run in PowerShell:
 

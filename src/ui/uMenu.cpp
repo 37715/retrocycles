@@ -634,6 +634,7 @@ void uMenu::OnEnter(){
                 lastFocus=selected;focusTime=now;
                 const tColor accent=sr_ClassicAccent();
                 aaLightRect(center-.030f,focusY-.017f,center-.026f,focusY+.017f,accent.r_,accent.g_,accent.b_);
+                aaLightRect(center-.030f,focusY-.017f,center-.016f,focusY-.017f+3.f/sr_screenHeight,accent.r_,accent.g_,accent.b_);
             }
 #endif
 #ifdef AA_LIGHT_EDITION
@@ -681,7 +682,6 @@ void uMenu::OnEnter(){
                     sr_LightFitText(menuTitle, titleHeight, available);
                     const float qualifierX = titleX + sr_LightTextWidth(menuTitle, titleHeight) + gap;
                     const float qualifierY = titleY - .24f * (titleHeight - qualifierHeight);
-                    sr_ClassicHomeCrest(titleX, titleY, titleHeight);
                     ::DisplayTextAutoWidth(titleX, titleY, menuTitle, titleHeight, -1);
                     rTextField::SetDefaultColor(tColor(.65f,.72f,.83f,1));
                     ::DisplayTextAutoWidth(qualifierX, qualifierY, qualifier, qualifierHeight, -1);

@@ -19,6 +19,7 @@
 #include <string>
 extern uMenu* aa_testMenu;
 extern void aaTestBrowser15();
+extern void aaTestClassicTurnInput17();
 extern void aaTestTeamScoreboard();
 extern void aaTestServerPointer();
 extern void aaTestConsoleKillPipeline();
@@ -131,19 +132,19 @@ void aaTestPresentationFrame() {
             glReadPixels(int(left*sr_screenWidth),int(bottom*sr_screenHeight),width,height,GL_RGB,GL_UNSIGNED_BYTE,pixels.data());
             unsigned count=0;
             for(size_t i=0;i<pixels.size();i+=3)
-                if(pixels[i]>120 && pixels[i+1]>120 && pixels[i+2]<pixels[i]*.82f) ++count;
+                if(pixels[i]>20 && pixels[i+1]>20 && pixels[i+2]<pixels[i]*.82f) ++count;
             return count;
         };
         static double first=0;
         if(!step) {
             if(now-started<1.5) return;
             frame("home");
-            if(lime(0,.65f,.108f,.82f)<60 || lime(.08f,.42f,.26f,.60f)<10) std::exit(116);
+            if(lime(.52f,.10f,.95f,.60f)<60 || lime(.08f,.42f,.26f,.60f)<10) std::exit(116);
             first=now; ++step; return;
         }
         if(now-first<7.6) return;
         frame("home-trail");
-        if(lime(0,.65f,.108f,.82f)<60) std::exit(117);
+        if(lime(.52f,.10f,.95f,.60f)<60) std::exit(117);
         busy=true;
         sr_LightLoadingBegin("connecting");
         sr_LightPresentationFrameEnd();
@@ -153,9 +154,10 @@ void aaTestPresentationFrame() {
         sr_LightLoadingCancel();
         if(!sr_LightLoadingCanceled()) std::exit(119);
         sr_LightLoadingEnd();
-        std::ofstream("brand-checks.txt")<<"PASS: home crest, focus, connection trail, cancellation and GL state\n";
+        std::ofstream("brand-checks.txt")<<"PASS: flat maze artwork, focus, connection trail, cancellation and GL state\n";
         std::exit(0);
     }
+    if(std::string(mode)=="turn-input") {busy=true;aaTestClassicTurnInput17();std::exit(0);}
     if(std::string(mode)=="scoreboard") {busy=true;aaTestTeamScoreboard();frame("scoreboard-teams");std::exit(0);}
     if(std::string(mode)=="browser") {
         busy=true;aaTestServerPointer();aaTestBrowser15();frame("browser");
@@ -341,7 +343,9 @@ void aaTestPresentationFrame() {
     case 25:
         se_PauseGameTimer(false,eTIMER_PAUSE_INACTIVE);
         if(!uMenu::MenuActive() && se_GameTime()>.1) {
-            frame("gameplay");aaTestClassicHUDOptions();aaTestClassicLiveFov();aaTestClassicCameraPointer();held(SDLK_TAB,true);++step;
+            frame("gameplay");aaTestClassicHUDOptions();aaTestClassicLiveFov();aaTestClassicCameraPointer();
+            if(std::getenv("RETROCYCLES_TURN_TRACE")) key(SDLK_LEFT);
+            held(SDLK_TAB,true);++step;
         }
         break;
     case 26: if(!se_LightScoresShown())std::exit(95);frame("scoreboard");held(SDLK_TAB,false);key(SDLK_ESCAPE);++step;break;

@@ -1,9 +1,9 @@
 # Retrocycles competitive menu design
 
-Keep the full supplied crest and loop exactly as in preview 14. The approved approach puts it beside the lowercase home wordmark, repeats the right-angle trail during connection and uses pale yellow to show focus across menus, pause and server search. Repeating the whole crest on each screen would distract from navigation. A loading-only mark would disappear too quickly to see.
+The user rejected the separate crest and the projected floor logo. Their updated direction is the flat maze identity of https://hub.retrocyclesleague.com (redirects to https://retrocyclesleague.com), viewed in light and dark themes on 2026-12-07.
 
-    (RCL) retrocycles competitive
-          play
-          settings
+Use fine, top-down maze paths with small moving tips as part of the background. Keep clear space behind the left-aligned home title and navigation. A restrained version continues behind settings, while right-angle focus marks and connection trails carry the same shape language. No projected crest, shadow, badge beside the title or extra slogans.
 
-Align the crest optically to the title and retain Manrope, the dark grid (#030407), near-white ink (#E0E8F7), muted labels (#A6B8D4) and pale lime focus (#E1E982). Keep the taskbar, gameplay, player colours and HUD unchanged. Honour reduced motion and keep rendering out of match frames.
+Retain Manrope and the compact menu layout. Use a near-black neutral base (#070808), near-white type and yellow-green focus (#E3FF38). Paths stay low-contrast, screen-space and lightweight. Honour Windows animation preferences.
+
+The existing original animated Windows icon stays intact. Gameplay, arena, camera, player/HUD colours, bindings and turn queue remain stock. The reported R LLL R LL R problem is a separate investigation and must not be called fixed without a live reproduction.
