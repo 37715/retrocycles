@@ -28,9 +28,9 @@ The RCL workspace checkout is `/data/rcl/retrocycles`; build workflow work is on
   1.7.7 workflow validation; whitespace checks. Existing file line endings retained.
 - **Not yet verified:** the first hosted Windows build, bootstrap/build/package
   execution on Windows, the x87 regression with the pinned Windows compiler,
-  physical search clicks, online turns and replay appearance. No new runtime was
-  built or published during this workflow setup. GitHub access currently reports
-  read-only; the branch must be pushed before the workflow can run.
+  physical search clicks, online turns and replay appearance. This was the initial
+  workflow-setup state; the subsequent hosted build and personal-menu checks
+  below passed, and PR #5 publishes the branch through the connected fork.
 
 The preview 18 gameplay/UI acceptance gates below still apply unchanged.
 
@@ -47,16 +47,20 @@ with nested Back navigation. The account icon uses the exact website Nav SVG,
 rasterized with CairoSVG at 96px, tinted and snapped to a square device-pixel
 rectangle. Rank artwork remains the canonical dashboard assets.
 
-The companion backend is being activated under RCL-491; its deployment status is
-recorded in the dashboard's `docs/CLIENT_PERSONAL_HUB.md`. Browser approval grants
+The companion backend is live at dashboard revision `cc4e2392`; all three public
+boards, sign-in start/pending and the browser login redirect passed live checks.
+Deployment details are recorded in `docs/CLIENT_PERSONAL_HUB.md`. Browser approval grants
 only read-only personal access, persisted in Windows Credential Manager. Neither
 queue membership nor gameplay/server authentication is changed.
 
-Passed locally: real engine-header menu and smoke-driver syntax checks, bounded
-protocol tests, seven packaging tests and upstream source boundary. Windows CI
-now also builds an isolated smoke executable and captures the actual menus at
-800x600 and 1920x1080, checking nested Back navigation and GL state. Synthetic
-keyboard checks do not establish physical mouse behaviour or real sign-in.
+Passed: Windows release build/package, native protocol, seven packaging tests,
+upstream boundary, turn/replay checks, and actual menu captures at 800x600 and
+1920x1080 with nested Back navigation and GL state assertions. Tested code:
+`a4590922`; [run and captures](docs/evidence/classic-ui/personal-hub/README.md).
+The capture runner uses pinned Mesa llvmpipe only in the smoke directory to avoid
+hosted GDI OpenGL limitations; release packages retain the normal renderer.
+Twenty backend tests and live endpoint checks passed. Synthetic keyboard checks
+do not establish physical mouse behaviour or real user browser approval.
 
 Fortress history remains unsupported; recent histories contain up to twelve
 matches per supported mode. Font coverage remains Latin-1. The earlier gameplay,

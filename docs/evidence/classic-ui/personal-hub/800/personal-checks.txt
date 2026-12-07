@@ -1,0 +1,1 @@
+PASS: original home renderer, account keyboard access, distinct profile/leaderboard/history menus and nested Back navigation; GL=0

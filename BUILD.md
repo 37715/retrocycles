@@ -98,8 +98,11 @@ download artifacts. The job uses read-only repository permissions and the normal
 GitHub Actions token; it needs no RCL production credentials. Signing, automatic
 updates and release promotion are separate work.
 
-The workflow must first be pushed to GitHub before it can run. The first hosted
-Windows build remains unverified until a run completes successfully.
+Hosted release builds and packaging now pass. The personal-menu navigation and
+800x600 / 1920x1080 captures passed at `a4590922`; see
+[verification evidence](docs/evidence/classic-ui/personal-hub/README.md). The smoke
+job installs SHA256-pinned Mesa llvmpipe in its own directory for reliable hosted
+OpenGL captures. These test DLLs are never added to the release ZIP.
 
 ## Personal hub checks
 
