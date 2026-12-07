@@ -93,7 +93,7 @@ void openPage(Page page,int mode=0);
 class ActionRow:public uMenuItemAction {
     std::function<void()> action;
 public:
-    ActionRow(uMenu& menu,const char* label,std::function<void()> fn):uMenuItemAction(&menu,tOutput(label),tOutput("")),action(std::move(fn)) {}
+    ActionRow(uMenu& menu,const char* label,std::function<void()> fn,const char* help=""):uMenuItemAction(&menu,tOutput(label),tOutput(help)),action(std::move(fn)) {}
     void Enter() override {action();}
 };
 class DataMenu:public uMenu {
@@ -292,7 +292,9 @@ void openPage(Page page,int mode) {
 class HomeMenu:public uMenu {
 public:
     bool accountFocused=false;
-    HomeMenu():uMenu(tOutput("retrocycles"),false) {}
+    HomeMenu():uMenu(tOutput("retrocycles"),false) {
+        SetCenter(-.78f);SetTop(.19f);SetBot(-.55f);SetRowSpacing(.078f);
+    }
     void OnRender() override {service().tick();}
     void account() {openPage(Profile);accountFocused=false;}
     void HandleEvent(SDL_Event event) override {
@@ -328,18 +330,18 @@ public:
 class HomeRow:public ActionRow {
     HomeMenu& home;
 public:
-    HomeRow(HomeMenu& menu,const char* label,std::function<void()> fn):ActionRow(menu,label,std::move(fn)),home(menu) {}
+    HomeRow(HomeMenu& menu,const char* label,std::function<void()> fn,const char* help=""):ActionRow(menu,label,std::move(fn),help),home(menu) {}
     void RenderBackground() override {uMenuItem::RenderBackground();home.overlay();}
 };
 }
 void sr_ClassicPersonalHome(void(*play)(),void(*settings)(),void(*help)()) {
     HomeMenu menu;
-    HomeRow quit(menu,"quit",[&menu]{menu.Exit();});
-    HomeRow guide(menu,"how to play",help);
-    HomeRow setup(menu,"settings",settings);
-    HomeRow board(menu,"leaderboards",[]{chooseMode(Leaderboard);});
-    HomeRow profile(menu,"my profile",[]{openPage(Profile);});
-    HomeRow start(menu,"play",play);
+    HomeRow quit(menu,"quit",[&menu]{menu.Exit();},"close retrocycles.");
+    HomeRow guide(menu,"how to play",help,"read the rules and default controls.");
+    HomeRow setup(menu,"settings",settings,"change player, display and audio settings.");
+    HomeRow board(menu,"leaderboards",[]{chooseMode(Leaderboard);},"public rankings by game mode.");
+    HomeRow profile(menu,"my profile",[]{openPage(Profile);},"your ranks and recent matches.");
+    HomeRow start(menu,"play",play,"choose online or practice.");
     menu.SetGroupGapBefore(quit.GetID(),.04f);
     menu.Enter();
 }

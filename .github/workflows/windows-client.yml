@@ -128,6 +128,16 @@ jobs:
 
       - name: Capture personal menu navigation at two resolutions
         run: |
+          # The hosted runner's GDI OpenGL has a small texture limit and clips
+          # off-screen windows. Mesa is test-only; release ZIPs are already made.
+          Invoke-WebRequest 'https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z' -OutFile ../mesa.7z
+          $expected = '64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1'
+          if ((Get-FileHash ../mesa.7z -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'Mesa archive hash mismatch' }
+          7z x ../mesa.7z '-o../mesa' 'x86/*' -y
+          if ($LASTEXITCODE -ne 0) { throw 'Mesa extraction failed' }
+          Copy-Item ../mesa/x86/*.dll ../native-build/LightSmoke/
+          $env:GALLIUM_DRIVER = 'llvmpipe'
+          $env:LIBGL_ALWAYS_SOFTWARE = '1'
           ./native/classic-ui/run_smoke.ps1 -Name personal-800 -Mode personal -Width 800 -Height 600
           ./native/classic-ui/run_smoke.ps1 -Name personal-1920 -Mode personal -Width 1920 -Height 1080
 

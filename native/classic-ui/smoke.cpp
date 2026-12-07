@@ -127,14 +127,19 @@ void aaTestPresentationFrame() {
     if(std::string(mode)!="personal" && std::string(mode)!="hud-readouts" && std::string(mode)!="menus" && std::string(mode)!="preset-menus" && std::string(mode)!="capture-presets" && std::string(mode)!="camera-live" && std::string(mode)!="hud-menus" && std::string(mode)!="help-menus" && std::string(mode)!="font-menus" && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
     if(std::string(mode)=="personal") {
         if(step==0 && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
+        const GLenum personalError=glGetError();
+        std::ofstream("personal-gl-checks.txt",std::ios::app)<<"step="<<step<<" GL="<<personalError<<"\n";
+        if(step>0 && personalError && !firstError)firstError=personalError;
         switch(step++) {
-        case 0:
+        case 0: {
             require("retrocycles",6);
             frame("personal-home");
-            std::ofstream("personal-resolution-checks.txt")<<sr_screenWidth<<" x "<<sr_screenHeight<<"\n";
+            GLint limit=0;glGetIntegerv(GL_MAX_TEXTURE_SIZE,&limit);
+            std::ofstream("personal-resolution-checks.txt")<<sr_screenWidth<<" x "<<sr_screenHeight<<"\nrenderer="<<glGetString(GL_RENDERER)<<"\nmax texture="<<limit<<"\n";
             if(const char* width=std::getenv("RETROCYCLES_SMOKE_WIDTH"))if(sr_screenWidth!=std::atoi(width))std::exit(121);
             if(const char* height=std::getenv("RETROCYCLES_SMOKE_HEIGHT"))if(sr_screenHeight!=std::atoi(height))std::exit(122);
             key(SDLK_TAB);break;
+        }
         case 1:frame("personal-account-focus");key(SDLK_RETURN);break;
         case 2:require("personal",1);frame("personal-sign-in");key(SDLK_ESCAPE);break;
         case 3:require("retrocycles",6);activate(3);break;
@@ -163,7 +168,7 @@ void aaTestPresentationFrame() {
         case 13:require("match history",4);key(SDLK_ESCAPE);break;
         case 14:require("personal",1);key(SDLK_ESCAPE);break;
         case 15:require("retrocycles",6);
-            if(glGetError()!=GL_NO_ERROR)std::exit(120);
+            if(firstError || glGetError()!=GL_NO_ERROR)std::exit(120);
             std::ofstream("personal-checks.txt")<<"PASS: original home renderer, account keyboard access, distinct profile/leaderboard/history menus and nested Back navigation; GL=0\n";
             std::exit(0);
         }
