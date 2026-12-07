@@ -60,10 +60,37 @@ inline std::vector<Row> parse(const std::string& body) {
     }
     return rows;
 }
+struct Stats {
+    std::string tier,flag,kd,winRate,wins,losses,net,last,peak,career;
+    std::vector<double> form,places;
+};
+inline std::vector<double> series(const std::string& value,bool nonnegative=false) {
+    std::vector<double> result;if(value.empty())return result;
+    std::istringstream input(value);std::string item;
+    while(std::getline(input,item,',')) {
+        const double v=number(item);
+        if(result.size()>=12 || (nonnegative && (v<0||v!=std::floor(v))))throw std::runtime_error("invalid series");
+        result.push_back(v);
+    }
+    if(value.back()==',')throw std::runtime_error("invalid series");
+    return result;
+}
+inline bool statsRow(const Row& row,Stats& stats) {
+    if(row[0]=="stats" && row.size()==10) {
+        for(int i:{4,5,6,7,8})if(!row[i].empty())number(row[i]);
+        if(!row[3].empty() && (row[3].size()>8 || !std::all_of(row[3].begin(),row[3].end(),[](char c){return (c>='A'&&c<='Z')||c=='-';})))throw std::runtime_error("invalid flag");
+        stats.tier=row[2];stats.flag=row[3];stats.kd=row[4];stats.winRate=row[5];stats.wins=row[6];stats.losses=row[7];stats.net=row[8];stats.last=row[9];return true;
+    }
+    if(row[0]=="form" && row.size()==3) {stats.form=series(row[2]);return true;}
+    if(row[0]=="places" && row.size()==3) {stats.places=series(row[2],true);return true;}
+    if(row[0]=="extra" && row.size()==4) {stats.peak=row[2];stats.career=row[3];if(!row[3].empty())number(row[3]);return true;}
+    return false;
+}
+struct Honour {std::string title,date,team,series;};
 struct Rating {std::string state="unavailable",label,rating,unit,position,matches,tier;};
 struct Match {std::string mode,id,date,place,score,delta,server,rank;};
-struct Snapshot {std::string name,slug;std::map<std::string,Rating> ratings;std::map<std::string,std::string> history;std::vector<Match> matches;};
-struct Player {std::string position,name,slug,rank,rating,matches;};
+struct Snapshot {std::string name,slug,flag,honoursState;int year=0,honourCount=0;std::vector<Honour> honours;std::map<std::string,Stats> stats;std::map<std::string,Rating> ratings;std::map<std::string,std::string> history;std::vector<Match> matches;};
+struct Player {std::string position,name,slug,rank,rating,matches;Stats stats;};
 struct Board {std::string mode;int page=0,total=0,year=0;std::vector<Player> players;};
 inline void optionalNumber(const std::string& value) {if(!value.empty())number(value);}
 inline Snapshot snapshot(const std::vector<Row>& rows) {
@@ -83,7 +110,16 @@ inline Snapshot snapshot(const std::vector<Row>& rows) {
         else if(row[0]=="match" && row.size()==9 && mode(row[1]) && data.matches.size()<36) {
             for(int i:{4,5,6})optionalNumber(row[i]);
             data.matches.push_back({row[1],row[2],row[3],row[4],row[5],row[6],row[7],row[8]});
-        } else throw std::runtime_error("invalid profile response");
+        } else if(row.size()>=2 && mode(row[1]) && statsRow(row,data.stats[row[1]])) {}
+        else if(row[0]=="identity_extra" && row.size()==3 && data.year==0) {
+            const double year=number(row[2]);if(year<2000||year>2200||year!=std::floor(year))throw std::runtime_error("invalid year");
+            data.flag=row[1];data.year=int(year);
+        } else if(row[0]=="honours" && row.size()==3 && data.honoursState.empty() && (row[1]=="ready"||row[1]=="unavailable")) {
+            data.honoursState=row[1];const double count=row[2].empty()?0:number(row[2]);
+            if(count<0||count>100000||count!=std::floor(count))throw std::runtime_error("invalid honours count");
+            data.honourCount=int(count);
+        } else if(row[0]=="honour" && (row.size()==4||row.size()==5) && data.honours.size()<60) data.honours.push_back({row[1],row[2],row[3],row.size()==5?row[4]:"custom"});
+        else throw std::runtime_error("invalid profile response");
     }
     if(!identity || data.ratings.size()!=3 || data.history.size()!=3)throw std::runtime_error("incomplete profile");
     return data;
@@ -96,9 +132,14 @@ inline Board board(const std::vector<Row>& rows) {
     data.page=int(page);data.total=int(total);data.year=int(year);
     for(size_t i=1;i<rows.size();++i) {
         const auto& row=rows[i];
+        if(row.size()>=2 && row[0]!="player") {
+            auto player=std::find_if(data.players.begin(),data.players.end(),[&](const Player& p){return p.slug==row[1];});
+            if(player!=data.players.end() && statsRow(row,player->stats))continue;
+            throw std::runtime_error("invalid player detail");
+        }
         if(row.size()!=7||row[0]!="player"||data.players.size()>=10)throw std::runtime_error("invalid player");
         for(int n:{1,5,6})optionalNumber(row[n]);
-        data.players.push_back({row[1],row[2],row[3],row[4],row[5],row[6]});
+        data.players.push_back({row[1],row[2],row[3],row[4],row[5],row[6],Stats()});
     }
     return data;
 }

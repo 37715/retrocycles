@@ -30,5 +30,15 @@ int main() {
     assert(ranking.total==1&&ranking.players[0].rating=="1200");
     rejects([]{board(parse("RCLHUB1\nboard\ttst\t-1\t1\t2026\n"));});
     rejects([]{board(parse("RCLHUB1\nboard\ttst\t0.5\t1\t2026\n"));});
+    const auto detail=body+"identity_extra\tGB\t2026\nstats\ttst\tgold\tGB\t1.25\t0\t0\t10\t0\t2026-12-01\nform\ttst\t0,-8,14\nplaces\ttst\t0,2,4,4\nextra\ttst\tGold%20I\t100\nhonours\tready\t1\nhonour\tTST%2040\t2026-11-01\tTeam\ttst\n";
+    auto detailed=snapshot(parse(detail));
+    assert(detailed.stats["tst"].wins=="0"&&detailed.stats["tst"].form[1]==-8);
+    assert(detailed.honours[0].series=="tst"&&detailed.year==2026);
+    auto rich=board(parse("RCLHUB1\nboard\ttst\t0\t1\t2026\nplayer\t1\tPlayer\tp\tGold\t50\t10\nstats\tp\tgold\tGB\t\t0\t0\t10\t0\t\nform\tp\t0,-8,14\n"));
+    assert(rich.players[0].stats.kd.empty()&&rich.players[0].stats.winRate=="0");
+    rejects([&]{snapshot(parse(body+"form\ttst\t0,nan\n"));});
+    rejects([&]{snapshot(parse(body+"places\ttst\t-1,2\n"));});
+    rejects([&]{snapshot(parse(body+"form\ttst\t0,\n"));});
+    rejects([]{board(parse("RCLHUB1\nboard\ttst\t0\t1\t2026\nform\tunknown\t1\n"));});
     std::cout<<"PASS: bounded profile/leaderboard protocol, missing vs zero stats, encoding and malformed input rejection\n";
 }

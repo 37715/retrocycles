@@ -146,30 +146,51 @@ void aaTestPresentationFrame() {
         case 4:require("leaderboards",4);frame("personal-mode-menu");activate(3);break;
         case 5: {
             require("personal",1);auto& data=rclPersonal::service();
-            data.leaderboard.mode="tst";data.leaderboard.page=0;data.leaderboard.total=10;data.leaderboard.year=2026;
+            data.leaderboard.mode="tst";data.leaderboard.page=0;data.leaderboard.total=42;data.leaderboard.year=2026;
             data.leaderboard.players.clear();
-            for(int i=0;i<10;++i) {rclPersonal::Player row;row.position=std::to_string(i+1);row.name="test player "+std::to_string(i+1);row.rating=std::to_string(1500-i*50);row.rank="gold";data.leaderboard.players.push_back(row);}
+            const char* tiers[]={"legend","master","diamond","platinum","gold","silver","bronze"};
+            const char* names[]={"test rider alpha","test rider bravo","test rider charlie","test rider delta","test rider echo","test rider foxtrot","test rider golf","test rider hotel","test rider india","test rider juliet"};
+            for(int i=0;i<10;++i) {
+                rclPersonal::Player row;row.position=std::to_string(i+1);row.name=names[i];row.slug="fixture-"+std::to_string(i);row.rating=std::to_string(92-i*7);row.rank=std::string(tiers[std::min(i,6)])+" II";row.matches=std::to_string(182-i*11);
+                row.stats.tier=tiers[std::min(i,6)];row.stats.flag=i%2?"US":"GB";row.stats.kd=std::to_string(1.8-i*.12);row.stats.winRate=std::to_string(56-i*3);row.stats.wins="28";row.stats.losses="22";row.stats.places={28,10,7,5};row.stats.form={12,-4,0,18,-7};data.leaderboard.players.push_back(row);
+            }
             data.boardLoading=false;data.boardError.clear();break;
         }
-        case 6:frame("personal-leaderboard");key(SDLK_ESCAPE);break;
-        case 7:require("leaderboards",4);key(SDLK_ESCAPE);break;
-        case 8:require("retrocycles",6);activate(4);break;
-        case 9: {
-            require("personal",1);auto& data=rclPersonal::service();data.connected=true;data.profile.name="test player";
-            for(const char* mode:{"tst","sumobar","fortress"}) {
-                auto& rank=data.profile.ratings[mode];rank.state="ready";rank.label="gold";rank.tier="gold";rank.rating="1250";rank.unit="rp";rank.position="12";
-                data.profile.history[mode]="ready";
+        case 6:frame("personal-leaderboard");key(SDLK_TAB);key(SDLK_RETURN);break;
+        case 7: {
+            require("personal",1);auto& data=rclPersonal::service();
+            auto& profile=data.publicProfile;profile.name="test rider alpha";profile.slug="fixture-0";profile.flag="GB";profile.year=2026;profile.honoursState="ready";profile.honourCount=3;
+            profile.honours={{"Team Sumo Tournament 40","2026-11-01","test team","tst"},{"Ladle 220","2026-10-04","test team","ladle"},{"Sumo Bar Tournament 12","2026-09-20","test team","sbt"}};
+            int i=0;for(const char* mode:{"tst","sumobar","fortress"}) {
+                auto& rank=profile.ratings[mode];rank.state="ready";rank.tier=i==0?"diamond":i==1?"gold":"master";rank.label=i==0?"Diamond II":i==1?"Gold I":"Master";rank.rating=std::to_string(78-i*12);rank.unit="rp";rank.position=std::to_string(12+i*9);rank.matches=std::to_string(182-i*47);
+                auto& stats=profile.stats[mode];stats.tier=rank.tier;stats.kd="1.42";stats.winRate="42.6";stats.wins="78";stats.losses="105";stats.net="23.7";stats.last="2026-12-07";stats.form={12,-4,0,18,-7,14};stats.places={78,42,37,26};profile.history[mode]="ready";
+                for(int j=0;j<10;++j)profile.matches.push_back({mode,"match-"+std::to_string(j),"2026-12-0"+std::to_string(7-j/2),j%3==0?"1":j%3==1?"2":"4",std::to_string(164-j*11),j%3==0?"14":j%3==1?"4":"-8","Frankfurt / RCL pickup",rank.label});
+                ++i;
             }
-            break;
+            data.publicSlug="fixture-0";data.playerLoading=false;data.playerError.clear();break;
         }
-        case 10:frame("personal-profile");key(SDLK_RETURN);break;
-        case 11:require("match history",4);frame("personal-history-menu");activate(3);break;
-        case 12:require("personal",1);frame("personal-history-empty");key(SDLK_ESCAPE);break;
-        case 13:require("match history",4);key(SDLK_ESCAPE);break;
+        case 8:frame("personal-public-profile");key(SDLK_RETURN);break;
+        case 9:require("personal",1);frame("personal-performance");key(SDLK_RETURN);break;
+        case 10:require("personal",1);frame("personal-history");key(SDLK_ESCAPE);break;
+        case 11:require("personal",1);key(SDLK_ESCAPE);break;
+        case 12:require("personal",1);key(SDLK_TAB);key(SDLK_TAB);key(SDLK_TAB);key(SDLK_RETURN);break;
+        case 13:require("personal",1);frame("personal-honours");key(SDLK_ESCAPE);break;
         case 14:require("personal",1);key(SDLK_ESCAPE);break;
-        case 15:require("retrocycles",6);
+        case 15:require("personal",1);key(SDLK_ESCAPE);break;
+        case 16:require("leaderboards",4);key(SDLK_ESCAPE);break;
+        case 17:require("retrocycles",6);activate(4);break;
+        case 18: {
+            auto& data=rclPersonal::service();data.profile=data.publicProfile;data.profile.name="test player";data.connected=true;data.profileLoading=false;break;
+        }
+        case 19:require("personal",1);frame("personal-profile");key(SDLK_TAB);key(SDLK_TAB);key(SDLK_TAB);key(SDLK_TAB);key(SDLK_RETURN);break;
+        case 20:require("match history",4);frame("personal-history-menu");activate(3);break;
+        case 21:require("personal",1);rclPersonal::service().profile.matches.clear();break;
+        case 22:frame("personal-history-empty");key(SDLK_ESCAPE);break;
+        case 23:require("match history",4);key(SDLK_ESCAPE);break;
+        case 24:require("personal",1);key(SDLK_ESCAPE);break;
+        case 25:require("retrocycles",6);
             if(firstError || glGetError()!=GL_NO_ERROR)std::exit(120);
-            std::ofstream("personal-checks.txt")<<"PASS: original home renderer, account keyboard access, distinct profile/leaderboard/history menus and nested Back navigation; GL=0\n";
+            std::ofstream("personal-checks.txt")<<"PASS: original home, sign-in, rich leaderboard, public and own profiles, performance, honours, filled/empty history and nested keyboard Back; GL=0\n";
             std::exit(0);
         }
         return;

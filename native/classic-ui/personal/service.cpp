@@ -106,10 +106,14 @@ void Service::signOut() {
     revoke=token;token.clear();const bool cleared=deleteCredential();cancel();connected=false;profileLoading=false;profile=Snapshot();
     message=cleared?"signed out":"Windows could not clear saved sign-in; revoke connections on the website.";
 }
-void Service::refresh() {nextProfile={};message.clear();if(!leaderboard.mode.empty())requestBoard(leaderboard.mode,leaderboard.page);}
-void Service::requestBoard(const std::string& selected,int page) {
+void Service::refresh() {nextProfile={};message.clear();if(!leaderboard.mode.empty())requestBoard(leaderboard.mode,leaderboard.page,requestedSearch);}
+void Service::requestPlayer(const std::string& slug) {
+    if(slug.empty()||slug.size()>512)return;
+    requestedPlayer=slug;wantPlayer=true;playerLoading=true;playerError.clear();
+}
+void Service::requestBoard(const std::string& selected,int page,const std::string& search) {
     if(!mode(selected)||page<0||page>500)return;
-    requestedMode=selected;requestedPage=page;wantBoard=true;boardRetry=false;boardLoading=true;boardError.clear();
+    requestedMode=selected;requestedPage=page;requestedSearch=search;wantBoard=true;boardRetry=false;boardLoading=true;boardError.clear();
 }
 void Service::tick() {
     if(!initialized) {initialized=true;token=loadCredential();}
@@ -117,7 +121,7 @@ void Service::tick() {
     if(pending.valid()) {
         if(pending.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return;
         Reply reply;try {reply=pending.get();}catch(...){}
-        if(jobGeneration==generation || job=="revoke" || job=="board") {
+        if(jobGeneration==generation || job=="revoke" || job=="board" || job=="player") {
             try {
                 if(job=="revoke") {if(reply.status!=200)message="signed out here; revoke other connections on the website.";}
                 else if(job=="profile" && reply.status==401) {
@@ -140,13 +144,17 @@ void Service::tick() {
                         } else if(rows[0][0]=="state" && rows[0][1]=="expired") {cancel();message="sign-in expired. please try again.";}
                         else if(rows[0][0]!="state"||rows[0][1]!="pending")throw std::runtime_error("invalid sign-in");
                     } else if(job=="profile") {profile=snapshot(rows);connected=true;profileLoading=false;message=sessionOnly?"connected for this session; Windows could not save sign-in.":"";}
-                    else if(job=="board") {
+                    else if(job=="player") {
+                        auto loaded=snapshot(rows);
+                        if(jobPlayer==requestedPlayer) {publicProfile=loaded;publicSlug=jobPlayer;playerLoading=false;playerError.clear();}
+                    } else if(job=="board") {
                         auto loaded=board(rows);
-                        if(loaded.mode==requestedMode && loaded.page==requestedPage) {leaderboard=loaded;boardLoading=false;boardRetry=false;boardError.clear();}
+                        if(loaded.mode==requestedMode && loaded.page==requestedPage && jobSearch==requestedSearch) {leaderboard=loaded;boardLoading=false;boardRetry=false;boardError.clear();}
                     }
                 }
             } catch(...) {
-                if(job=="board") {boardLoading=wantBoard;boardRetry=!wantBoard;nextBoard=now+std::chrono::seconds(15);boardError="leaderboard temporarily unavailable; retrying shortly.";}
+                if(job=="player") {if(jobPlayer==requestedPlayer){playerLoading=false;playerError="player profile temporarily unavailable. choose refresh to retry.";}}
+                else if(job=="board") {boardLoading=wantBoard;boardRetry=!wantBoard;nextBoard=now+std::chrono::seconds(15);boardError="leaderboard temporarily unavailable; retrying shortly.";}
                 else if(job=="start") {cancel();message="could not connect to RCL. please try again.";}
                 else if(job=="profile") {profileLoading=false;message=connected?"showing your last update; RCL is temporarily unavailable.":"profile temporarily unavailable. choose refresh to retry.";}
                 else message="waiting for RCL; you can retry or cancel sign-in.";
@@ -157,8 +165,9 @@ void Service::tick() {
     if(!revoke.empty()) {const auto value=revoke;revoke.clear();launch("revoke","DELETE","/api/client/v1/account",{},value);}
     else if(wantStart) {wantStart=false;launch("start","POST","/api/client/v1/connect","action=start");}
     else if(connecting && !requestId.empty() && now>=nextPoll) {nextPoll=now+std::chrono::seconds(3);launch("poll","POST","/api/client/v1/connect","action=poll&id="+requestId+"&secret="+requestSecret);}
-    else if(!token.empty() && now>=nextProfile) {nextProfile=now+std::chrono::seconds(60);profileLoading=true;launch("profile","GET","/api/client/v1/account",{},token);}
-    else if(wantBoard || (boardRetry && now>=nextBoard)) {wantBoard=false;boardRetry=false;launch("board","GET","/api/client/v1/leaderboard?mode="+requestedMode+"&page="+std::to_string(requestedPage));}
+    else if(!token.empty() && now>=nextProfile) {nextProfile=now+std::chrono::seconds(60);profileLoading=true;launch("profile","GET","/api/client/v2/account",{},token);}
+    else if(wantPlayer) {wantPlayer=false;jobPlayer=requestedPlayer;launch("player","GET","/api/client/v2/player?slug="+encode(jobPlayer));}
+    else if(wantBoard || (boardRetry && now>=nextBoard)) {wantBoard=false;boardRetry=false;jobSearch=requestedSearch;launch("board","GET","/api/client/v2/leaderboard?mode="+requestedMode+"&page="+std::to_string(requestedPage)+"&q="+encode(jobSearch));}
 }
 }
 #endif

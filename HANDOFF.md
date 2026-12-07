@@ -143,3 +143,20 @@ The GitHub snapshot includes [portable handoff evidence](docs/evidence/classic-u
 3. Check replay appearance at normal/small resolutions and normal menu navigation.
 4. Update draft acceptance honestly, commit the intended changes, rebuild release, package and verify the extracted files.
 5. Deliver one current build containing all accepted work. The user explicitly does not want to test obsolete or partial builds.
+
+## Hub detail follow-up — RCL-491
+
+The next client revision expands the separate personal screens with coloured
+rank artwork, country flags, season metrics, placement distributions, recent RP
+form, searchable/clickable public standings, dedicated performance pages,
+Fortress recent history and canonical tournament honours. The restored home is
+unchanged. Buttons share aligned hit areas, restrained surfaces and explicit
+hover/keyboard focus. Art comes from the actual hub; provenance is packaged.
+
+Read-only v2 presentation endpoints keep v1 installations compatible. Account
+approval, token storage, revocation and gameplay remain unchanged. Missing
+statistics stay missing. Form charts show recorded RP changes, not fabricated
+absolute progression. Recent histories remain bounded (12; Fortress feed 10);
+honours expose the latest 60 with the full recorded count. Physical input still
+requires Windows user acceptance. Hosted build/capture results for this revision
+will be recorded after verification.

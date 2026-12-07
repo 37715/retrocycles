@@ -14,6 +14,8 @@
 #include <SDL_syswm.h>
 #include <functional>
 #include <limits>
+#include <iomanip>
+#include <numeric>
 
 namespace {
 using namespace rclPersonal;
@@ -34,12 +36,17 @@ void prepareRanks() {
         images[tier]=std::unique_ptr<RankArt>(new RankArt(path.c_str()));
     }
 }
-void rankBadge(const std::string& tier,float x,float y) {
+void rankBadge(const std::string& tier,float x,float y,float height=.16f) {
     const auto found=rankArt().find(tier);if(found==rankArt().end()||!found->second->pixels.GetSurface())return;
-    const float height=.16f,width=height*sr_screenHeight/sr_screenWidth;
+    const float width=height*sr_screenHeight/sr_screenWidth;
+    // Match the website's correction for transparent padding in the rank PNGs.
+    const float offset=tier=="master"?11.5f:tier=="grandmaster"?-1.5f:tier=="legend"?0.f:-15.f;
+    y-=offset/256.f*height;
     glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_COLOR_BUFFER_BIT);
     glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glColor4f(1,1,1,1);
-    found->second->texture.Select(true);BeginQuads();
+    found->second->texture.Select(true);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);BeginQuads();
     glTexCoord2f(0,0);glVertex2f(x-width/2,y+height/2);glTexCoord2f(1,0);glVertex2f(x+width/2,y+height/2);
     glTexCoord2f(1,1);glVertex2f(x+width/2,y-height/2);glTexCoord2f(0,1);glVertex2f(x-width/2,y-height/2);RenderEnd(true);glPopAttrib();
 }
@@ -65,9 +72,74 @@ void text(float x,float y,float height,std::string value,float width=1.1f,bool m
     rTextField::SetDefaultColor(accent?sr_ClassicAccent():muted?tColor(.56f,.62f,.68f,1):tColor(.9f,.93f,.96f,1));
     rTextField::SetBlendColor(tColor(1,1,1,1));DisplayTextAutoWidth(x,y,value.c_str(),height,-1);RenderEnd(true);
 }
-void card(float left,float bottom,float right,float top,bool active=false) {
-    (void)bottom;(void)active;
-    aaLightRect(left,top-2.f/sr_screenHeight,right,top,.18f,.20f,.21f,.5f);
+tColor tierColor(const std::string& tier) {
+    const std::map<std::string,tColor> colors={{"bronze",tColor(.80f,.50f,.20f)},{"silver",tColor(.75f,.78f,.83f)},
+      {"gold",tColor(1,.84f,.12f)},{"platinum",tColor(0,.83f,1)},{"diamond",tColor(.72f,.95f,1)},
+      {"amethyst",tColor(.60f,.40f,.80f)},{"master",tColor(1,.24f,.43f)},{"grandmaster",tColor(.91f,1,.28f)},{"legend",tColor(1,.58f,0)}};
+    const auto found=colors.find(tier);return found==colors.end()?tColor(.52f,.59f,.64f):found->second;
+}
+const tColor green(.31f,.91f,.61f),red(1,.33f,.44f),muted(.52f,.59f,.65f),white(.91f,.94f,.96f);
+void ink(float x,float y,float height,std::string value,float width,const tColor& c=white) {
+    value=display(value);sr_LightFitText(value.c_str(),height,width);rTextField::SetDefaultColor(c);
+    rTextField::SetBlendColor(tColor(1,1,1,1));DisplayTextAutoWidth(x,y,value.c_str(),height,-1);RenderEnd(true);
+}
+void fill(float l,float b,float r,float t,const tColor& c,float alpha=1) {aaLightRect(l,b,r,t,c.r_,c.g_,c.b_,alpha);}
+void panel(float l,float b,float r,float t,const tColor& c=tColor(.20f,.24f,.28f),bool focused=false) {
+    const float px=2.f/sr_screenWidth,py=2.f/sr_screenHeight;
+    fill(l,b,r,t,focused?sr_ClassicAccent():c,focused?.7f:.6f);
+    fill(l+px,b+py,r-px,t-py,tColor(.045f+c.r_*.07f,.055f+c.g_*.07f,.065f+c.b_*.07f));
+}
+std::string fmt(const std::string& raw,int decimals=0,const std::string& suffix="") {
+    if(raw.empty())return "--";
+    std::ostringstream out;out<<std::fixed<<std::setprecision(decimals)<<number(raw)<<suffix;return out.str();
+}
+std::string signedValue(double value,int decimals=0) {return (value>0?"+":"")+fmt(std::to_string(value),decimals);}
+tColor deltaColor(double value) {return value>0?green:value<0?red:muted;}
+void flag(const std::string& code,float x,float y,float height=.045f) {
+    if(code.empty()||code.size()>8||!std::all_of(code.begin(),code.end(),[](char c){return (c>='A'&&c<='Z')||c=='-';}))return;
+    auto& images=rankArt();const std::string key="flag-"+code;
+    if(!images.count(key))images[key]=std::unique_ptr<RankArt>(new RankArt(("personal-ranks/flags/"+code+".png").c_str()));
+    const auto& art=images[key];if(!art->pixels.GetSurface())return;
+    const float width=height*1.5f*sr_screenHeight/sr_screenWidth;
+    glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_COLOR_BUFFER_BIT);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glColor4f(1,1,1,1);
+    art->texture.Select(true);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    BeginQuads();glTexCoord2f(0,0);glVertex2f(x,y+height/2);glTexCoord2f(1,0);glVertex2f(x+width,y+height/2);
+    glTexCoord2f(1,1);glVertex2f(x+width,y-height/2);glTexCoord2f(0,1);glVertex2f(x,y-height/2);RenderEnd(true);glPopAttrib();
+}
+void medal(const std::string& series,float x,float y,float height) {
+    const std::vector<std::string> allowed={"sbt","tst","wst","ladle","shovel","dalryo","ctf","dft","underdog","fort4all","custom"};
+    const std::string name=std::find(allowed.begin(),allowed.end(),series)==allowed.end()?"custom":series;
+    auto& images=rankArt();const std::string key="medal-"+name;
+    if(!images.count(key))images[key]=std::unique_ptr<RankArt>(new RankArt(("personal-ranks/medals/"+name+".png").c_str()));
+    // The medal canvas is 128:144, so compensate before the square rank helper.
+    const float width=height*(128.f/144.f)*sr_screenHeight/sr_screenWidth;
+    glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_COLOR_BUFFER_BIT);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glColor4f(1,1,1,1);
+    images[key]->texture.Select(true);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    BeginQuads();glTexCoord2f(0,0);glVertex2f(x-width/2,y+height/2);glTexCoord2f(1,0);glVertex2f(x+width/2,y+height/2);
+    glTexCoord2f(1,1);glVertex2f(x+width/2,y-height/2);glTexCoord2f(0,1);glVertex2f(x-width/2,y-height/2);RenderEnd(true);glPopAttrib();
+}
+void formBars(const std::vector<double>& values,float x,float y,float width,float height) {
+    if(values.empty()) {ink(x,y,.033f,width<.2f?"--":"no recorded form",width,muted);return;}
+    double max=1;for(double value:values)max=std::max(max,std::abs(value));
+    const float step=width/values.size();
+    fill(x,y,x+width,y+2.f/sr_screenHeight,muted,.3f);
+    for(size_t i=0;i<values.size();++i) {
+        const float end=y+float(values[i]/max)*height*.45f;
+        fill(x+i*step+step*.16f,std::min(y,end),x+(i+1)*step-step*.16f,std::max(y+2.f/sr_screenHeight,end),deltaColor(values[i]),.85f);
+    }
+}
+void distribution(const Stats& stats,float x,float y,float width,float height=.016f) {
+    auto values=stats.places;
+    if(values.empty()&&!stats.wins.empty()&&!stats.losses.empty())values={number(stats.wins),number(stats.losses)};
+    const double total=std::accumulate(values.begin(),values.end(),0.0);
+    fill(x,y,x+width,y+height,muted,.18f);if(total<=0)return;
+    const tColor colors[]={green,tColor(1,.81f,.30f),tColor(1,.55f,.23f),red};
+    float cursor=x;
+    for(size_t i=0;i<values.size();++i) {
+        const float next=cursor+width*values[i]/total;
+        if(next>cursor)fill(cursor,y,next,y+height,values.size()==2?(i==0?green:red):colors[std::min(size_t(3),i)]);
+        cursor=next;
+    }
 }
 // Exact website Nav artwork, prefiltered from its SVG. Snap to device pixels;
 // independent x/y conversion keeps the icon square at every aspect ratio.
@@ -88,8 +160,8 @@ void accountIcon(float x,float y,bool selected) {
     BeginQuads();glTexCoord2f(0,0);glVertex2f(l,t);glTexCoord2f(1,0);glVertex2f(r,t);
     glTexCoord2f(1,1);glVertex2f(r,b);glTexCoord2f(0,1);glVertex2f(l,b);RenderEnd(true);glPopAttrib();
 }
-enum Page {Profile,History,Leaderboard};
-void openPage(Page page,int mode=0);
+enum Page {Profile,History,Leaderboard,Performance,Honours};
+void openPage(Page page,int mode=0,const std::string& slug={});
 class ActionRow:public uMenuItemAction {
     std::function<void()> action;
 public:
@@ -120,135 +192,229 @@ public:
 };
 class PersonalMenu:public uMenu {
     friend class Canvas;
-    const Page page;int selectedMode=0,historyPage=0,boardPage=0,focus=0;
+    const Page page;const std::string slug;int selectedMode=0,historyPage=0,boardPage=0,focus=0;
+    std::string search;
     std::vector<Button> buttons;
     Service& data=service();
-    void button(float x,float y,float width,const std::string& label,std::function<void()> action,bool active=false,float height=.09f) {
+    Snapshot& profile() {return slug.empty()?data.profile:data.publicProfile;}
+    bool available() {return slug.empty()?data.connected:data.publicSlug==slug&&!data.playerLoading;}
+    bool hit(float l,float b,float r,float t,std::function<void()> action) {
         const bool focused=int(buttons.size())==focus;
-        (void)active;
-        if(focused)aaLightRect(x-.012f,y-height*.5f,x-.007f,y+height*.5f,.89f,1.f,.22f);
-        text(x+.012f,y,.05f,label,width-.035f,false,focused||active);
-        buttons.push_back({x-.012f,y-height*.5f,x+width,y+height*.5f,std::move(action)});
+        buttons.push_back({l,b,r,t,std::move(action)});return focused;
     }
-    void ratings() {
-        for(int i=0;i<3;++i) {
-            const float x=-.22f+i*.39f,width=.365f;
-            card(x,.08f,x+width,.37f,selectedMode==i);
-            text(x+.025f,.31f,.037f,labels[i],width-.12f,true);
-            const auto found=data.profile.ratings.find(modes[i]);
-            if(found==data.profile.ratings.end()||found->second.state!="ready") {
-                text(x+.025f,.22f,.05f,data.profileLoading?"loading...":"unavailable",width-.05f);continue;
-            }
-            const auto& rank=found->second;
-            rankBadge(rank.tier,x+width-.055f,.31f);
-            text(x+.025f,.22f,.055f,rank.label,width-.05f,false,true);
-            text(x+.025f,.13f,.036f,(rank.rating.empty()?"no rating":rank.rating+" "+rank.unit)+
-                (rank.position.empty()?"":"  #"+rank.position),width-.05f,true);
-        }
+    void button(float x,float y,float width,const std::string& label,std::function<void()> action,bool primary=false) {
+        const bool focused=hit(x,y-.045f,x+width,y+.045f,std::move(action));
+        panel(x,y-.045f,x+width,y+.045f,primary?sr_ClassicAccent():tColor(.24f,.29f,.33f),focused);
+        ink(x+.025f,y,.039f,label,width-.07f,focused||primary?sr_ClassicAccent():white);
+    }
+    void heading(const std::string& title,const std::string& sub) {
+        ink(-.87f,.84f,.085f,title,1.40f);
+        ink(-.87f,.73f,.038f,sub,1.70f,muted);
+        fill(-.87f,.67f,.87f,.67f+2.f/sr_screenHeight,muted,.25f);
+    }
+    void section(float x,float y,const std::string& title,float width) {
+        ink(x,y,.034f,title,width,muted);fill(x,y-.04f,x+width,y-.04f+2.f/sr_screenHeight,muted,.18f);
+    }
+    Stats stats(int mode) {const auto found=profile().stats.find(modes[mode]);return found==profile().stats.end()?Stats():found->second;}
+    Rating rating(int mode) {const auto found=profile().ratings.find(modes[mode]);return found==profile().ratings.end()?Rating():found->second;}
+    std::vector<Match> matches() {
+        std::vector<Match> result;for(const auto& match:profile().matches)if(match.mode==modes[selectedMode])result.push_back(match);return result;
+    }
+    void metric(float x,float y,float width,const std::string& label,const std::string& value,const tColor& color=white) {
+        ink(x,y,.033f,label,width,muted);ink(x,y-.07f,.060f,value,width,color);
     }
     void signInPanel() {
-        card(-.22f,-.33f,.94f,.37f);
-        text(-.17f,.26f,.07f,data.connecting?"connect your RCL account":"sign in");
-        text(-.17f,.14f,.047f,data.connecting?"continue sign-in in your browser":"your ranks, results and match history",1.02f,true);
+        heading("my profile","RCL account");
+        panel(-.65f,-.35f,.65f,.48f);
+        accountIcon(0,.34f,true);
+        const bool loading=data.profileLoading;
+        ink(-.55f,.19f,.063f,loading?"loading your profile":data.connecting?"connect your account":"sign in with RCL",1.10f);
+        ink(-.55f,.07f,.040f,data.connecting?"approve the matching code in your browser":"ranks, performance, match history and honours",1.10f,muted);
         if(data.connecting) {
-            text(-.17f,-.01f,.095f,data.code.empty()?"opening...":data.code,1.0f,false,true);
-            text(-.17f,-.11f,.037f,"check that the browser shows this same code",1.02f,true);
-            button(-.17f,-.24f,.36f,"cancel",[this]{data.cancel();});
-        } else button(-.17f,-.05f,.55f,"sign in with RCL",[this]{data.signIn();});
-        if(!data.message.empty())text(-.17f,-.43f,.04f,data.message,1.05f,true);
+            ink(-.55f,-.07f,.100f,data.code.empty()?"opening...":data.code,1.10f,sr_ClassicAccent());
+            button(-.55f,-.25f,.36f,"cancel",[this]{data.cancel();});
+        } else if(!loading)button(-.55f,-.16f,.53f,"continue in browser",[this]{data.signIn();},true);
+        if(!data.message.empty())ink(-.65f,-.47f,.039f,data.message,1.30f,muted);
     }
-    std::vector<Match> matches() {
-        std::vector<Match> result;
-        for(const auto& match:data.profile.matches)if(match.mode==modes[selectedMode])result.push_back(match);
-        return result;
-    }
-    void matchCard(const Match& match,float y,bool compact) {
-        card(-.22f,y-.065f,.94f,y+.065f);
-        const std::string placement=match.place.empty()?"result pending":match.place=="1"?"win":"placed #"+match.place;
-        text(-.19f,y+.017f,.043f,placement,.28f,false,match.place=="1");
-        text(.12f,y+.017f,.036f,match.date.substr(0,10),.31f,true);
-        const bool gain=!match.delta.empty()&&number(match.delta)>0;
-        text(.51f,y+.017f,.047f,match.delta.empty()?"rating pending":(gain?"+":"")+match.delta+" rp",.38f,false,gain);
-        text(-.19f,y-.035f,.030f,(match.server.empty()?labels[selectedMode]:match.server)+
-            (match.score.empty()?"":"  /  "+match.score+" points")+(compact||match.rank.empty()?"":"  /  "+match.rank),1.07f,true);
-    }
-    void history(float top,int limit) {
-        const auto found=data.profile.history.find(modes[selectedMode]);
-        if(found==data.profile.history.end()||found->second!="ready") {
-            text(-.19f,top-.08f,.045f,found!=data.profile.history.end()&&found->second=="unsupported"?
-                "fortress history is not available here yet":"match history temporarily unavailable",1.08f,true);return;
+    void rankCards() {
+        for(int i=0;i<3;++i) {
+            const float x=-.87f+i*.59f,w=.56f;const auto r=rating(i);const auto s=stats(i);const auto c=tierColor(r.tier);
+            const bool focused=hit(x,-.07f,x+w,.60f,[this,i]{openPage(Performance,i,slug);});
+            panel(x,-.07f,x+w,.60f,c,focused);
+            fill(x,.592f,x+w,.60f,c,.85f);
+            ink(x+.03f,.54f,.038f,labels[i],w-.06f,white);
+            rankBadge(r.tier,x+w-.10f,.38f,.24f);
+            ink(x+.03f,.40f,.052f,r.state=="ready"?r.label:"unavailable",w-.18f,c);
+            ink(x+.03f,.28f,.085f,fmt(r.rating),w-.18f);
+            ink(x+.03f,.19f,.031f,"rank points"+(r.position.empty()?std::string():"  /  #"+r.position),w-.06f,muted);
+            distribution(s,x+.03f,.13f,w-.06f);
+            ink(x+.03f,.063f,.036f,fmt(r.matches)+" matches",w*.49f,muted);
+            ink(x+w*.54f,.063f,.036f,fmt(s.winRate,1,"%")+" wins",w*.43f,green);
+            ink(x+.03f,-.021f,.031f,"performance  >",w-.06f,focused?sr_ClassicAccent():c);
         }
-        auto rows=matches();
-        if(rows.empty()) {text(-.19f,top-.08f,.047f,"no recorded matches for this mode",1.08f,true);return;}
-        const int offset=historyPage*limit;
-        for(int i=0;i<limit && offset+i<int(rows.size());++i)matchCard(rows[offset+i],top-.09f-i*.15f,false);
-        if(page==History) {
-            if(historyPage>0)button(-.20f,-.67f,.28f,"previous",[this]{--historyPage;});
-            if(offset+limit<int(rows.size()))button(.61f,-.67f,.30f,"next",[this]{++historyPage;});
-            text(.15f,-.67f,.035f,"recent matches / page "+std::to_string(historyPage+1),.42f,true);
+    }
+    void overview() {
+        heading(profile().name,"player profile  /  "+std::to_string(profile().year?profile().year:2026)+" season");
+        flag(profile().flag,.72f,.84f,.067f);
+        rankCards();
+        section(-.87f,-.17f,"recent results / team sumo",1.08f);
+        std::vector<Match> rows;for(const auto& match:profile().matches)if(match.mode=="tst")rows.push_back(match);
+        for(int i=0;i<std::min(3,int(rows.size()));++i)matchCard(rows[i],-.29f-i*.13f,-.87f,1.08f,true);
+        if(rows.empty())ink(-.84f,-.31f,.040f,profile().history["tst"]=="unavailable"?"results temporarily unavailable":"no recorded team sumo matches",1.02f,muted);
+        section(.28f,-.17f,"tournament honours",.59f);
+        ink(.30f,-.29f,.083f,profile().honoursState=="ready"?std::to_string(profile().honourCount):"--",.50f,tierColor("gold"));
+        if(!profile().honours.empty()) {
+            medal(profile().honours.front().series,.77f,-.29f,.18f);
+            ink(.30f,-.39f,.040f,profile().honours.front().title,.53f);
+            ink(.30f,-.46f,.032f,profile().honours.front().date,.53f,muted);
+        } else ink(.30f,-.40f,.034f,profile().honoursState=="ready"?"no recorded titles":"honours unavailable",.53f,muted);
+        button(.28f,-.56f,.59f,"view honours  >",[this]{openPage(Honours,0,slug);});
+        button(-.87f,-.73f,.42f,"match history",[]{chooseMode(History);});
+        // A public profile retains its own identity when opening history.
+        if(!slug.empty())buttons.back().activate=[this]{openPage(History,selectedMode,slug);};
+        button(-.41f,-.73f,.40f,"leaderboards",[]{chooseMode(Leaderboard);});
+        button(.03f,-.73f,.40f,"website profile",[this]{if(!openProfileWebsite(profile().slug))data.message="could not open your browser.";});
+        if(slug.empty())button(.47f,-.73f,.40f,"sign out",[this]{data.signOut();});
+    }
+    void matchCard(const Match& match,float y,float x,float width,bool compact=false) {
+        const bool won=match.place=="1";
+        const tColor outcome=match.place.empty()?muted:won?green:match.place=="2"?tColor(1,.81f,.30f):match.place=="3"?tColor(1,.55f,.23f):red;
+        panel(x,y-.054f,x+width,y+.054f);fill(x,y-.054f,x+.006f,y+.054f,outcome,.8f);
+        ink(x+.027f,y+.017f,.039f,match.place.empty()?"pending":won?"win":"#"+match.place,width*.18f,outcome);
+        ink(x+width*.19f,y+.017f,.034f,match.date.substr(0,10),width*.30f,white);
+        ink(x+width*.53f,y+.017f,.034f,match.score.empty()?"-- pts":fmt(match.score)+" pts",width*.20f,muted);
+        ink(x+width*.78f,y+.017f,.043f,match.delta.empty()?"-- RP":signedValue(number(match.delta))+" RP",width*.20f,match.delta.empty()?muted:deltaColor(number(match.delta)));
+        ink(x+.027f,y-.027f,.029f,(match.server.empty()?labels[selectedMode]:match.server)+(compact||match.rank.empty()?"":"  /  "+match.rank),width-.05f,muted);
+    }
+    void historyView() {
+        heading("match history",profile().name+"  /  "+labels[selectedMode]+"  /  recent matches");
+        const auto found=profile().history.find(modes[selectedMode]);
+        if(found==profile().history.end()||found->second!="ready") {ink(-.84f,.43f,.045f,"match history temporarily unavailable",1.65f,muted);return;}
+        const auto rows=matches();
+        if(rows.empty()) {ink(-.84f,.43f,.045f,"no recorded matches for this mode",1.65f,muted);return;}
+        const int limit=8,offset=historyPage*limit;
+        for(int i=0;i<limit&&offset+i<int(rows.size());++i)matchCard(rows[offset+i],.54f-i*.14f,-.87f,1.74f);
+        if(historyPage>0)button(-.87f,-.72f,.32f,"< previous",[this]{--historyPage;});
+        if(offset+limit<int(rows.size()))button(.55f,-.72f,.32f,"next >",[this]{++historyPage;});
+        ink(-.24f,-.72f,.035f,std::to_string(rows.size())+" recent matches / page "+std::to_string(historyPage+1),.76f,muted);
+    }
+    void performance() {
+        const auto r=rating(selectedMode);const auto s=stats(selectedMode);const auto c=tierColor(r.tier);
+        heading(labels[selectedMode],profile().name+"  /  season performance");
+        panel(-.87f,.25f,-.30f,.60f,c);rankBadge(r.tier,-.74f,.44f,.29f);
+        ink(-.59f,.52f,.047f,r.label,.26f,c);ink(-.59f,.40f,.085f,fmt(r.rating),.25f);
+        ink(-.59f,.30f,.031f,"rp / "+(r.position.empty()?"unranked":"#"+r.position),.26f,muted);
+        metric(-.24f,.53f,.34f,"matches",fmt(r.matches));metric(.14f,.53f,.34f,"win rate",fmt(s.winRate,1,"%"),green);
+        metric(.52f,.53f,.34f,"kill / death",fmt(s.kd,2),s.kd.empty()?muted:number(s.kd)>=1?green:red);
+        ink(-.24f,.29f,.033f,"last played  "+(s.last.empty()?"--":s.last.substr(0,10)),1.08f,muted);
+        section(-.87f,.15f,"recent rank-point changes",1.05f);
+        formBars(s.form,-.83f,-.045f,.97f,.23f);
+        const double change=std::accumulate(s.form.begin(),s.form.end(),0.0);
+        ink(-.83f,-.20f,.036f,s.form.empty()?"no recorded rating changes":signedValue(change)+" RP across "+std::to_string(s.form.size())+" recorded changes",1.01f,s.form.empty()?muted:deltaColor(change));
+        section(.26f,.15f,"results distribution",.61f);
+        distribution(s,.28f,.015f,.57f,.035f);
+        ink(.28f,-.07f,.037f,fmt(s.wins)+" wins  /  "+fmt(s.losses)+" losses",.57f);
+        ink(.28f,-.16f,.033f,"net points / match  "+fmt(s.net,1),.57f,muted);
+        section(-.87f,-.30f,"recent matches",1.74f);
+        const auto rows=matches();
+        for(int i=0;i<std::min(2,int(rows.size()));++i)matchCard(rows[i],-.42f-i*.13f,-.87f,1.74f);
+        if(rows.empty())ink(-.84f,-.43f,.041f,profile().history[modes[selectedMode]]=="ready"?"no recorded matches":"history temporarily unavailable",1.65f,muted);
+        button(-.87f,-.73f,.49f,"match history  >",[this]{openPage(History,selectedMode,slug);});
+        button(-.33f,-.73f,.49f,"leaderboard  >",[this]{openPage(Leaderboard,selectedMode);});
+        if(!s.peak.empty())ink(.23f,-.70f,.032f,"peak  "+s.peak,.63f,c);
+        else if(!s.career.empty())ink(.23f,-.70f,.032f,fmt(s.career)+" career matches",.63f,muted);
+    }
+    void honoursView() {
+        heading("tournament honours",profile().name+"  /  "+std::to_string(profile().honourCount)+" recorded titles");
+        if(profile().honours.empty()) {ink(-.84f,.44f,.045f,profile().honoursState=="ready"?"no recorded tournament titles":"honours temporarily unavailable",1.65f,muted);return;}
+        const int limit=6,offset=historyPage*limit;
+        for(int i=0;i<limit&&offset+i<int(profile().honours.size());++i) {
+            const auto& award=profile().honours[offset+i];const float y=.52f-i*.19f;
+            panel(-.87f,y-.075f,.87f,y+.075f,tierColor("gold"));
+            medal(award.series,-.76f,y,.15f);
+            ink(-.65f,y+.025f,.045f,award.title,1.06f);
+            ink(-.65f,y-.033f,.032f,award.team.empty()?"tournament winner":award.team,1.06f,muted);
+            ink(.48f,y,.036f,award.date,.35f,muted);
         }
+        if(historyPage>0)button(-.87f,-.73f,.32f,"< previous",[this]{--historyPage;});
+        if(offset+limit<int(profile().honours.size()))button(.55f,-.73f,.32f,"next >",[this]{++historyPage;});
+        ink(-.28f,-.73f,.033f,"page "+std::to_string(historyPage+1)+" / "+std::to_string((profile().honours.size()+5)/6),.56f,muted);
+    }
+    void findPlayer() {
+        DataMenu menu("find player");tString value(search.c_str());
+        ActionRow back(menu,"cancel",[&]{menu.Exit();});
+        ActionRow apply(menu,"search",[&]{search=value;boardPage=0;data.requestBoard(modes[selectedMode],0,search);menu.Exit();});
+        uMenuItemString field(&menu,tOutput("player name"),tOutput("search the public leaderboard"),value,80);
+        menu.Enter();
     }
     void boardView() {
+        heading(labels[selectedMode],"leaderboard  /  "+std::to_string(data.leaderboard.year?data.leaderboard.year:2026)+" season  /  ranked players");
+        button(-.87f,.56f,.36f,"find player",[this]{findPlayer();});
+        if(!search.empty())button(-.47f,.56f,.45f,"clear: "+search,[this]{search.clear();boardPage=0;data.requestBoard(modes[selectedMode],0);});
+        ink(.20f,.56f,.034f,std::to_string(data.leaderboard.total)+" players  /  select a row to view profile",.67f,muted);
         if(data.boardLoading || data.leaderboard.mode!=modes[selectedMode] || data.leaderboard.page!=boardPage) {
-            text(-.19f,.27f,.045f,data.boardError.empty()?"loading leaderboard...":data.boardError,1.08f,true);return;
+            ink(-.84f,.32f,.045f,data.boardError.empty()?"loading leaderboard...":data.boardError,1.65f,muted);return;
         }
-        if(!data.boardError.empty())text(-.19f,.38f,.032f,data.boardError,1.08f,true);
-        text(-.19f,.34f,.035f,"rank     player",.64f,true);text(.47f,.34f,.035f,"rating",.20f,true);
-        text(.72f,.34f,.035f,std::to_string(data.leaderboard.year),.20f,true);
+        ink(-.85f,.425f,.030f,"rank",.17f,muted);ink(-.60f,.425f,.030f,"player",.40f,muted);
+        ink(-.04f,.425f,.030f,"rp",.14f,muted);ink(.14f,.425f,.030f,"k/d",.14f,muted);
+        ink(.32f,.425f,.030f,"wins",.18f,muted);ink(.54f,.425f,.030f,"games",.15f,muted);ink(.73f,.425f,.030f,"form",.13f,muted);
         for(size_t i=0;i<data.leaderboard.players.size();++i) {
-            const auto& player=data.leaderboard.players[i];const float y=.24f-float(i)*.079f;
-            const bool own=data.connected && player.slug==data.profile.slug;
-            if(own)aaLightRect(-.22f,y-.035f,.94f,y+.04f,.13f,.17f,.07f,.95f);
-            else if(i%2==0)aaLightRect(-.22f,y-.035f,.94f,y+.04f,.06f,.073f,.08f,.92f);
-            text(-.19f,y,.040f,player.position,.12f,true,own);
-            text(-.03f,y,.042f,player.name,.45f,false,own);
-            text(.47f,y,.038f,player.rating,.20f,false,own);
-            text(.70f,y,.031f,player.rank,.22f,true);
+            const auto player=data.leaderboard.players[i];const float y=.335f-float(i)*.105f;
+            const auto& s=player.stats;const auto c=tierColor(s.tier);
+            const bool own=data.connected&&player.slug==data.profile.slug;
+            const bool focused=hit(-.87f,y-.048f,.87f,y+.048f,[this,player]{openPage(Profile,selectedMode,player.slug);});
+            panel(-.87f,y-.048f,.87f,y+.048f,c,focused);fill(-.87f,y-.048f,-.864f,y+.048f,c,.8f);
+            ink(-.845f,y,.044f,player.position,.10f,!player.position.empty()&&number(player.position)<=3?tierColor(number(player.position)==1?"gold":number(player.position)==2?"silver":"bronze"):muted);
+            rankBadge(s.tier,-.69f,y,.105f);
+            flag(s.flag,-.605f,y+.012f,.032f);
+            const float nameX=s.flag.empty()?-.605f:-.55f;
+            ink(nameX,y+.017f,.042f,player.name,.46f-(nameX+.605f),own?sr_ClassicAccent():white);
+            ink(-.605f,y-.024f,.028f,player.rank+(own?" / you":""),.50f,c);
+            ink(-.04f,y,.047f,fmt(player.rating,0),.15f,c);
+            ink(.14f,y,.038f,fmt(s.kd,2),.15f,s.kd.empty()?muted:number(s.kd)>=1?green:red);
+            ink(.32f,y+.012f,.038f,fmt(s.winRate,1,"%"),.18f);
+            distribution(s,.32f,y-.030f,.16f,.010f);
+            ink(.54f,y,.039f,fmt(player.matches),.15f,white);
+            formBars(s.form,.73f,y,.12f,.068f);
         }
-        if(data.leaderboard.players.empty())text(-.19f,.20f,.047f,"no ranked players for this mode",1.08f,true);
-        if(boardPage>0)button(-.20f,-.67f,.28f,"previous",[this]{--boardPage;data.requestBoard(modes[selectedMode],boardPage);});
-        if((boardPage+1)*10<data.leaderboard.total)button(.61f,-.67f,.30f,"next",[this]{++boardPage;data.requestBoard(modes[selectedMode],boardPage);});
-        text(.15f,-.67f,.035f,"page "+std::to_string(boardPage+1)+" / "+std::to_string(std::max(1,(data.leaderboard.total+9)/10)),.40f,true);
+        if(data.leaderboard.players.empty())ink(-.84f,.22f,.043f,search.empty()?"no ranked players":"no players match this search",1.65f,muted);
+        if(boardPage>0)button(-.87f,-.73f,.32f,"< previous",[this]{--boardPage;data.requestBoard(modes[selectedMode],boardPage,search);});
+        if((boardPage+1)*10<data.leaderboard.total)button(.55f,-.73f,.32f,"next >",[this]{++boardPage;data.requestBoard(modes[selectedMode],boardPage,search);});
+        ink(-.25f,-.73f,.034f,"page "+std::to_string(boardPage+1)+" / "+std::to_string(std::max(1,(data.leaderboard.total+9)/10)),.50f,muted);
+        if(!data.boardError.empty())ink(-.42f,-.82f,.030f,data.boardError,.85f,muted);
     }
     void draw() {
         buttons.clear();
-        // Each instance is a distinct menu in the native Back stack. No sidebar
-        // or shared tab canvas. The data column is centred on the screen.
-        glPushMatrix();glTranslatef(-.36f,0,0);
-        const std::string heading=page==Profile?"my profile":page==History?"match history":"leaderboard";
-        text(-.22f,.72f,.085f,heading,1.16f);
-        if(page!=Profile)text(-.22f,.58f,.042f,labels[selectedMode],1.1f,true);
         if(page==Leaderboard)boardView();
-        else if(!data.connected)signInPanel();
-        else if(page==History)history(.43f,6);
-        else {
-            text(-.22f,.54f,.058f,data.profile.name,1.16f);
-            ratings();
-            button(-.20f,-.08f,1.10f,"match history",[]{chooseMode(History);});
-            button(-.20f,-.19f,1.10f,"leaderboards",[]{chooseMode(Leaderboard);});
-            button(-.20f,-.30f,1.10f,"website profile",[this]{if(!openProfileWebsite(data.profile.slug))data.message="could not open your browser.";});
-            button(-.20f,-.41f,1.10f,"sign out",[this]{data.signOut();});
-        }
-        if(!data.message.empty() && data.connected)text(-.22f,-.70f,.035f,data.message,1.16f,true);
-        else if(data.profileLoading)text(-.22f,-.70f,.035f,"updating your profile...",1.16f,true);
-        button(-.20f,-.84f,.30f,"back",[this]{if(data.connecting)data.cancel();Exit();});
-        if(!data.connecting)button(.62f,-.84f,.30f,"refresh",[this]{data.refresh();if(page==Leaderboard)data.requestBoard(modes[selectedMode],boardPage);});
-        glPopMatrix();
-        for(auto& b:buttons) {b.left-=.36f;b.right-=.36f;}
+        else if(!available()) {
+            if(slug.empty())signInPanel();
+            else {heading("player profile",slug);ink(-.84f,.36f,.044f,data.playerLoading?"loading player profile...":data.playerError,1.65f,muted);}
+        } else if(page==Profile)overview();
+        else if(page==History)historyView();
+        else if(page==Performance)performance();
+        else honoursView();
+        fill(-.87f,-.82f,.87f,-.82f+2.f/sr_screenHeight,muted,.20f);
+        button(-.87f,-.91f,.29f,"< back",[this]{if(data.connecting)data.cancel();Exit();});
+        if(!data.connecting)button(.58f,-.91f,.29f,"refresh",[this]{
+            if(page==Leaderboard)data.requestBoard(modes[selectedMode],boardPage,search);
+            else if(!slug.empty())data.requestPlayer(slug);else data.refresh();
+        });
+        const std::string status=page==Leaderboard?"enter / view player":data.profileLoading&&slug.empty()?"updating profile...":"esc / back";
+        ink(-.40f,-.91f,.030f,status,.85f,muted);
+        if(available()&&!data.message.empty()&&slug.empty())ink(-.42f,-.81f,.028f,data.message,.84f,muted);
         focus=std::max(0,std::min(int(buttons.size())-1,focus));
     }
-    void activate() {if(focus>=0 && focus<int(buttons.size())) {auto action=buttons[focus].activate;action();}}
+    void activate() {if(focus>=0&&focus<int(buttons.size())) {auto action=buttons[focus].activate;action();}}
     void OnRender() override {data.tick();}
     void HandleEvent(SDL_Event event) override {
-        if(event.type==SDL_MOUSEMOTION || event.type==SDL_MOUSEBUTTONDOWN) {
-            if(event.type==SDL_MOUSEBUTTONDOWN && event.button.button!=SDL_BUTTON_LEFT)return;
+        if(event.type==SDL_MOUSEMOTION||event.type==SDL_MOUSEBUTTONDOWN) {
+            if(event.type==SDL_MOUSEBUTTONDOWN&&event.button.button!=SDL_BUTTON_LEFT)return;
             int px=event.type==SDL_MOUSEMOTION?event.motion.x:event.button.x;
             int py=event.type==SDL_MOUSEMOTION?event.motion.y:event.button.y;
 #ifdef _WIN32
-            // Native click coordinates avoid SDL 1.2's cached-position click path.
             if(event.type==SDL_MOUSEBUTTONDOWN) {
                 SDL_SysWMinfo info={};SDL_VERSION(&info.version);POINT point;
-                if(SDL_GetWMInfo(&info)>0 && GetCursorPos(&point) && ScreenToClient(info.window,&point)) {px=point.x;py=point.y;}
+                if(SDL_GetWMInfo(&info)>0&&GetCursorPos(&point)&&ScreenToClient(info.window,&point)) {px=point.x;py=point.y;}
             }
 #endif
             const float x=2.f*px/sr_screenWidth-1,y=1-2.f*py/sr_screenHeight;
@@ -270,24 +436,25 @@ class PersonalMenu:public uMenu {
                 const auto& b=buttons[i];const float dx=(b.left+b.right)/2-x,dy=(b.bottom+b.top)/2-y;
                 const bool vertical=key==SDLK_UP||key==SDLK_DOWN;
                 const float along=vertical?(key==SDLK_UP?dy:-dy):(key==SDLK_RIGHT?dx:-dx);
-                const float across=vertical?dx:dy;
-                const float cost=along*along+across*across*4;
+                const float across=vertical?dx:dy;const float cost=along*along+across*across*4;
                 if(along>.01f&&cost<best) {best=cost;next=int(i);}
             }focus=next;return;
         }
         if(key==SDLK_RETURN||key==SDLK_KP_ENTER||key==SDLK_SPACE)uMenu::HandleEvent(event);
     }
 public:
-    PersonalMenu(Page target,int mode):uMenu(tOutput("personal"),false),page(target),selectedMode(mode) {
+    PersonalMenu(Page target,int mode,const std::string& player):uMenu(tOutput("personal"),false),page(target),slug(player),selectedMode(mode) {
         SetCustomChrome();SetPlainBackground();
         if(page==Leaderboard)data.requestBoard(modes[selectedMode],0);
+        else if(!slug.empty()&&data.publicSlug!=slug)data.requestPlayer(slug);
     }
 };
+
 Canvas::Canvas(PersonalMenu& menu):uMenuItem(&menu,tOutput("")),owner(menu) {}
 void Canvas::RenderBackground() {uMenuItem::RenderBackground();owner.draw();}
 void Canvas::Enter() {owner.activate();}
-void openPage(Page page,int mode) {
-    prepareRanks();PersonalMenu menu(page,mode);Canvas canvas(menu);menu.Enter();
+void openPage(Page page,int mode,const std::string& slug) {
+    prepareRanks();PersonalMenu menu(page,mode,slug);Canvas canvas(menu);menu.Enter();
 }
 class HomeMenu:public uMenu {
 public:
