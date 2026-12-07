@@ -177,6 +177,7 @@ def stage(output, variant):
         assert presets.parent == output.resolve()
         if presets.exists(): shutil.rmtree(presets)
         shutil.copytree(ROOT / 'native/classic-ui/presets', presets)
+        shutil.copy2(ROOT / 'native/classic-ui/branding/rcl-menu.png', output / 'rcl-menu.png')
         shutil.copytree(ROOT / 'native/classic-ui/audio', output / 'classic-audio', dirs_exist_ok=True)
     (output / 'profile').mkdir(exist_ok=True)
     program='retrocycles.exe' if variant=='Light' else 'armagetronad.exe'

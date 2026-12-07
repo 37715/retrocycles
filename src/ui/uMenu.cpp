@@ -512,7 +512,12 @@ void uMenu::OnEnter(){
         {
             SDL_Event tEvent;
             uInputProcessGuard inputProcessGuard;
+#ifdef AA_LIGHT_EDITION
+            REAL eventTime;
+            while (!exitFlag && !quickexit && !exitToMain && su_GetSDLInput(tEvent,eventTime,WantsTextInput()))
+#else
             while (!exitFlag && !quickexit && !exitToMain && su_GetSDLInput(tEvent))
+#endif
             {
                 REAL entertime = tSysTimeFloat();
 
@@ -627,7 +632,8 @@ void uMenu::OnEnter(){
                 if(lastFocus<0 || !sr_LightMenuMotion()) focusY=target;
                 else focusY+=(target-focusY)*(1-std::exp(-float(std::max(0.,std::min(.1,now-focusTime)))*20));
                 lastFocus=selected;focusTime=now;
-                aaLightRect(center-.030f,focusY-.017f,center-.026f,focusY+.017f,.88f,.30f,.30f);
+                const tColor accent=sr_ClassicAccent();
+                aaLightRect(center-.030f,focusY-.017f,center-.026f,focusY+.017f,accent.r_,accent.g_,accent.b_);
             }
 #endif
 #ifdef AA_LIGHT_EDITION
@@ -675,6 +681,7 @@ void uMenu::OnEnter(){
                     sr_LightFitText(menuTitle, titleHeight, available);
                     const float qualifierX = titleX + sr_LightTextWidth(menuTitle, titleHeight) + gap;
                     const float qualifierY = titleY - .24f * (titleHeight - qualifierHeight);
+                    sr_ClassicHomeCrest(titleX, titleY, titleHeight);
                     ::DisplayTextAutoWidth(titleX, titleY, menuTitle, titleHeight, -1);
                     rTextField::SetDefaultColor(tColor(.65f,.72f,.83f,1));
                     ::DisplayTextAutoWidth(qualifierX, qualifierY, qualifier, qualifierHeight, -1);
@@ -1032,7 +1039,7 @@ void uMenu::OnRender()
 void uMenuItem::SetColor( bool selected, REAL alpha )
 {
 #if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
-    rTextField::SetDefaultColor(selected ? tColor(.98f,.44f,.44f,alpha) : tColor(.88f,.91f,.97f,alpha));
+    rTextField::SetDefaultColor(selected ? sr_ClassicAccent(alpha) : tColor(.88f,.91f,.97f,alpha));
     rTextField::SetBlendColor(tColor(1,1,1,1));
     return;
 #endif

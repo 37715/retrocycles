@@ -5,6 +5,7 @@
 #include "rSDL.h"
 #include "rViewport.h"
 #include "rLightSettings.h"
+#include "rLightUI.h"
 #include "rClassicAudio.h"
 #include "rTexture.h"
 #include "uMenu.h"
@@ -121,6 +122,40 @@ void aaTestPresentationFrame() {
     if(now-started>45)std::exit(93);
     const char* mode=std::getenv("RETROCYCLES_SMOKE");if(!mode)return;
     if(std::string(mode)!="hud-readouts" && std::string(mode)!="menus" && std::string(mode)!="preset-menus" && std::string(mode)!="capture-presets" && std::string(mode)!="camera-live" && std::string(mode)!="hud-menus" && std::string(mode)!="help-menus" && std::string(mode)!="font-menus" && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
+    if(std::string(mode)=="brand") {
+        // Read the actual backbuffer at the home title and loading label.
+        auto lime=[](float left,float bottom,float right,float top) {
+            int width=int((right-left)*sr_screenWidth), height=int((top-bottom)*sr_screenHeight);
+            std::vector<unsigned char> pixels(width*height*3);
+            RenderEnd(true); glReadBuffer(GL_BACK); glPixelStorei(GL_PACK_ALIGNMENT,1);
+            glReadPixels(int(left*sr_screenWidth),int(bottom*sr_screenHeight),width,height,GL_RGB,GL_UNSIGNED_BYTE,pixels.data());
+            unsigned count=0;
+            for(size_t i=0;i<pixels.size();i+=3)
+                if(pixels[i]>120 && pixels[i+1]>120 && pixels[i+2]<pixels[i]*.82f) ++count;
+            return count;
+        };
+        static double first=0;
+        if(!step) {
+            if(now-started<1.5) return;
+            frame("home");
+            if(lime(0,.65f,.108f,.82f)<60 || lime(.08f,.42f,.26f,.60f)<10) std::exit(116);
+            first=now; ++step; return;
+        }
+        if(now-first<7.6) return;
+        frame("home-trail");
+        if(lime(0,.65f,.108f,.82f)<60) std::exit(117);
+        busy=true;
+        sr_LightLoadingBegin("connecting");
+        sr_LightPresentationFrameEnd();
+        sr_LightPresentation();
+        frame("connection");
+        if(lime(.20f,.41f,.70f,.60f)<10 || glGetError()!=GL_NO_ERROR) std::exit(118);
+        sr_LightLoadingCancel();
+        if(!sr_LightLoadingCanceled()) std::exit(119);
+        sr_LightLoadingEnd();
+        std::ofstream("brand-checks.txt")<<"PASS: home crest, focus, connection trail, cancellation and GL state\n";
+        std::exit(0);
+    }
     if(std::string(mode)=="scoreboard") {busy=true;aaTestTeamScoreboard();frame("scoreboard-teams");std::exit(0);}
     if(std::string(mode)=="browser") {
         busy=true;aaTestServerPointer();aaTestBrowser15();frame("browser");

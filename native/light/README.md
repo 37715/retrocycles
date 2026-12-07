@@ -19,11 +19,16 @@ There are no host/LAN, multiple-player or duplicate legacy menu routes.
 
 ## Run
 
+The home title uses the original RCL animation. Pale yellow marks the current
+menu choice, active search field and sort direction. The connection indicator
+traces the same right-angle turns. Windows menu animation preferences control
+motion inside the menus. The HUD, player colours and arena are unchanged.
+
 The executable uses the RCL crest. The running window shows the crest for 6.4 seconds,
 then animates the trail for 6.4 seconds and repeats. Windows may keep the static
 icon for pinned shortcuts or grouped taskbar buttons.
 
-Extract `retrocycles-classic-ui-preview-14.zip` into a fresh folder and run
+Extract `retrocycles-classic-ui-preview-16.zip` into a fresh folder and run
 `Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
 fresh profile to get the original defaults and first-run keyboard setup.
 The earlier preview is preserved on GitHub main and tag detached-preview-30.
@@ -130,11 +135,12 @@ The selected name/users/ping order applies within each group; score is removed.
 
 Discovery starts at the top, ordered by users. New replies keep the viewport at
 the top until you navigate deliberately; then your selected server is preserved.
+Click the search field or press / to type a server or player name. Scroll without losing focus.
 Sort and search changes return to the top. Back and refresh stay visible.
 
 ## Build
 
-The matching `retrocycles-classic-ui-source-14.zip` includes native sources,
+The matching `retrocycles-classic-ui-source-16.zip` includes native sources,
 assets and pinned dependency sources. Install Python 3 and Git. From
 `retrocycles-source/armagetronad`, run in PowerShell:
 

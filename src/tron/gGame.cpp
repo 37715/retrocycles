@@ -2096,7 +2096,17 @@ bool ConnectToServerCore(nServerInfoBase *server)
     o.SetTemplateParameter(1, server->GetName());
     o << "$network_connecting_to_server";
     con << o;
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    {
+        struct ConnectionDisplay {
+            ConnectionDisplay() { sr_LightLoadingBegin("connecting"); }
+            ~ConnectionDisplay() { sr_LightLoadingEnd(); }
+        } display;
+        error = server->Connect();
+    }
+#else
     error = server->Connect();
+#endif
 
     switch (error)
     {

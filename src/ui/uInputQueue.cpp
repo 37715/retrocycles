@@ -254,6 +254,12 @@ bool uInputScrambler::Scrambled()
 }
 
 bool su_GetSDLInput(SDL_Event &tEvent,REAL &time){
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    return su_GetSDLInput(tEvent,time,false);
+}
+
+bool su_GetSDLInput(SDL_Event &tEvent, REAL &time, bool textFocused) {
+#endif
     bool ret=false;
 
     // clear out data
@@ -298,6 +304,20 @@ bool su_GetSDLInput(SDL_Event &tEvent,REAL &time){
         EventArchiver< tRecordingBlock >::Archive( tEvent, time, ret );
 
 #ifndef DEDICATED
+#ifdef AA_LIGHT_EDITION
+    // Keep stock filtering for gameplay and ordinary menus. A focused text
+    // field can still use a printable keysym when SDL supplies no character.
+    if (ret && textFocused && tEvent.type==SDL_KEYDOWN) {
+        SDL_keysym &key=tEvent.key.keysym;
+        if (!key.unicode && key.sym>=SDLK_SPACE && key.sym<=SDLK_z &&
+            !(key.mod & (KMOD_CTRL|KMOD_ALT|KMOD_META))) {
+            key.unicode=static_cast<Uint16>(key.sym);
+            if (key.sym>=SDLK_a && key.sym<=SDLK_z &&
+                (bool(key.mod & KMOD_SHIFT) != bool(key.mod & KMOD_CAPS)))
+                key.unicode -= 'a'-'A';
+        }
+    }
+#endif
     // filter bogus events. Some keys cause key events with wrong keysyms.
     static unsigned short blockedScancode = 0xffff;
     static SDLKey blockedKeysym = SDLK_LAST;

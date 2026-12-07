@@ -36,6 +36,9 @@ void su_FetchAndStoreSDLInput();
 
 bool su_StoreSDLEvent(const SDL_Event &tEvent);    //!< stores an event so it will be returned by GetSDLInput() later
 bool su_GetSDLInput(SDL_Event &tEvent,REAL &time); //!< fetches an event
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+bool su_GetSDLInput(SDL_Event &event, REAL &time, bool textFocused);
+#endif
 
 //! have one object of this class around while processing input
 class uInputProcessGuard

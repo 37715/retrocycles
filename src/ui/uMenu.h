@@ -171,6 +171,9 @@ protected:
 
     //! called every frame before the menu is rendered
     virtual void OnRender();
+#if defined(AA_LIGHT_EDITION) && !defined(DEDICATED)
+    virtual bool WantsTextInput() const {return false;}
+#endif
 };
 
 

@@ -35,3 +35,7 @@ The opening frame supplies the static PNG and ICO. The animated half is sampled
 at 10 fps, with the original loop duration preserved. The native resources in
 native/classic-ui/branding are ready to build. To regenerate them on Windows
 run make-icons.ps1 -Gif <path-to-original-gif> from that folder.
+
+The home crest uses the same supplied GIF. In native/classic-ui/branding,
+make-menu-atlas.ps1 -Gif <path-to-original-gif> regenerates rcl-menu.png.
+The menu uses one 1024 by 1024 texture with 64 cells and no runtime GIF decoding.

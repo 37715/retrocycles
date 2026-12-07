@@ -142,6 +142,7 @@ class gServerMenu: public uMenu
     int totalServers_;
     double nextRefresh_;
 
+    bool WantsTextInput() const override {return searchFocused_;}
     void SortBy(int key);
     void ResetToTop();
     void InvalidateRows();
@@ -554,7 +555,7 @@ void gServerMenu::HandleEvent( SDL_Event event )
             const int before=selected;
             selected=std::max(0,std::min(items.Len()-1,selected+direction*3));
             yOffset-=rowSpacing*(selected-before);
-            searchFocused_=false;
+            // Scrolling results does not transfer keyboard focus.
             InvalidateRows();
             return;
         }
@@ -568,6 +569,7 @@ void gServerMenu::HandleEvent( SDL_Event event )
                 return;
             }
             if(x>=-.925f && x<=.925f && y>=.61f && y<=.70f) {
+                SDL_EnableUNICODE(1);
                 searchFocused_=true;
                 searchSelectAll_=false;
                 searchCursor_=search_.size();
@@ -613,6 +615,7 @@ void gServerMenu::HandleEvent( SDL_Event event )
         if((key.sym==SDLK_f && (key.mod & KMOD_CTRL)) || key.sym==SDLK_TAB ||
            (!searchFocused_ && key.sym==SDLK_SLASH)) {
             searchFocused_=!searchFocused_ || key.sym!=SDLK_TAB;
+            if(searchFocused_) SDL_EnableUNICODE(1);
             searchSelectAll_=key.sym==SDLK_f;
             searchCursor_=search_.size();
             return;
@@ -634,7 +637,8 @@ void gServerMenu::HandleEvent( SDL_Event event )
             if(key.sym==SDLK_LEFT) {if(searchCursor_) --searchCursor_;searchSelectAll_=false;return;}
             if(key.sym==SDLK_RIGHT) {if(searchCursor_<search_.size()) ++searchCursor_;searchSelectAll_=false;return;}
             const bool erase=key.sym==SDLK_BACKSPACE || key.sym==SDLK_DELETE;
-            const bool insert=key.unicode>=32 && key.unicode<256 && !(key.mod & (KMOD_CTRL|KMOD_ALT|KMOD_META));
+            const bool insert=!erase && key.unicode>=32 && key.unicode!=127 && key.unicode<256 &&
+                              !(key.mod & (KMOD_CTRL|KMOD_ALT|KMOD_META));
             if(erase || insert) {
                 if(searchSelectAll_) {search_.clear();searchCursor_=0;searchSelectAll_=false;}
                 else if(key.sym==SDLK_BACKSPACE && searchCursor_) search_.erase(--searchCursor_,1);
@@ -946,7 +950,7 @@ static void sg_BrowserText(REAL x,REAL y,REAL height,char const* value,REAL widt
 void gServerMenu::RenderChrome()
 {
     const REAL aspect=rTextField::AspectWidthMultiplier();
-    const tColor muted(.57f,.64f,.76f,1), ink(.88f,.91f,.97f,1), accent(.88f,.30f,.30f,1);
+    const tColor muted(.57f,.64f,.76f,1), ink(.88f,.91f,.97f,1), accent=sr_ClassicAccent();
     rTextField::SetBlendColor(tColor(1,1,1,1));
     rTextField::SetDefaultColor(muted);
     tString count;
@@ -961,7 +965,7 @@ void gServerMenu::RenderChrome()
 
     aaLightRect(-.925f*aspect,.61f,.925f*aspect,.70f,.035f,.045f,.075f);
     aaLightRect(-.925f*aspect,.61f,.925f*aspect,.613f,
-                searchFocused_ ? .88f : .16f,searchFocused_ ? .30f : .20f,searchFocused_ ? .30f : .29f);
+                searchFocused_ ? accent.r_ : .16f,searchFocused_ ? accent.g_ : .20f,searchFocused_ ? accent.b_ : .29f);
     rTextField::SetDefaultColor(search_.empty() ? muted : ink);
     const REAL searchHeight=.038f;
     std::string visible=search_;
@@ -976,7 +980,7 @@ void gServerMenu::RenderChrome()
     sg_BrowserText(-.89f,.655f,searchHeight,search_.empty() ? "search servers or players" : visible.c_str(),1.56f);
     if(searchFocused_ && !searchSelectAll_) {
         const REAL cursor=-.89f*aspect+sr_LightTextWidth(search_.substr(start,searchCursor_-start).c_str(),searchHeight);
-        aaLightRect(cursor,.638f,cursor+2.f/sr_screenWidth,.675f,.88f,.30f,.30f);
+        aaLightRect(cursor,.638f,cursor+2.f/sr_screenWidth,.675f,accent.r_,accent.g_,accent.b_);
     }
     rTextField::SetDefaultColor(muted);
     sg_BrowserText(.85f,.655f,.030f,search_.empty() ? "/" : "x",.05f);
@@ -988,7 +992,7 @@ void gServerMenu::RenderChrome()
         sg_BrowserText(x,.535f,.031f,label,.15f);
         if(active) {
             const REAL cx=(x+.153f)*aspect,cy=.535f,dy=sortAscending_ ? .006f : -.006f;
-            glDisable(GL_TEXTURE_2D);glColor4f(.88f,.30f,.30f,1);
+            glDisable(GL_TEXTURE_2D);glColor4f(accent.r_,accent.g_,accent.b_,1);
             BeginTriangles();glVertex2f(cx-.006f*aspect,cy-dy);glVertex2f(cx+.006f*aspect,cy-dy);glVertex2f(cx,cy+dy);RenderEnd(true);
         }
     };
@@ -1163,7 +1167,8 @@ void gServerMenuItem::Render(REAL x,REAL y,REAL alpha, bool selected)
     PointerBounds(-.925f*aspect,rowY-.039f,.925f*aspect,rowY+.039f);
     if(selected) {
         aaLightRect(pointerLeft,pointerBottom,pointerRight,pointerTop,.045f,.055f,.075f,alpha);
-        aaLightRect(pointerLeft,pointerBottom,pointerLeft+.003f*aspect,pointerTop,.65f,.70f,.80f,alpha);
+        const tColor accent=sr_ClassicAccent(alpha);
+        aaLightRect(pointerLeft,pointerBottom,pointerLeft+.003f*aspect,pointerTop,accent.r_,accent.g_,accent.b_,accent.a_);
     }
     rTextField::SetDefaultColor(tColor(.88f,.91f,.97f,alpha));
     rTextField::SetBlendColor(tColor(1,1,1,1));
@@ -1729,12 +1734,25 @@ void aaTestBrowser15() {
                     SDL_Event event={};event.type=SDL_KEYDOWN;event.key.keysym.sym=SDLK_DOWN;HandleEvent(event);
                     chosen=static_cast<gServerMenuItem*>(Item(TestSelected()))->GetServer();
                 } else if(phase==2) {
-                    discovered.emplace_back(new aaBrowserFixtureServer("late arrival",60,10));Update();
+                    discovered.emplace_back(new aaBrowserFixtureServer("late arrival Z",60,10));Update();
                     Check(!TestFollowsTop());
                     Check(static_cast<gServerMenuItem*>(Item(TestSelected()))->GetServer()==chosen);
                     SDL_Event event={};event.type=SDL_KEYDOWN;event.key.keysym.sym=SDLK_RIGHT;HandleEvent(event);
                     Check(TestFollowsTop() && TestSelected()==NumItems()-1 && TestOffset()==GetTop());
-                } else {Check(Item(NumItems()-1)->pointerValid);Exit();}
+                    // Exercise a real queued click and key in the same pump.
+                    // Some SDL 1.2 keydowns carry a symbol but no Unicode text.
+                    SDL_Event click={};click.type=SDL_MOUSEBUTTONDOWN;click.button.button=SDL_BUTTON_LEFT;
+                    click.button.x=sr_screenWidth/2;click.button.y=int(.1725f*sr_screenHeight);
+                    Check(SDL_PushEvent(&click)==0);
+                    click.type=SDL_MOUSEBUTTONUP;Check(SDL_PushEvent(&click)==0);
+                    SDL_Event letter={};letter.type=SDL_KEYDOWN;letter.key.state=SDL_PRESSED;
+                    letter.key.keysym.sym=SDLK_z;Check(SDL_PushEvent(&letter)==0);
+                    letter.type=SDL_KEYUP;letter.key.state=SDL_RELEASED;Check(SDL_PushEvent(&letter)==0);
+                } else {
+                    Check(TestSearchFocused() && HasSearch() && TestVisible()==1);
+                    Check(static_cast<gServerMenuItem*>(Item(TestSelected()))->GetServer()==discovered.back().get());
+                    Exit();
+                }
                 ++phase;
             }
         public: DiscoveryMenu():gServerMenu("discovery regression") {}
@@ -1861,6 +1879,19 @@ void aaTestBrowser15() {
         require(!sg_BrowserIsFavorite(starred) && !browser.TestExited());
         sg_browserFavorites="";servers[8]->SetStatus(0);
         key(SDLK_RIGHT);
+
+        // Filtering must survive scrolling and a live list refresh. Exercise
+        // the printable 'r' shortcut and SDL's DEL character as real input.
+        click(-.4f,.655f);type("fo");
+        SDL_Event scroll={};scroll.type=SDL_MOUSEBUTTONDOWN;scroll.button.button=SDL_BUTTON_WHEELDOWN;
+        browser.HandleEvent(scroll);
+        scroll.type=SDL_MOUSEBUTTONUP;browser.HandleEvent(scroll);
+        browser.Update();require(browser.TestSearchFocused());
+        key(SDLK_r,'r');key(SDLK_ESCAPE);
+        require(!browser.HasSearch() && browser.TestSearchFocused());
+        type("pastexl");key(SDLK_LEFT);key(SDLK_LEFT);key(SDLK_DELETE,127);
+        require(browser.TestVisible()==1 && top()==servers.front().get());
+        key(SDLK_ESCAPE);
 
         click(-.4f,.655f);require(browser.TestSearchFocused());type("pREVIEW15");
         require(browser.TestVisible()==22);

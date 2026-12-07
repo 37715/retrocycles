@@ -7,6 +7,9 @@
 #include "uLightMath.h"
 #include "rLightFont.h"
 
+// Sampled from the RCL crest. Keep team, gameplay and warning colours separate.
+inline tColor sr_ClassicAccent(float alpha=1) { return tColor(.88f,.914f,.51f,alpha); }
+
 // Player colours are used exactly as supplied by the stock game.
 inline void aaLightPastel(float&,float&,float&) {}
 

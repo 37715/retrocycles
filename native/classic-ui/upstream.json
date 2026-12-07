@@ -5,6 +5,8 @@
     "src/ui/uMenu.cpp",
     "src/ui/uMenu.h",
     "src/ui/uInput.cpp",
+    "src/ui/uInputQueue.cpp",
+    "src/ui/uInputQueue.h",
     "src/render/rFont.cpp",
     "src/render/rFont.h",
     "src/render/rSysdep.cpp",
