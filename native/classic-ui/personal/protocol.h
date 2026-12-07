@@ -133,8 +133,8 @@ inline Board board(const std::vector<Row>& rows) {
     for(size_t i=1;i<rows.size();++i) {
         const auto& row=rows[i];
         if(row.size()>=2 && row[0]!="player") {
-            auto player=std::find_if(data.players.begin(),data.players.end(),[&](const Player& p){return p.slug==row[1];});
-            if(player!=data.players.end() && statsRow(row,player->stats))continue;
+            auto player=std::find_if(data.players.rbegin(),data.players.rend(),[&](const Player& p){return p.slug==row[1];});
+            if(player!=data.players.rend() && statsRow(row,player->stats))continue;
             throw std::runtime_error("invalid player detail");
         }
         if(row.size()!=7||row[0]!="player"||data.players.size()>=10)throw std::runtime_error("invalid player");

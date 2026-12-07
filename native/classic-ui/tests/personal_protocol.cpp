@@ -40,5 +40,7 @@ int main() {
     rejects([&]{snapshot(parse(body+"places\ttst\t-1,2\n"));});
     rejects([&]{snapshot(parse(body+"form\ttst\t0,\n"));});
     rejects([]{board(parse("RCLHUB1\nboard\ttst\t0\t1\t2026\nform\tunknown\t1\n"));});
+    auto shared=board(parse("RCLHUB1\nboard\ttst\t0\t2\t2026\nplayer\t1\tPlayer\tp\tGold\t50\t10\nform\tp\t1\nplayer\t2\tPlayer\tp\tGold\t40\t20\nform\tp\t2\n"));
+    assert(shared.players[0].stats.form[0]==1&&shared.players[1].stats.form[0]==2);
     std::cout<<"PASS: bounded profile/leaderboard protocol, missing vs zero stats, encoding and malformed input rejection\n";
 }

@@ -67,6 +67,18 @@ std::string display(std::string value) {
     }
     return value;
 }
+std::string inputUtf8(const char* input) {
+    std::string value=input;
+#ifdef _WIN32
+    const int count=MultiByteToWideChar(28591,0,value.data(),int(value.size()),nullptr,0);
+    if(count>0) {
+        std::wstring wide(count,0);MultiByteToWideChar(28591,0,value.data(),int(value.size()),&wide[0],count);
+        const int bytes=WideCharToMultiByte(CP_UTF8,0,wide.data(),count,nullptr,0,nullptr,nullptr);
+        if(bytes>0) {value.resize(bytes);WideCharToMultiByte(CP_UTF8,0,wide.data(),count,&value[0],bytes,nullptr,nullptr);}
+    }
+#endif
+    return value;
+}
 void text(float x,float y,float height,std::string value,float width=1.1f,bool muted=false,bool accent=false) {
     value=display(value);sr_LightFitText(value.c_str(),height,width);
     rTextField::SetDefaultColor(accent?sr_ClassicAccent():muted?tColor(.56f,.62f,.68f,1):tColor(.9f,.93f,.96f,1));
@@ -80,6 +92,7 @@ tColor tierColor(const std::string& tier) {
 }
 const tColor green(.31f,.91f,.61f),red(1,.33f,.44f),muted(.52f,.59f,.65f),white(.91f,.94f,.96f);
 void ink(float x,float y,float height,std::string value,float width,const tColor& c=white) {
+    height=std::max(height,28.f/sr_screenHeight);
     value=display(value);sr_LightFitText(value.c_str(),height,width);rTextField::SetDefaultColor(c);
     rTextField::SetBlendColor(tColor(1,1,1,1));DisplayTextAutoWidth(x,y,value.c_str(),height,-1);RenderEnd(true);
 }
@@ -173,12 +186,12 @@ public:
     explicit DataMenu(const char* title):uMenu(tOutput(title),false) {SetPlainBackground();}
     void OnRender() override {service().tick();}
 };
-void chooseMode(Page page) {
+void chooseMode(Page page,const std::string& slug={}) {
     DataMenu menu(page==History?"match history":"leaderboards");
     uMenuItemExit back(&menu,tOutput("back"));
-    ActionRow fort(menu,labels[2],[page]{openPage(page,2);});
-    ActionRow sumo(menu,labels[1],[page]{openPage(page,1);});
-    ActionRow tst(menu,labels[0],[page]{openPage(page,0);});
+    ActionRow fort(menu,labels[2],[page,slug]{openPage(page,2,slug);});
+    ActionRow sumo(menu,labels[1],[page,slug]{openPage(page,1,slug);});
+    ActionRow tst(menu,labels[0],[page,slug]{openPage(page,0,slug);});
     menu.Enter();
 }
 struct Button {float left,bottom,right,top;std::function<void()> activate;};
@@ -203,8 +216,9 @@ class PersonalMenu:public uMenu {
         buttons.push_back({l,b,r,t,std::move(action)});return focused;
     }
     void button(float x,float y,float width,const std::string& label,std::function<void()> action,bool primary=false) {
-        const bool focused=hit(x,y-.045f,x+width,y+.045f,std::move(action));
-        panel(x,y-.045f,x+width,y+.045f,primary?sr_ClassicAccent():tColor(.24f,.29f,.33f),focused);
+        const float halfHeight=std::max(.045f,32.f/sr_screenHeight);
+        const bool focused=hit(x,y-halfHeight,x+width,y+halfHeight,std::move(action));
+        panel(x,y-halfHeight,x+width,y+halfHeight,primary?sr_ClassicAccent():tColor(.24f,.29f,.33f),focused);
         ink(x+.025f,y,.039f,label,width-.07f,focused||primary?sr_ClassicAccent():white);
     }
     void heading(const std::string& title,const std::string& sub) {
@@ -254,7 +268,7 @@ class PersonalMenu:public uMenu {
         }
     }
     void overview() {
-        heading(profile().name,"player profile  /  "+std::to_string(profile().year?profile().year:2026)+" season");
+        heading(profile().name,"player profile  /  "+(profile().year?std::to_string(profile().year):"current")+" season");
         flag(profile().flag,.72f,.84f,.067f);
         rankCards();
         section(-.87f,-.17f,"recent results / team sumo",1.08f);
@@ -269,9 +283,7 @@ class PersonalMenu:public uMenu {
             ink(.30f,-.46f,.032f,profile().honours.front().date,.53f,muted);
         } else ink(.30f,-.40f,.034f,profile().honoursState=="ready"?"no recorded titles":"honours unavailable",.53f,muted);
         button(.28f,-.56f,.59f,"view honours  >",[this]{openPage(Honours,0,slug);});
-        button(-.87f,-.73f,.42f,"match history",[]{chooseMode(History);});
-        // A public profile retains its own identity when opening history.
-        if(!slug.empty())buttons.back().activate=[this]{openPage(History,selectedMode,slug);};
+        button(-.87f,-.73f,.42f,"match history",[this]{chooseMode(History,slug);});
         button(-.41f,-.73f,.40f,"leaderboards",[]{chooseMode(Leaderboard);});
         button(.03f,-.73f,.40f,"website profile",[this]{if(!openProfileWebsite(profile().slug))data.message="could not open your browser.";});
         if(slug.empty())button(.47f,-.73f,.40f,"sign out",[this]{data.signOut();});
@@ -313,8 +325,15 @@ class PersonalMenu:public uMenu {
         ink(-.83f,-.20f,.036f,s.form.empty()?"no recorded rating changes":signedValue(change)+" RP across "+std::to_string(s.form.size())+" recorded changes",1.01f,s.form.empty()?muted:deltaColor(change));
         section(.26f,.15f,"results distribution",.61f);
         distribution(s,.28f,.015f,.57f,.035f);
-        ink(.28f,-.07f,.037f,fmt(s.wins)+" wins  /  "+fmt(s.losses)+" losses",.57f);
-        ink(.28f,-.16f,.033f,"net points / match  "+fmt(s.net,1),.57f,muted);
+        if(s.places.size()>=4) {
+            const tColor colors[]={green,tColor(1,.81f,.30f),tColor(1,.55f,.23f),red};
+            for(int i=0;i<4;++i) {
+                const float x=.28f+(i%2)*.29f,y=-.06f-(i/2)*.065f;
+                const double value=i==3?std::accumulate(s.places.begin()+3,s.places.end(),0.0):s.places[i];
+                ink(x,y,.033f,std::string(i==0?"1st  ":i==1?"2nd  ":i==2?"3rd  ":"4th+  ")+fmt(std::to_string(value)),.27f,colors[i]);
+            }
+        } else ink(.28f,-.07f,.037f,fmt(s.wins)+" wins  /  "+fmt(s.losses)+" losses",.57f);
+        ink(.28f,-.21f,.031f,"net points / match  "+fmt(s.net,1),.57f,muted);
         section(-.87f,-.30f,"recent matches",1.74f);
         const auto rows=matches();
         for(int i=0;i<std::min(2,int(rows.size()));++i)matchCard(rows[i],-.42f-i*.13f,-.87f,1.74f);
@@ -325,7 +344,7 @@ class PersonalMenu:public uMenu {
         else if(!s.career.empty())ink(.23f,-.70f,.032f,fmt(s.career)+" career matches",.63f,muted);
     }
     void honoursView() {
-        heading("tournament honours",profile().name+"  /  "+std::to_string(profile().honourCount)+" recorded titles");
+        heading("tournament honours",profile().name+"  /  "+(profile().honoursState=="ready"?std::to_string(profile().honourCount)+" recorded titles"+(profile().honourCount>int(profile().honours.size())?" / latest "+std::to_string(profile().honours.size()):""):"honours unavailable"));
         if(profile().honours.empty()) {ink(-.84f,.44f,.045f,profile().honoursState=="ready"?"no recorded tournament titles":"honours temporarily unavailable",1.65f,muted);return;}
         const int limit=6,offset=historyPage*limit;
         for(int i=0;i<limit&&offset+i<int(profile().honours.size());++i) {
@@ -341,14 +360,14 @@ class PersonalMenu:public uMenu {
         ink(-.28f,-.73f,.033f,"page "+std::to_string(historyPage+1)+" / "+std::to_string((profile().honours.size()+5)/6),.56f,muted);
     }
     void findPlayer() {
-        DataMenu menu("find player");tString value(search.c_str());
+        DataMenu menu("find player");tString value(display(search).c_str());
         ActionRow back(menu,"cancel",[&]{menu.Exit();});
-        ActionRow apply(menu,"search",[&]{search=value;boardPage=0;data.requestBoard(modes[selectedMode],0,search);menu.Exit();});
+        ActionRow apply(menu,"search",[&]{search=inputUtf8(value);boardPage=0;data.requestBoard(modes[selectedMode],0,search);menu.Exit();});
         uMenuItemString field(&menu,tOutput("player name"),tOutput("search the public leaderboard"),value,80);
         menu.Enter();
     }
     void boardView() {
-        heading(labels[selectedMode],"leaderboard  /  "+std::to_string(data.leaderboard.year?data.leaderboard.year:2026)+" season  /  ranked players");
+        heading(labels[selectedMode],"leaderboard  /  "+(data.leaderboard.year?std::to_string(data.leaderboard.year):"current")+" season  /  ranked players");
         button(-.87f,.56f,.36f,"find player",[this]{findPlayer();});
         if(!search.empty())button(-.47f,.56f,.45f,"clear: "+search,[this]{search.clear();boardPage=0;data.requestBoard(modes[selectedMode],0);});
         ink(.20f,.56f,.034f,std::to_string(data.leaderboard.total)+" players  /  select a row to view profile",.67f,muted);
@@ -363,10 +382,14 @@ class PersonalMenu:public uMenu {
             const auto& s=player.stats;const auto c=tierColor(s.tier);
             const bool own=data.connected&&player.slug==data.profile.slug;
             const bool focused=hit(-.87f,y-.048f,.87f,y+.048f,[this,player]{openPage(Profile,selectedMode,player.slug);});
-            panel(-.87f,y-.048f,.87f,y+.048f,c,focused);fill(-.87f,y-.048f,-.864f,y+.048f,c,.8f);
+            // As on the hub, colour lives in the surface and rank artwork;
+            // reserve an outline for the row that actually has input focus.
+            if(focused)panel(-.87f,y-.048f,.87f,y+.048f,c,true);
+            else fill(-.87f,y-.048f,.87f,y+.048f,tColor(.045f+c.r_*.07f,.055f+c.g_*.07f,.065f+c.b_*.07f));
+            fill(-.87f,y-.048f,-.864f,y+.048f,c,.8f);
             ink(-.845f,y,.044f,player.position,.10f,!player.position.empty()&&number(player.position)<=3?tierColor(number(player.position)==1?"gold":number(player.position)==2?"silver":"bronze"):muted);
             rankBadge(s.tier,-.69f,y,.105f);
-            flag(s.flag,-.605f,y+.012f,.032f);
+            flag(s.flag,-.605f,y+.012f,.040f);
             const float nameX=s.flag.empty()?-.605f:-.55f;
             ink(nameX,y+.017f,.042f,player.name,.46f-(nameX+.605f),own?sr_ClassicAccent():white);
             ink(-.605f,y-.024f,.028f,player.rank+(own?" / you":""),.50f,c);
