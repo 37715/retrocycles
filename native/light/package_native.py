@@ -5,7 +5,7 @@ from build_native import ROOT, WORK, BIN, stage
 
 SYSTEM={'kernel32.dll','user32.dll','gdi32.dll','shell32.dll','winmm.dll','advapi32.dll',
         'msvcrt.dll','ole32.dll','oleaut32.dll','imm32.dll','version.dll','wsock32.dll',
-        'ws2_32.dll','opengl32.dll','glu32.dll','comdlg32.dll','comctl32.dll','setupapi.dll','dwrite.dll'}
+        'ws2_32.dll','opengl32.dll','glu32.dll','comdlg32.dll','comctl32.dll','setupapi.dll','dwrite.dll','winhttp.dll'}
 
 def validate_release(build, variant, source_root=ROOT):
     """Bind the packaged executable and assets to one clean source revision."""

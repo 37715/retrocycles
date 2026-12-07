@@ -101,6 +101,31 @@ updates and release promotion are separate work.
 The workflow must first be pushed to GitHub before it can run. The first hosted
 Windows build remains unverified until a run completes successfully.
 
+## Personal hub checks
+
+The native profile protocol has a standalone test, also run by Windows CI:
+
+```powershell
+python native/classic-ui/tests/test_personal_protocol.py --cxx ..\toolchain\w64devkit\bin\g++.exe
+```
+
+The Light build links the Windows WinHTTP system library and stages the actual
+RCL rank artwork under `personal-ranks/`. The backend is provided by the separate
+dashboard repository; see its `docs/CLIENT_PERSONAL_HUB.md` for migration, protocol
+and deployment. No backend secrets are needed to build or package the client.
+
+After extracting a test build, test the account icon from every screen. Approve
+only when the website code matches the game. Verify profile/ranks/history against
+the website, guest leaderboard access, mode/page navigation, missing-data states,
+restart persistence and sign-out. Check physical mouse input, keyboard focus and
+small-window layout. Never use a smoke build to validate real account linking:
+`AA_TEST_DRIVER` deliberately disables network, browser and credential operations.
+
+The menu's account connection is distinct from legacy player/game-server login.
+It reads profile information only; joining the ranked queue from the client is
+not part of this integration. This feature does not alter gameplay acceptance
+requirements in HANDOFF.md.
+
 ## Existing-machine shortcut
 
 This workspace reuses a compiler outside the checkout. From the active repository:

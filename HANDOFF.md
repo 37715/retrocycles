@@ -34,6 +34,45 @@ The RCL workspace checkout is `/data/rcl/retrocycles`; build workflow work is on
 
 The preview 18 gameplay/UI acceptance gates below still apply unchanged.
 
+## Personal hub integration — RCL-491, source implemented, Windows acceptance pending
+
+Work is on `rcl/personal-hub`, based on `rcl/windows-build-workflow`. It adds the
+requested top-right account control, personal home with rank artwork and recent
+result cards, profile, paginated recent history and public leaderboards. Mode
+tabs cover team sumo, sumobar and fortress. Existing play/settings/help callbacks
+and the in-game pause menu are preserved.
+
+Sign-in opens the existing RCL website account flow. The player compares an
+eight-character code and approves a read-only profile connection. Windows
+Credential Manager stores the 30-day bearer; the game never receives the user's
+password. Requests run on a bounded worker, and the service is ticked only by
+the main menu. No new queue membership or game-server authentication is added.
+The nine rank images are exact dashboard assets with recorded provenance.
+
+The companion dashboard work is tracked in
+[RCL-491](https://linear.app/retrocyclesleague/issue/RCL-491), with runbook
+`docs/CLIENT_PERSONAL_HUB.md` in the dashboard repository. Its migration and
+`/api/client/v1/*` routes must be deployed before native sign-in can work.
+Publication is currently blocked by the production disk guard (19 GiB free,
+20 GiB required); the normal retention dry run found no cleanup candidates.
+Fortress history remains explicitly unsupported. Recent history currently
+includes up to twelve matches per supported mode. The original font's Latin-1
+coverage remains: unsupported Unicode glyphs display as `?`, while wire identity
+and profile links keep UTF-8.
+
+Passed on Linux: twenty backend tests including real disposable PostgreSQL
+approval/redeem/revoke races; native protocol tests; actual engine-header syntax
+checks for the menu and non-Windows service; upstream boundary (359 byte-identical
+files, no unexpected mismatch); seven packaging tests; workflow validation.
+Dashboard typecheck reports existing errors in tournament fleet/branding and
+substitute-queue tests, with none in the personal-hub additions.
+
+**Not a released or Windows-validated build.** The hosted workflow has not run
+and this host has no Windows runtime. Test real mouse/keyboard focus, windowed
+and fullscreen layouts at 800×600 and 1920×1080, sign-in/cancel/expiry/sign-out,
+restart persistence, data outages and mode/page changes before acceptance.
+The earlier search, queued-turn and replay acceptance gates below still apply.
+
 ## 1. Queued turns — reproduced, local correction, online confirmation pending
 
 The user compares against **Retrocycles through Steam**. Reproduction on a mazing server: right, triple-left, right, double-left, right (`RLLLRLLR`). Their first spaced attempt completed the shape; starting the second square while previous turns were pending spiralled into self-death.

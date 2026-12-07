@@ -60,6 +60,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Turn precision regression failed' }
           python native/classic-ui/tests/test_menu_replay.py --cxx $compiler
           if ($LASTEXITCODE -ne 0) { throw 'Menu replay regression failed' }
+          python native/classic-ui/tests/test_personal_protocol.py --cxx $compiler
+          if ($LASTEXITCODE -ne 0) { throw 'Personal profile protocol regression failed' }
 
       - name: Build release client
         run: ./native/light/build.ps1 -Variant Light
@@ -101,7 +103,7 @@ jobs:
           Source: $env:GITHUB_SHA
           Run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID
           Automated test build; preview 18 is not an accepted release.
-          Native search clicking, online turn parity and replay appearance still need manual verification.
+          Personal hub sign-in/layout, native search clicking, online turns and replay still need manual verification.
           Extract the runtime ZIP and use Launch.cmd to keep an isolated profile.
           "@ | Set-Content ../release/TEST-BUILD.txt
           @"
@@ -109,7 +111,7 @@ jobs:
 
           Download the windows-client artifact below. It contains the runtime and source ZIPs, SHA256SUMS.txt and build-manifest.json.
 
-          This is an automated test build. Native search clicks, online turns and replay appearance remain manual acceptance gates.
+          This is an automated test build. Personal hub sign-in/layout, native search clicks, online turns and replay appearance remain manual acceptance gates.
           "@ | Add-Content $env:GITHUB_STEP_SUMMARY
 
       - name: Upload test packages

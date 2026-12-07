@@ -1,0 +1,32 @@
+#ifndef RCL_PERSONAL_SERVICE_H
+#define RCL_PERSONAL_SERVICE_H
+#include "protocol.h"
+#include <future>
+#include <chrono>
+
+namespace rclPersonal {
+struct Reply {int status=0;std::string body;};
+class Service {
+    std::string token,requestId,requestSecret,revoke,job,requestedMode="tst";
+    int requestedPage=0,generation=0,jobGeneration=0;
+    bool initialized=false,wantStart=false,wantBoard=false,sessionOnly=false;
+    std::future<Reply> pending;
+    std::chrono::steady_clock::time_point nextProfile{},nextPoll{},deadline{};
+    void launch(const std::string& kind,const std::string& method,const std::string& path,const std::string& body={},const std::string& credential={});
+public:
+    Snapshot profile;
+    Board leaderboard;
+    std::string message,code,boardError;
+    bool connected=false,connecting=false,profileLoading=false,boardLoading=false;
+    void tick(); // Called only by the personal menu, never the driving loop.
+    void signIn();
+    void signOut();
+    void cancel();
+    void refresh();
+    void requestBoard(const std::string& mode,int page);
+};
+Service& service();
+bool openAccountWebsite(const std::string& id={});
+bool openProfileWebsite(const std::string& slug);
+}
+#endif
