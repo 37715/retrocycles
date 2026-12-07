@@ -62,6 +62,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef DEDICATED
 #include "rRender.h"
 #include "rSDL.h"
+#if defined(AA_LIGHT_EDITION) && defined(_WIN32)
+#include <SDL_syswm.h>
+#endif
 #endif
 
 // data structure for command line parsing
@@ -553,9 +556,39 @@ int filter(const SDL_Event *tEvent){
 //from game.C
 void Update_netPlayer();
 
+#if defined(AA_LIGHT_EDITION) && defined(_WIN32) && !defined(DEDICATED)
+static void sg_SetWindowIcons()
+{
+    SDL_SysWMinfo info = {};
+    SDL_VERSION(&info.version);
+    if (SDL_GetWMInfo(&info) <= 0 || !info.window) return;
+
+    // SDL can recreate its window during a mode change. Reuse both native
+    // sizes for the lifetime of the client, without SDL's indexed conversion.
+    struct WindowIcons {
+        HICON small, large;
+        static HICON load(int width, int height) {
+            return static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), L"SDL_app",
+                IMAGE_ICON, GetSystemMetrics(width), GetSystemMetrics(height), LR_DEFAULTCOLOR));
+        }
+        WindowIcons(): small(load(SM_CXSMICON, SM_CYSMICON)), large(load(SM_CXICON, SM_CYICON)) {}
+        ~WindowIcons() {
+            if (small) DestroyIcon(small);
+            if (large) DestroyIcon(large);
+        }
+    };
+    static WindowIcons icons;
+    if (icons.small) SendMessageW(info.window, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(icons.small));
+    if (icons.large) SendMessageW(info.window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(icons.large));
+}
+static rCallbackAfterScreenModeChange sg_WindowIconsAfterDisplay(&sg_SetWindowIcons);
+#endif
+
 void sg_SetIcon()
 {
-#ifndef DEDICATED
+#if defined(AA_LIGHT_EDITION) && defined(_WIN32) && !defined(DEDICATED)
+    sg_SetWindowIcons();
+#elif !defined(DEDICATED)
     rSurface tex( "textures/icon.png" );
     //    SDL_Surface *tex=IMG_Load( tDirectories::Data().GetReadPath( "textures/icon.png" ) );
 

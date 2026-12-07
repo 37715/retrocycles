@@ -17,8 +17,8 @@ BIN = WORK / 'toolchain/w64devkit/bin'
 DEPS = WORK / 'native-deps'
 
 
-def run(argv, log=None):
-    result = subprocess.run([str(x) for x in argv], capture_output=True, text=True, errors='replace')
+def run(argv, log=None, cwd=None):
+    result = subprocess.run([str(x) for x in argv], cwd=cwd, capture_output=True, text=True, errors='replace')
     if log:
         log.write_text(result.stdout + result.stderr, encoding='utf-8')
     if result.returncode:
@@ -123,6 +123,13 @@ def build_project(name, variant, debug=False, smoke=False):
             if x.get('library'):
                 lib = x.get('library')
                 libraries.append(str(resolve(lib)) if ('/' in lib or '\\' in lib) else '-l' + lib.removeprefix('lib').removesuffix('.a'))
+        if name == 'Armagetron' and variant == 'Light':
+            branding = ROOT / 'native/classic-ui/branding'
+            resource = obj_dir / 'retrocycles-icon.o'
+            # windres passes input paths to a preprocessor which splits on spaces.
+            run([BIN / 'windres.exe', '-i', 'retrocycles.rc', '-O', 'coff', '-o', resource],
+                obj_dir / 'icon.log', cwd=branding)
+            objects.append(resource)
         cmd = [BIN / 'g++.exe', *objects, '-o', output, '-static-libgcc', '-static-libstdc++']
         if output_type == '3':
             cmd += ['-shared', '-Wl,--out-implib,' + str(DEPS / ('lib' + name + '.a'))]

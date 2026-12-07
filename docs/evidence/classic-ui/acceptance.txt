@@ -1,5 +1,5 @@
-retrocycles competitive - classic UI preview 09
-Verified 2026-12-01 on Windows, native x86 SDL 1.2/OpenGL build.
+retrocycles competitive - classic UI preview 10
+Windows icon and release verified 2026-12-07 on Windows, native x86 SDL 1.2/OpenGL build.
 
 BASELINE
 Official Armagetron Advanced v0.2.9.3.1, commit
@@ -12,6 +12,9 @@ Original world assets and gameplay defaults remain unchanged. Optional user
 imports and presets modify only this client's profile after selection.
 
 PASSED
+- Windows icon checked on the extracted release with verify_windows_icon.py.
+  All 13 executable sizes match the ICO. Both small and large window icons
+  match the artwork via WM_GETICON. Earlier checks below cover the existing UI.
 - Navigation: play/online/practice, player controls, visuals (display, camera
   setup, graphics, import settings), one modern/legacy/off sound choice; lowercase labels, consistent back actions, menu pause title,
   one team menu, resume and leave-match-last; no host/LAN or legacy menu loops.
