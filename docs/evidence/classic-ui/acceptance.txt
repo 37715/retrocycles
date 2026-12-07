@@ -1,4 +1,4 @@
-retrocycles competitive - classic UI preview 14
+retrocycles competitive - classic UI preview 15
 Windows icon and release verified 2026-12-07 on Windows, native x86 SDL 1.2/OpenGL build.
 
 BASELINE
@@ -13,7 +13,8 @@ imports and presets modify only this client's profile after selection.
 
 PASSED
 - Windows icon checked on the extracted release with verify_windows_icon.py.
-  All 13 executable sizes match the opening ICO. Both window icons animated
+  All 13 executable sizes match the opening ICO. The 16 to 64 px icons pass
+  the minimum lettering coverage check. Both window icons animated
   and returned to the opening artwork during 15 seconds of WM_GETICON samples.
   Windows controls how pinned and grouped buttons display the icon.
   Earlier checks below cover the existing UI.

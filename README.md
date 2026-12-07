@@ -19,11 +19,12 @@ There are no host/LAN, multiple-player or duplicate legacy menu routes.
 
 ## Run
 
-The executable uses the RCL crest. The running window shows the crest for 6.4 seconds,
+Icons through 64 px use larger RCL lettering and a simplified trail. Larger icons
+keep the full crest. The running window shows the crest for 6.4 seconds,
 then animates the trail for 6.4 seconds and repeats. Windows may keep the static
 icon for pinned shortcuts or grouped taskbar buttons.
 
-Extract `retrocycles-classic-ui-preview-14.zip` into a fresh folder and run
+Extract `retrocycles-classic-ui-preview-15.zip` into a fresh folder and run
 `Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
 fresh profile to get the original defaults and first-run keyboard setup.
 The earlier preview is preserved on GitHub main and tag detached-preview-30.
@@ -134,7 +135,7 @@ Sort and search changes return to the top. Back and refresh stay visible.
 
 ## Build
 
-The matching `retrocycles-classic-ui-source-14.zip` includes native sources,
+The matching `retrocycles-classic-ui-source-15.zip` includes native sources,
 assets and pinned dependency sources. Install Python 3 and Git. From
 `retrocycles-source/armagetronad`, run in PowerShell:
 
