@@ -66,6 +66,10 @@ checks for the menu and non-Windows service; upstream boundary (359 byte-identic
 files, no unexpected mismatch); seven packaging tests; workflow validation.
 Dashboard typecheck reports existing errors in tournament fleet/branding and
 substitute-queue tests, with none in the personal-hub additions.
+The companion dashboard production build and local endpoint checks passed.
+Sumobar's first uncached request exceeded the response bound; a retry returned
+data. The native menu automatically retries failed board reads after fifteen
+seconds and keeps the refresh control available.
 
 **Not a released or Windows-validated build.** The hosted workflow has not run
 and this host has no Windows runtime. Test real mouse/keyboard focus, windowed
