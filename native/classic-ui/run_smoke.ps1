@@ -1,22 +1,22 @@
-param([string]$Name='classic-menu',[string]$Mode='menus',[switch]$Reuse)
+param([string]$Name='classic-menu',[string]$Mode='menus',[switch]$Reuse,[int]$Width=1280,[int]$Height=800)
 $ErrorActionPreference='Stop'
 $workspace=Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent
 $stage=Join-Path $workspace 'native-build/LightSmoke'
 $dest=Join-Path $workspace "native-evidence/$Name"
 New-Item -ItemType Directory -Force -Path (Join-Path $dest 'var') | Out-Null
-$config=@'
+$config=@"
 INCLUDE default.cfg
 FIRST_USE 0
 FULLSCREEN 0
-CUSTOM_SCREEN_WIDTH 1280
-CUSTOM_SCREEN_HEIGHT 720
+CUSTOM_SCREEN_WIDTH $Width
+CUSTOM_SCREEN_HEIGHT $Height
 ARMAGETRON_WINDOWSIZE 8
-ARMAGETRON_WINDOWSIZE_W 1280
-ARMAGETRON_WINDOWSIZE_H 800
+ARMAGETRON_WINDOWSIZE_W $Width
+ARMAGETRON_WINDOWSIZE_H $Height
 PLAYER_1 detach
 INCLUDE keys_cursor.cfg
 SP_NUM_AIS 4
-'@
+"@
 if(!$Reuse) {
  Set-Content -LiteralPath (Join-Path $dest 'user.cfg') -Value $config
  Set-Content -LiteralPath (Join-Path $dest 'var/user.cfg') -Value $config

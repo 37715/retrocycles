@@ -123,12 +123,21 @@ jobs:
           compression-level: 0
           retention-days: 14
 
+      - name: Build isolated menu smoke executable
+        run: ./native/light/build.ps1 -Variant Light -Smoke
+
+      - name: Capture personal menu navigation at two resolutions
+        run: |
+          ./native/classic-ui/run_smoke.ps1 -Name personal-800 -Mode personal -Width 800 -Height 600
+          ./native/classic-ui/run_smoke.ps1 -Name personal-1920 -Mode personal -Width 1920 -Height 1080
+
       - name: Retain build and regression diagnostics
         if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows-client-diagnostics-${{ github.sha }}
           path: |
+            native-evidence/
             checks/
             native-build/**/*.log
             native-build/**/build-manifest.json

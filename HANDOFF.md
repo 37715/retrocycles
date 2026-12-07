@@ -34,48 +34,33 @@ The RCL workspace checkout is `/data/rcl/retrocycles`; build workflow work is on
 
 The preview 18 gameplay/UI acceptance gates below still apply unchanged.
 
-## Personal hub integration — RCL-491, source implemented, Windows acceptance pending
+## Personal hub revision — RCL-491
 
-Work is on `rcl/personal-hub`, based on `rcl/windows-build-workflow`. It adds the
-requested top-right account control, personal home with rank artwork and recent
-result cards, profile, paginated recent history and public leaderboards. Mode
-tabs cover team sumo, sumobar and fortress. Existing play/settings/help callbacks
-and the in-game pause menu are preserved.
+PR: https://github.com/37715/retrocycles/pull/5 (fork branch `rcl/personal-hub`).
+The first Windows CI build of commit `3dc2fab3` passed. User acceptance rejected
+that version's sidebar, tabs and hand-drawn account icon, and found live API 404s.
 
-Sign-in opens the existing RCL website account flow. The player compares an
-eight-character code and approves a read-only profile connection. Windows
-Credential Manager stores the 30-day bearer; the game never receives the user's
-password. Requests run on a bounded worker, and the service is ticked only by
-the main menu. No new queue membership or game-server authentication is added.
-The nine rank images are exact dashboard assets with recorded provenance.
+The revision restores the original `uMenu` home renderer, Manrope wordmark,
+replay artwork, row sizing and subtle focus. Profile, leaderboard mode selection,
+each leaderboard, history mode selection and each history are distinct menus
+with nested Back navigation. The account icon uses the exact website Nav SVG,
+rasterized with CairoSVG at 96px, tinted and snapped to a square device-pixel
+rectangle. Rank artwork remains the canonical dashboard assets.
 
-The companion dashboard work is tracked in
-[RCL-491](https://linear.app/retrocyclesleague/issue/RCL-491), with runbook
-`docs/CLIENT_PERSONAL_HUB.md` in the dashboard repository. Its migration and
-`/api/client/v1/*` routes must be deployed before native sign-in can work.
-Publication is currently blocked by the production disk guard (19 GiB free,
-20 GiB required); the normal retention dry run found no cleanup candidates.
-Fortress history remains explicitly unsupported. Recent history currently
-includes up to twelve matches per supported mode. The original font's Latin-1
-coverage remains: unsupported Unicode glyphs display as `?`, while wire identity
-and profile links keep UTF-8.
+The companion backend is being activated under RCL-491; its deployment status is
+recorded in the dashboard's `docs/CLIENT_PERSONAL_HUB.md`. Browser approval grants
+only read-only personal access, persisted in Windows Credential Manager. Neither
+queue membership nor gameplay/server authentication is changed.
 
-Passed on Linux: twenty backend tests including real disposable PostgreSQL
-approval/redeem/revoke races; native protocol tests; actual engine-header syntax
-checks for the menu and non-Windows service; upstream boundary (359 byte-identical
-files, no unexpected mismatch); seven packaging tests; workflow validation.
-Dashboard typecheck reports existing errors in tournament fleet/branding and
-substitute-queue tests, with none in the personal-hub additions.
-The companion dashboard production build and local endpoint checks passed.
-Sumobar's first uncached request exceeded the response bound; a retry returned
-data. The native menu automatically retries failed board reads after fifteen
-seconds and keeps the refresh control available.
+Passed locally: real engine-header menu and smoke-driver syntax checks, bounded
+protocol tests, seven packaging tests and upstream source boundary. Windows CI
+now also builds an isolated smoke executable and captures the actual menus at
+800x600 and 1920x1080, checking nested Back navigation and GL state. Synthetic
+keyboard checks do not establish physical mouse behaviour or real sign-in.
 
-**Not a released or Windows-validated build.** The hosted workflow has not run
-and this host has no Windows runtime. Test real mouse/keyboard focus, windowed
-and fullscreen layouts at 800×600 and 1920×1080, sign-in/cancel/expiry/sign-out,
-restart persistence, data outages and mode/page changes before acceptance.
-The earlier search, queued-turn and replay acceptance gates below still apply.
+Fortress history remains unsupported; recent histories contain up to twelve
+matches per supported mode. Font coverage remains Latin-1. The earlier gameplay,
+search and replay acceptance gates below still apply.
 
 ## 1. Queued turns — reproduced, local correction, online confirmation pending
 

@@ -66,15 +66,45 @@ void text(float x,float y,float height,std::string value,float width=1.1f,bool m
     rTextField::SetBlendColor(tColor(1,1,1,1));DisplayTextAutoWidth(x,y,value.c_str(),height,-1);RenderEnd(true);
 }
 void card(float left,float bottom,float right,float top,bool active=false) {
-    aaLightRect(left,bottom,right,top,.055f,.068f,.073f,.96f);
-    aaLightRect(left,top-.003f,right,top,active?.65f:.18f,active?.75f:.22f,active?.12f:.24f,.8f);
+    (void)bottom;(void)active;
+    aaLightRect(left,top-2.f/sr_screenHeight,right,top,.18f,.20f,.21f,.5f);
 }
+// Exact website Nav artwork, prefiltered from its SVG. Snap to device pixels;
+// independent x/y conversion keeps the icon square at every aspect ratio.
 void accountIcon(float x,float y,bool selected) {
-    glDisable(GL_TEXTURE_2D);const auto color=selected?sr_ClassicAccent():tColor(.65f,.71f,.76f,1);
-    glColor4f(color.r_,color.g_,color.b_,1);glLineWidth(1.5f);
-    const float aspect=float(sr_screenHeight)/sr_screenWidth;
-    BeginLineLoop();for(int i=0;i<24;++i) {float a=float(i)*6.2831853f/24;glVertex2f(x+std::cos(a)*.021f*aspect,y+.013f+std::sin(a)*.021f);}RenderEnd(true);
-    BeginLineStrip();for(int i=0;i<=16;++i) {float a=float(i)*3.14159265f/16;glVertex2f(x+std::cos(a)*.042f*aspect,y-.038f+std::sin(a)*.027f);}RenderEnd(true);
+    static RankArt icon("personal-ranks/account.png");
+    const float size=std::round(std::max(20.f,std::min(30.f,sr_screenHeight/36.f)));
+    const float left=std::round((x+1)*sr_screenWidth/2-size/2);
+    const float top=std::round((1-y)*sr_screenHeight/2-size/2);
+    const float l=2*left/sr_screenWidth-1,r=2*(left+size)/sr_screenWidth-1;
+    const float t=1-2*top/sr_screenHeight,b=1-2*(top+size)/sr_screenHeight;
+    glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_COLOR_BUFFER_BIT);
+    glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+    const auto c=selected?sr_ClassicAccent():tColor(.72f,.76f,.79f,1);
+    glColor4f(c.r_,c.g_,c.b_,1);icon.texture.Select(true);
+    BeginQuads();glTexCoord2f(0,0);glVertex2f(l,t);glTexCoord2f(1,0);glVertex2f(r,t);
+    glTexCoord2f(1,1);glVertex2f(r,b);glTexCoord2f(0,1);glVertex2f(l,b);RenderEnd(true);glPopAttrib();
+}
+enum Page {Profile,History,Leaderboard};
+void openPage(Page page,int mode=0);
+class ActionRow:public uMenuItemAction {
+    std::function<void()> action;
+public:
+    ActionRow(uMenu& menu,const char* label,std::function<void()> fn):uMenuItemAction(&menu,tOutput(label),tOutput("")),action(std::move(fn)) {}
+    void Enter() override {action();}
+};
+class DataMenu:public uMenu {
+public:
+    explicit DataMenu(const char* title):uMenu(tOutput(title),false) {SetPlainBackground();}
+    void OnRender() override {service().tick();}
+};
+void chooseMode(Page page) {
+    DataMenu menu(page==History?"match history":"leaderboards");
+    uMenuItemExit back(&menu,tOutput("back"));
+    ActionRow fort(menu,labels[2],[page]{openPage(page,2);});
+    ActionRow sumo(menu,labels[1],[page]{openPage(page,1);});
+    ActionRow tst(menu,labels[0],[page]{openPage(page,0);});
+    menu.Enter();
 }
 struct Button {float left,bottom,right,top;std::function<void()> activate;};
 class PersonalMenu;
@@ -87,33 +117,19 @@ public:
 };
 class PersonalMenu:public uMenu {
     friend class Canvas;
-    enum Page {Home,Profile,History,Leaderboard};
-    Page page=Home;int selectedMode=0,historyPage=0,boardPage=0,focus=1;
+    const Page page;int selectedMode=0,historyPage=0,boardPage=0,focus=0;
     std::vector<Button> buttons;
-    void (*play)();void (*settings)();void (*help)();
     Service& data=service();
-    void navigate(Page next) {
-        page=next;focus=0;historyPage=0;buttons.clear();
-        SetPlainBackground(page!=Home);
-        if(next==Leaderboard)data.requestBoard(modes[selectedMode],boardPage);
-    }
-    void modeChanged(int value) {selectedMode=value;historyPage=0;boardPage=0;buttons.clear();if(page==Leaderboard)data.requestBoard(modes[value],0);}
     void button(float x,float y,float width,const std::string& label,std::function<void()> action,bool active=false,float height=.09f) {
         const bool focused=int(buttons.size())==focus;
-        if(focused||active)aaLightRect(x-.012f,y-height*.5f,x+width,y+height*.5f,.12f,.15f,.09f,.95f);
+        (void)active;
         if(focused)aaLightRect(x-.012f,y-height*.5f,x-.007f,y+height*.5f,.89f,1.f,.22f);
         text(x+.012f,y,.05f,label,width-.035f,false,focused||active);
         buttons.push_back({x-.012f,y-height*.5f,x+width,y+height*.5f,std::move(action)});
     }
-    void tabs() {
-        for(int i=0;i<3;++i)button(-.20f+i*.39f,.49f,.35f,labels[i],[this,i]{modeChanged(i);},selectedMode==i,.075f);
-    }
     void ratings() {
-        const bool narrow=sr_screenWidth<900;
-        const int count=narrow?1:3;
-        for(int slot=0;slot<count;++slot) {
-            const int i=narrow?selectedMode:slot;
-            const float x=-.22f+slot*.39f,width=narrow?1.15f:.365f;
+        for(int i=0;i<3;++i) {
+            const float x=-.22f+i*.39f,width=.365f;
             card(x,.08f,x+width,.37f,selectedMode==i);
             text(x+.025f,.31f,.037f,labels[i],width-.12f,true);
             const auto found=data.profile.ratings.find(modes[i]);
@@ -161,8 +177,8 @@ class PersonalMenu:public uMenu {
         }
         auto rows=matches();
         if(rows.empty()) {text(-.19f,top-.08f,.047f,"no recorded matches for this mode",1.08f,true);return;}
-        const int offset=page==History?historyPage*limit:0;
-        for(int i=0;i<limit && offset+i<int(rows.size());++i)matchCard(rows[offset+i],top-.09f-i*.15f,page==Home);
+        const int offset=historyPage*limit;
+        for(int i=0;i<limit && offset+i<int(rows.size());++i)matchCard(rows[offset+i],top-.09f-i*.15f,false);
         if(page==History) {
             if(historyPage>0)button(-.20f,-.67f,.28f,"previous",[this]{--historyPage;});
             if(offset+limit<int(rows.size()))button(.61f,-.67f,.30f,"next",[this]{++historyPage;});
@@ -193,44 +209,29 @@ class PersonalMenu:public uMenu {
     }
     void draw() {
         buttons.clear();
-        text(-.88f,.80f,.10f,"retrocycles",.72f);text(-.88f,.70f,.04f,"competitive",.70f,true);
-        const bool accountFocus=focus==0;
-        accountIcon(.56f,.81f,accountFocus);
-        button(.60f,.81f,.32f,data.connected?data.profile.name:data.connecting?"connecting":"sign in",[this]{
-            navigate(Profile);if(!data.connected&&!data.connecting)data.signIn();
-        });
-        button(-.88f,.42f,.48f,"play",[this]{play();},false,.12f);
-        button(-.88f,.25f,.48f,"home",[this]{navigate(Home);},page==Home);
-        button(-.88f,.13f,.48f,"my profile",[this]{navigate(Profile);},page==Profile);
-        button(-.88f,.01f,.48f,"match history",[this]{navigate(History);},page==History);
-        button(-.88f,-.11f,.48f,"leaderboards",[this]{navigate(Leaderboard);},page==Leaderboard);
-        button(-.88f,-.34f,.48f,"settings",[this]{settings();});
-        button(-.88f,-.46f,.48f,"how to play",[this]{help();});
-        button(-.88f,-.68f,.48f,"quit",[this]{Exit();});
-        const char* heading=page==Home?"your season":page==Profile?"my profile":page==History?"match history":"leaderboards";
-        text(-.22f,.64f,.075f,page==Profile && data.connected?data.profile.name:heading,1.15f);
-        if(page==Leaderboard || data.connected)tabs();
+        // Each instance is a distinct menu in the native Back stack. No sidebar
+        // or shared tab canvas. The data column is centred on the screen.
+        glPushMatrix();glTranslatef(-.36f,0,0);
+        const std::string heading=page==Profile?"my profile":page==History?"match history":"leaderboard";
+        text(-.22f,.72f,.085f,heading,1.16f);
+        if(page!=Profile)text(-.22f,.58f,.042f,labels[selectedMode],1.1f,true);
         if(page==Leaderboard)boardView();
         else if(!data.connected)signInPanel();
-        else if(page==History)history(.38f,6);
+        else if(page==History)history(.43f,6);
         else {
+            text(-.22f,.54f,.058f,data.profile.name,1.16f);
             ratings();
-            if(page==Home) {
-                button(-.20f,-.03f,.70f,"recent matches",[this]{navigate(History);});
-                history(-.08f,3);
-            } else {
-                text(-.19f,-.04f,.037f,"ranks and history use your linked RCL identities",1.08f,true);
-                const auto found=data.profile.ratings.find(modes[selectedMode]);
-                if(found!=data.profile.ratings.end() && !found->second.matches.empty())text(-.19f,-.15f,.05f,found->second.matches+" recorded matches",1.08f);
-                button(-.20f,-.29f,.53f,"match history",[this]{navigate(History);});
-                button(.39f,-.29f,.53f,"leaderboards",[this]{navigate(Leaderboard);});
-                button(-.20f,-.43f,.53f,"website profile",[this]{if(!openProfileWebsite(data.profile.slug))data.message="could not open your browser.";});
-                button(.39f,-.43f,.53f,"sign out",[this]{data.signOut();});
-            }
+            button(-.20f,-.08f,1.10f,"match history",[]{chooseMode(History);});
+            button(-.20f,-.19f,1.10f,"leaderboards",[]{chooseMode(Leaderboard);});
+            button(-.20f,-.30f,1.10f,"website profile",[this]{if(!openProfileWebsite(data.profile.slug))data.message="could not open your browser.";});
+            button(-.20f,-.41f,1.10f,"sign out",[this]{data.signOut();});
         }
-        if(data.connected||page==Leaderboard)button(.62f,-.84f,.30f,"refresh",[this]{data.refresh();if(page==Leaderboard)data.requestBoard(modes[selectedMode],boardPage);});
-        if(!data.message.empty() && data.connected)text(-.22f,-.84f,.032f,data.message,.80f,true);
-        else if(data.profileLoading)text(-.22f,-.84f,.032f,"updating your profile...",.80f,true);
+        if(!data.message.empty() && data.connected)text(-.22f,-.70f,.035f,data.message,1.16f,true);
+        else if(data.profileLoading)text(-.22f,-.70f,.035f,"updating your profile...",1.16f,true);
+        button(-.20f,-.84f,.30f,"back",[this]{Exit();});
+        if(!data.connecting)button(.62f,-.84f,.30f,"refresh",[this]{data.refresh();if(page==Leaderboard)data.requestBoard(modes[selectedMode],boardPage);});
+        glPopMatrix();
+        for(auto& b:buttons) {b.left-=.36f;b.right-=.36f;}
         focus=std::max(0,std::min(int(buttons.size())-1,focus));
     }
     void activate() {if(focus>=0 && focus<int(buttons.size())) {auto action=buttons[focus].activate;action();}}
@@ -256,7 +257,7 @@ class PersonalMenu:public uMenu {
         }
         if(event.type!=SDL_KEYDOWN)return;
         const auto key=event.key.keysym.sym;
-        if(key==SDLK_ESCAPE) {if(data.connecting)data.cancel();else if(page!=Home)navigate(Home);else uMenu::HandleEvent(event);return;}
+        if(key==SDLK_ESCAPE) {if(data.connecting)data.cancel();else uMenu::HandleEvent(event);return;}
         if(key==SDLK_TAB) {if(!buttons.empty())focus=(focus+int(buttons.size())+((event.key.keysym.mod&KMOD_SHIFT)?-1:1))%int(buttons.size());return;}
         if(key==SDLK_UP||key==SDLK_DOWN||key==SDLK_LEFT||key==SDLK_RIGHT) {
             if(buttons.empty())return;
@@ -274,13 +275,69 @@ class PersonalMenu:public uMenu {
         if(key==SDLK_RETURN||key==SDLK_KP_ENTER||key==SDLK_SPACE)uMenu::HandleEvent(event);
     }
 public:
-    PersonalMenu(void(*p)(),void(*s)(),void(*h)()):uMenu(tOutput("retrocycles"),false),play(p),settings(s),help(h) {SetCustomChrome();}
+    PersonalMenu(Page target,int mode):uMenu(tOutput("personal"),false),page(target),selectedMode(mode) {
+        SetCustomChrome();SetPlainBackground();
+        if(page==Leaderboard)data.requestBoard(modes[selectedMode],0);
+    }
 };
 Canvas::Canvas(PersonalMenu& menu):uMenuItem(&menu,tOutput("")),owner(menu) {}
 void Canvas::RenderBackground() {uMenuItem::RenderBackground();owner.draw();}
 void Canvas::Enter() {owner.activate();}
+void openPage(Page page,int mode) {
+    prepareRanks();PersonalMenu menu(page,mode);Canvas canvas(menu);menu.Enter();
+}
+class HomeMenu:public uMenu {
+public:
+    bool accountFocused=false;
+    HomeMenu():uMenu(tOutput("retrocycles"),false) {}
+    void OnRender() override {service().tick();}
+    void account() {openPage(Profile);accountFocused=false;}
+    void HandleEvent(SDL_Event event) override {
+        if(event.type==SDL_MOUSEMOTION||event.type==SDL_MOUSEBUTTONDOWN) {
+            int px=event.type==SDL_MOUSEMOTION?event.motion.x:event.button.x;
+            int py=event.type==SDL_MOUSEMOTION?event.motion.y:event.button.y;
+#ifdef _WIN32
+            if(event.type==SDL_MOUSEBUTTONDOWN) {
+                SDL_SysWMinfo info={};SDL_VERSION(&info.version);POINT point;
+                if(SDL_GetWMInfo(&info)>0&&GetCursorPos(&point)&&ScreenToClient(info.window,&point)) {px=point.x;py=point.y;}
+            }
+#endif
+            accountFocused=std::abs(px-sr_screenWidth*.95f)<=24 && std::abs(py-sr_screenHeight*.065f)<=24;
+            if(accountFocused) {
+                if(event.type==SDL_MOUSEBUTTONDOWN&&event.button.button==SDL_BUTTON_LEFT)account();
+                return;
+            }
+        }
+        if(event.type==SDL_KEYDOWN) {
+            const auto key=event.key.keysym.sym;
+            if(key==SDLK_TAB) {accountFocused=!accountFocused;return;}
+            if(accountFocused&&(key==SDLK_RETURN||key==SDLK_KP_ENTER||key==SDLK_SPACE)) {account();return;}
+            if(accountFocused&&key==SDLK_ESCAPE) {accountFocused=false;return;}
+            accountFocused=false;
+        }
+        uMenu::HandleEvent(event);
+    }
+    void overlay() {
+        accountIcon(.90f,.87f,accountFocused);
+        if(accountFocused)text(.45f,.87f,.037f,service().connected?"my profile":"sign in",.38f,true);
+    }
+};
+class HomeRow:public ActionRow {
+    HomeMenu& home;
+public:
+    HomeRow(HomeMenu& menu,const char* label,std::function<void()> fn):ActionRow(menu,label,std::move(fn)),home(menu) {}
+    void RenderBackground() override {uMenuItem::RenderBackground();home.overlay();}
+};
 }
 void sr_ClassicPersonalHome(void(*play)(),void(*settings)(),void(*help)()) {
-    prepareRanks();PersonalMenu menu(play,settings,help);Canvas canvas(menu);menu.Enter();
+    HomeMenu menu;
+    HomeRow quit(menu,"quit",[&menu]{menu.Exit();});
+    HomeRow guide(menu,"how to play",help);
+    HomeRow setup(menu,"settings",settings);
+    HomeRow board(menu,"leaderboards",[]{chooseMode(Leaderboard);});
+    HomeRow profile(menu,"my profile",[]{openPage(Profile);});
+    HomeRow start(menu,"play",play);
+    menu.SetGroupGapBefore(quit.GetID(),.04f);
+    menu.Enter();
 }
 #endif
