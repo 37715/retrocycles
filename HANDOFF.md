@@ -10,6 +10,30 @@ The user is transferring the project to an agent with more knowledge of the game
 - Before this handoff commit, a dirty release build compiled successfully; it was **not packaged/published**. Its manifest names the preview 17 source revision with `modified_source: true`. Rebuild from the handoff commit before testing its exact source. Packaging filenames and some draft docs already say 18; that does not mean 18 shipped.
 - Read AGENTS.md for product constraints and BUILD.md for reproducible commands. Existing acceptance/investigation files include historical preview 17 results; this document distinguishes the newer findings.
 
+## Windows build workflow follow-up — RCL-490
+
+The RCL workspace checkout is `/data/rcl/retrocycles`; build workflow work is on
+`rcl/windows-build-workflow`. See [RCL-490](https://linear.app/retrocyclesleague/issue/RCL-490).
+
+- Added a Windows CI job for the native branch, with pinned compiler/dependencies,
+  existing turn/replay checks, release packaging, artifact hashes and failure logs.
+- A fresh clone revealed that the turn regressions' upstream baseline is absent
+  from this repository's history. Bootstrap now fetches the official annotated
+  `v0.2.9.3.1` tag from GitLab and checks its exact object ID against the lock file.
+- Packaging now rejects dirty or stale source, smoke/debug builds, wrong target
+  metadata, mismatched dependency pins and an altered executable.
+- Passed locally on Linux: seven packaging regression tests; upstream source/asset
+  boundary; generated kill patterns and replay data; stock turn-queue reference;
+  native replay sampler contracts and 109 independent reference samples; actionlint
+  1.7.7 workflow validation; whitespace checks. Existing file line endings retained.
+- **Not yet verified:** the first hosted Windows build, bootstrap/build/package
+  execution on Windows, the x87 regression with the pinned Windows compiler,
+  physical search clicks, online turns and replay appearance. No new runtime was
+  built or published during this workflow setup. GitHub access currently reports
+  read-only; the branch must be pushed before the workflow can run.
+
+The preview 18 gameplay/UI acceptance gates below still apply unchanged.
+
 ## 1. Queued turns — reproduced, local correction, online confirmation pending
 
 The user compares against **Retrocycles through Steam**. Reproduction on a mazing server: right, triple-left, right, double-left, right (`RLLLRLLR`). Their first spaced attempt completed the shape; starting the second square while previous turns were pending spiralled into self-death.

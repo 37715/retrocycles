@@ -2,6 +2,15 @@ $ErrorActionPreference='Stop'
 $repo=(Resolve-Path "$PSScriptRoot/../..").Path
 $workspace=Split-Path $repo -Parent
 $lock=Get-Content "$PSScriptRoot/toolchain-lock.json" -Raw | ConvertFrom-Json
+# The native branch imported upstream source without its tag/history. The turn
+# regressions need that exact annotated tag, even after a full repository clone.
+if(Test-Path -LiteralPath (Join-Path $repo '.git')) {
+    $baselineRef='refs/rcl/upstream/v0.2.9.3.1'
+    git -C $repo fetch --no-tags --depth=1 https://gitlab.com/armagetronad/armagetronad.git "refs/tags/v0.2.9.3.1:$baselineRef"
+    if($LASTEXITCODE -ne 0) {throw 'Could not fetch the pinned upstream baseline for turn regressions'}
+    $baseline=git -C $repo rev-parse $baselineRef
+    if($LASTEXITCODE -ne 0 -or $baseline -ne $lock.source_base) {throw 'Upstream tag differs from source_base in the lock file'}
+}
 foreach($dependency in @('build_codeblocks','winlibs')) {
     $destination=Join-Path $workspace $dependency
     if(!(Test-Path -LiteralPath $destination)) {

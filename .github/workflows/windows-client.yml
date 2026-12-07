@@ -1,0 +1,135 @@
+name: Windows competitive client
+
+on:
+  push:
+    branches: [og-0.2.9-ui, 'rcl/**']
+  pull_request:
+    branches: [og-0.2.9-ui]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-client-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-client:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: armagetronad
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: armagetronad
+          # Keep development history; bootstrap fetches the separate upstream tag.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      - name: Bootstrap pinned Windows compiler and dependencies
+        run: ./native/light/bootstrap.ps1
+
+      - name: Check source and packaging safeguards
+        run: |
+          function Invoke-Python {
+            python @args
+            if ($LASTEXITCODE -ne 0) { throw "Python check failed: $args" }
+          }
+          Invoke-Python native/classic-ui/verify_upstream.py
+          Invoke-Python native/classic-ui/generate_kill_patterns.py --check
+          Invoke-Python native/classic-ui/replay/generate.py --check
+          Invoke-Python native/classic-ui/tests/turn_queue_reference.py
+          Invoke-Python -m unittest discover -s native/light/tests -v
+          git diff --check
+          if ($LASTEXITCODE -ne 0) { throw 'Whitespace check failed' }
+
+      - name: Check turns and menu replay with the shipped compiler
+        run: |
+          $compiler = (Resolve-Path ../toolchain/w64devkit/bin/g++.exe).Path
+          # Both fixtures run here on native Windows, using the i686 toolchain.
+          $env:PATH = "$(Split-Path $compiler);$env:PATH"
+          python native/classic-ui/tests/turn_precision.py --compiler $compiler --output ../checks/turn-precision
+          if ($LASTEXITCODE -ne 0) { throw 'Turn precision regression failed' }
+          python native/classic-ui/tests/test_menu_replay.py --cxx $compiler
+          if ($LASTEXITCODE -ne 0) { throw 'Menu replay regression failed' }
+
+      - name: Build release client
+        run: ./native/light/build.ps1 -Variant Light
+
+      - name: Package validated test build
+        run: ./native/light/package.ps1 -Variant Light -Destination ../release
+
+      - name: Check ZIP integrity and record download hashes
+        run: |
+          @'
+          import hashlib
+          import json
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          archives = list(Path('../release').glob('*.zip'))
+          assert len(archives) == 2, 'Expected runtime and source ZIPs'
+          expected = json.loads(Path('../native-build/LightRelease/build-manifest.json').read_text())
+          checked_runtime = False
+          for path in archives:
+              with ZipFile(path) as archive:
+                  assert archive.testzip() is None, 'ZIP integrity failed: ' + path.name
+                  for name in archive.namelist():
+                      if name.endswith('/build-manifest.json'):
+                          manifest = json.loads(archive.read(name))
+                          assert manifest == expected, 'Packaged manifest differs from build'
+                          executable = name.rsplit('/', 1)[0] + '/' + manifest['executable']
+                          assert hashlib.sha256(archive.read(executable)).hexdigest() == manifest['sha256']
+                          checked_runtime = True
+          assert checked_runtime, 'Runtime ZIP is missing its build manifest'
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'ZIP integrity check failed' }
+          Get-ChildItem ../release/*.zip | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Set-Content ../release/SHA256SUMS.txt
+          Copy-Item ../native-build/LightRelease/build-manifest.json ../release/
+          @"
+          Source: $env:GITHUB_SHA
+          Run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID
+          Automated test build; preview 18 is not an accepted release.
+          Native search clicking, online turn parity and replay appearance still need manual verification.
+          Extract the runtime ZIP and use Launch.cmd to keep an isolated profile.
+          "@ | Set-Content ../release/TEST-BUILD.txt
+          @"
+          Built source commit: $env:GITHUB_SHA
+
+          Download the windows-client artifact below. It contains the runtime and source ZIPs, SHA256SUMS.txt and build-manifest.json.
+
+          This is an automated test build. Native search clicks, online turns and replay appearance remain manual acceptance gates.
+          "@ | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload test packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-client-${{ github.sha }}
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Retain build and regression diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-client-diagnostics-${{ github.sha }}
+          path: |
+            checks/
+            native-build/**/*.log
+            native-build/**/build-manifest.json
+            native-deps/**/*.log
+          if-no-files-found: ignore
+          retention-days: 7
