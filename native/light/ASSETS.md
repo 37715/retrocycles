@@ -29,6 +29,9 @@ They live separately in classic-audio; original sound/ files remain unchanged.
 See native/classic-ui/audio/provenance.json and hitmarker.source.json for hashes
 and the user-supplied hitmarker source. Legacy style selects original audio.
 
-The competitive client bike mark was generated for this project with OpenAI image generation.
-The SVG adapts the angular preview 11 mark to a square with transparent cutouts.
-The SVG master, transparent PNG and Windows icon are in native/classic-ui/branding.
+The Windows icons use the supplied RCL icon.gif (SHA-256
+87e1b8be06f34d204855c93c7590da9fc9cab427c1180aef214db7939be29e38).
+The opening frame supplies the static PNG and ICO. The animated half is sampled
+at 10 fps, with the original loop duration preserved. The native resources in
+native/classic-ui/branding are ready to build. To regenerate them on Windows
+run make-icons.ps1 -Gif <path-to-original-gif> from that folder.

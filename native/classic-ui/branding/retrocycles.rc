@@ -1,1 +1,2 @@
 SDL_app ICON "retrocycles.ico"
+RCL_ANIMATION RCDATA "rcl-animation.bin"

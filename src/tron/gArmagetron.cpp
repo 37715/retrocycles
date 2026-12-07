@@ -64,6 +64,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rSDL.h"
 #if defined(AA_LIGHT_EDITION) && defined(_WIN32)
 #include <SDL_syswm.h>
+#include <vector>
 #endif
 #endif
 
@@ -557,29 +558,113 @@ int filter(const SDL_Event *tEvent){
 void Update_netPlayer();
 
 #if defined(AA_LIGHT_EDITION) && defined(_WIN32) && !defined(DEDICATED)
+namespace {
+class WindowIcons {
+    struct Pair {
+        HICON small, large;
+
+        void show(HWND window) const {
+            if (small) SendMessageW(window, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(small));
+            if (large) SendMessageW(window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(large));
+        }
+        void release() const {
+            if (small) DestroyIcon(small);
+            if (large) DestroyIcon(large);
+        }
+    };
+
+    static HICON load(int width, int height) {
+        return static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), L"SDL_app",
+            IMAGE_ICON, GetSystemMetrics(width), GetSystemMetrics(height), LR_DEFAULTCOLOR));
+    }
+
+    Pair opening = {load(SM_CXSMICON, SM_CYSMICON), load(SM_CXICON, SM_CYICON)};
+    std::vector<Pair> frames;
+    HWND window = nullptr;
+    DWORD start = 0, hold = 0, interval = 0;
+
+    // One timer on SDL's window thread. Skip missed frames after a stall and
+    // sleep through the static half of the loop without updating the shell.
+    static void CALLBACK tick(HWND hwnd, UINT, UINT_PTR id, DWORD) {
+        WindowIcons &icons = *reinterpret_cast<WindowIcons *>(id);
+        if (hwnd != icons.window) return;
+        DWORD period = icons.hold + icons.interval * icons.frames.size();
+        DWORD phase = (GetTickCount() - icons.start) % period;
+        if (phase < icons.hold) {
+            icons.opening.show(hwnd);
+            SetTimer(hwnd, id, icons.hold - phase, tick);
+        } else {
+            DWORD elapsed = phase - icons.hold;
+            icons.frames[elapsed / icons.interval].show(hwnd);
+            SetTimer(hwnd, id, icons.interval - elapsed % icons.interval, tick);
+        }
+    }
+
+    UINT_PTR timerId() const { return reinterpret_cast<UINT_PTR>(this); }
+
+public:
+    WindowIcons() {
+        // make-icons.ps1 embeds a hold time, sample interval and aligned PNGs.
+        HMODULE module = GetModuleHandleW(nullptr);
+        HRSRC res = FindResourceW(module, L"RCL_ANIMATION", MAKEINTRESOURCEW(10));
+        if (!res) return;
+        DWORD remaining = SizeofResource(module, res);
+        BYTE *p = static_cast<BYTE *>(LockResource(LoadResource(module, res)));
+        if (!p || remaining < 8) return;
+        hold = *reinterpret_cast<const DWORD *>(p);
+        interval = *reinterpret_cast<const DWORD *>(p + 4);
+        if (!hold || interval < 50) return;
+        p += 8;
+        remaining -= 8;
+        while (remaining >= 4) {
+            DWORD size = *reinterpret_cast<const DWORD *>(p);
+            p += 4;
+            remaining -= 4;
+            if (!size || size > remaining) break;
+            DWORD padded = (size + 3u) & ~3u;
+            if (padded > remaining) break;
+            Pair frame = {
+                CreateIconFromResourceEx(p, size, TRUE, 0x30000, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0),
+                CreateIconFromResourceEx(p, size, TRUE, 0x30000, GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), 0)
+            };
+            if (!frame.small || !frame.large) {
+                frame.release();
+                break;
+            }
+            frames.push_back(frame);
+            p += padded;
+            remaining -= padded;
+        }
+        if (remaining) {
+            for (const Pair &frame : frames) frame.release();
+            frames.clear();
+        }
+    }
+
+    void attach(HWND hwnd) {
+        if (window) KillTimer(window, timerId());
+        window = hwnd;
+        opening.show(hwnd);
+        start = GetTickCount();
+        if (!frames.empty()) SetTimer(hwnd, timerId(), hold, tick);
+    }
+
+    ~WindowIcons() {
+        if (window) KillTimer(window, timerId());
+        for (const Pair &frame : frames) frame.release();
+        opening.release();
+    }
+};
+}
+
 static void sg_SetWindowIcons()
 {
     SDL_SysWMinfo info = {};
     SDL_VERSION(&info.version);
     if (SDL_GetWMInfo(&info) <= 0 || !info.window) return;
-
-    // SDL can recreate its window during a mode change. Reuse both native
-    // sizes for the lifetime of the client, without SDL's indexed conversion.
-    struct WindowIcons {
-        HICON small, large;
-        static HICON load(int width, int height) {
-            return static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), L"SDL_app",
-                IMAGE_ICON, GetSystemMetrics(width), GetSystemMetrics(height), LR_DEFAULTCOLOR));
-        }
-        WindowIcons(): small(load(SM_CXSMICON, SM_CYSMICON)), large(load(SM_CXICON, SM_CYICON)) {}
-        ~WindowIcons() {
-            if (small) DestroyIcon(small);
-            if (large) DestroyIcon(large);
-        }
-    };
+    // SDL can replace its HWND on display changes. Reuse the same native icons.
     static WindowIcons icons;
-    if (icons.small) SendMessageW(info.window, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(icons.small));
-    if (icons.large) SendMessageW(info.window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(icons.large));
+    icons.attach(info.window);
 }
 static rCallbackAfterScreenModeChange sg_WindowIconsAfterDisplay(&sg_SetWindowIcons);
 #endif

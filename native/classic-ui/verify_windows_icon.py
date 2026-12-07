@@ -2,7 +2,7 @@
 import ctypes as c
 from ctypes import wintypes as w
 from pathlib import Path
-import sys, struct
+import sys, struct, time
 
 user = c.WinDLL("user32", use_last_error=True)
 gdi = c.WinDLL("gdi32", use_last_error=True)
@@ -40,6 +40,42 @@ def extract(path,size):
     finally:
         user.DestroyIcon(handle)
 
+def check_animation(label, opening, samples):
+    width, height, _ = opening
+    for index, (w, h, pixels) in enumerate(samples):
+        where = f'{label} window icon at sample {index}'
+        assert (w, h) == (width, height), f'Wrong size for {where}: {w}x{h}'
+        alpha = pixels[3::4]
+        assert len(alpha) == w*h and max(alpha) == 255, f'No opaque pixels in {where}'
+        assert all(alpha[i] == 0 for i in (0, w-1, -w, -1)), f'Opaque corner in {where}'
+
+    assert opening in samples, f'{label} window icon never matched the opening artwork'
+    first = samples.index(opening)
+    last = len(samples) - 1 - samples[::-1].index(opening)
+    animated = set(samples[first+1:last]) - {opening}
+    assert len(animated) >= 8, (
+        f'{label} window icon must show 8 distinct animated frames between appearances '
+        f'of the opening artwork, saw {len(animated)}')
+    print(f'PASS: {label} window icon at {width}px showed {len(animated)} distinct '
+          'animated frames and returned to the opening artwork')
+
+def check_window(hwnd, art):
+    # Match the SM_CXSMICON and SM_CXICON system metrics used by the client.
+    sizes = [user.GetSystemMetrics(49), user.GetSystemMetrics(11)]
+    openings = [extract(art, size) for size in sizes]
+    samples = [[], []]
+    # Cover the full 12.8-second loop, allowing for launch and scheduling jitter.
+    start = time.monotonic()
+    while time.monotonic() - start < 15:
+        for kind in (0, 1):
+            handle = c.c_size_t()
+            assert user.SendMessageTimeoutW(hwnd, 0x7f, kind, 0, 2, 3000, c.byref(handle)) and handle.value, 'Window icon missing'
+            # WM_GETICON returns a borrowed handle. Only read_icon's bitmap copies are ours.
+            samples[kind].append(read_icon(handle.value))
+        time.sleep(0.125)
+    for kind, label in enumerate(('small', 'large')):
+        check_animation(label, openings[kind], samples[kind])
+
 exe=Path(sys.argv[1]).resolve()
 art=Path(__file__).resolve().parent/'branding/retrocycles.ico'
 blob=art.read_bytes()
@@ -54,10 +90,4 @@ for size in sizes:
     assert expected[:2]==(size,size) and any(expected[2]) and extract(exe,size)==expected, f'Icon mismatch at {size}px'
 print('PASS: executable matches the ICO at all sizes:',sizes)
 if len(sys.argv)>2:
-    hwnd=int(sys.argv[2])
-    for kind in (0,1):
-        handle=c.c_size_t()
-        assert user.SendMessageTimeoutW(hwnd,0x7f,kind,0,2,3000,c.byref(handle)) and handle.value, 'Window icon missing'
-        current=read_icon(handle.value)
-        assert current==extract(art,current[0]), 'Window icon differs from artwork'
-        print('PASS: running window',('small','large')[kind],'icon matches at',current[0],'px')
+    check_window(int(sys.argv[2]), art)
