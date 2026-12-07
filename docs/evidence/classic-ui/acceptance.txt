@@ -1,20 +1,36 @@
-retrocycles competitive - classic UI preview 17
-Menu identity and release verified 2026-12-07 on Windows, native x86 SDL 1.2/OpenGL build.
+retrocycles competitive - UNFINISHED preview 18 source snapshot
+DRAFT VALIDATION RECORD - NOT RELEASE ACCEPTANCE
+Preview 17 remains the last published build. Preview 18 is not packaged or
+published. Search is unresolved; the last native browser test failed, and
+its revised fixture has not passed. The turn correction passes an isolated
+regression but still requires an online playtest. See ../../../HANDOFF.md.
+
+The entries below combine preview 17 history with focused preview 18 checks.
+They do not establish that the current full runtime has passed all checks.
 
 BASELINE
 Official Armagetron Advanced v0.2.9.3.1, commit
 a59ab0cda54b8eb06fddbcd567824555812ca252.
-360 source/asset files match raw upstream SHA256. 21 original files have
-explicit presentation integration. The verifier rejects unexpected additions.
-Seven movement, AI, collision and networking objects also match the stock build
-byte-for-byte with identical compiler flags and normalized source paths.
+359 source/asset files match raw upstream SHA256. 21 original files have
+explicit presentation integration. One separately hash-pinned compatibility
+fix preserves the pending-turn queue when a deadline retry is refused.
+Movement outside that drain block is checked against stock. The verifier
+rejects additional movement changes and unexpected added source/assets.
+The previous seven-object identity check is historical; gCycleMovement now
+intentionally contains the documented precision-retry correction.
 Original world assets and gameplay defaults remain unchanged. Optional user
 imports and presets modify only this client's profile after selection.
 
-PASSED
-- Flat RCL-hub-inspired maze artwork, menu focus and connection trail at
-  1280x800 and 800x600. No menu crest badge, projected logo or texture atlas.
-  Native menu and local practice walkthrough completed with GL=0.
+RECORDED CHECKS (historical unless a preview 18 check is named)
+- Actual deployed RCL website match data: 3501 recorded points, eight riders,
+  recorded deaths, 400-unit walls, eight-second dead-wall retention and
+  shrinking ring. No pre-drawn routes, route-following tips or short loops.
+  Native sampler agrees with 109 independent website samples within 1e-7;
+  maximum observed error 5.68e-14. Full timeline, turn edges, duplicate times,
+  discontinuities, trail budget, deaths and loop fade are also checked.
+  Cached playback refreshes at 24 Hz. Sampler benchmark: median 18 microseconds,
+  p95 19 microseconds in this run (informational, not a device guarantee).
+  Native menu frames at 6, 20, 35.5, 38.8 and 0.05 seconds render with GL=0.
 - Server browser fixture used queued SDL mouse down, mouse up and a key
   with no Unicode. Search accepted it and filtered the async server list.
   Wheel scrolling, refresh and Delete were checked while editing a query.
@@ -123,12 +139,18 @@ PASSED
   closed normally. Packaged binary hash and clean source manifest verified.
 
 QUEUED TURN REPORT
-The reported R LLL R LL R live-gameplay discrepancy is not fixed by this
-release. Direct dispatcher, real SDL queue, stock-source and actual Steam
-binary investigations are documented in turn-investigation.txt. Original
-turn-buffer policy and gameplay defaults remain unchanged. The optional
-Diagnose-turns.cmd launcher collects a bounded turn-only trace for a live
-reproduction; ordinary launches keep it disabled.
+The user recorded a successful first shape and a queued second shape that
+spiralled. Both have ordered physical input and no doublebind rejection.
+Using the production deadline helpers, queue drain and overflow branch, the
+32-bit GCC/x87 regression reproduces first RLLLRLLR and broken second RLLLLLRR.
+The stored float timestep can be about 97 ns below the recomputed extended
+precision deadline. A refused turn used to be appended/cancelled by DoTurn,
+then unconditionally removed from the front by the pending drain.
+The correction preserves the original queue on refusal and consumes the front
+only on success. Both examples now execute RLLLRLLR in the compiled regression;
+normal direct-input overflow remains unchanged. World movement is stubbed to
+a clock in this regression; user confirmation in the online maze is still needed.
+Diagnose-turns.cmd remains available and disabled during ordinary launches.
 
 DELIVERY CHECKS
 The packaging script checks the non-test binary hash, original asset bytes,

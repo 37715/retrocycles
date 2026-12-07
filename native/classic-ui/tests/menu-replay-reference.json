@@ -1,0 +1,2138 @@
+{
+  "provenance": {
+    "source": "https://hub.retrocyclesleague.com",
+    "sampler": "Exact isolated function extracted from deployed background.js; no rewritten sampling logic.",
+    "samplerSha256": "5557f89900c8eb4f4cae5f413d65a97af0029fa1feb2e7bf352518ed5b02adcc",
+    "sourceSha256": "9806afea150fc8ff4bea3408e57062af8ee28b24449de8a6def13fe9ff7d7e84",
+    "assetSha256": "6aec8a2384f6e3f36046b5b05e7632500376b7d0e3517c69948ee5d07fcd6c0c",
+    "note": "Times are replay seconds, not wall-clock seconds. Counts exclude zero-length segments and break connections. Lengths are Manhattan world units."
+  },
+  "metadata": {
+    "version": 1,
+    "duration": 36,
+    "wallsLength": 400,
+    "wallsStayUp": 8,
+    "riderCount": 8
+  },
+  "frames": [
+    {
+      "time": 0,
+      "zone": {
+        "x": 60,
+        "y": 60,
+        "radius": 50
+      },
+      "riders": [
+        {
+          "index": 0,
+          "team": 0,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        },
+        {
+          "index": 1,
+          "team": 3,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        },
+        {
+          "index": 2,
+          "team": 1,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        },
+        {
+          "index": 3,
+          "team": 3,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        },
+        {
+          "index": 4,
+          "team": 0,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        },
+        {
+          "index": 5,
+          "team": 1,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        },
+        {
+          "index": 6,
+          "team": 2,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        },
+        {
+          "index": 7,
+          "team": 2,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        }
+      ]
+    },
+    {
+      "time": 0.1,
+      "zone": {
+        "x": 60,
+        "y": 60,
+        "radius": 49.95
+      },
+      "riders": [
+        {
+          "index": 0,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            80.41902801461633,
+            28.053
+          ],
+          "headTime": 0.1,
+          "segmentCount": 1,
+          "trailLength": 0.2369719853836756,
+          "tail": [
+            80.656,
+            28.053
+          ]
+        },
+        {
+          "index": 1,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            30,
+            41.116405602923265
+          ],
+          "headTime": 0.1,
+          "segmentCount": 1,
+          "trailLength": 0.23740560292326762,
+          "tail": [
+            30,
+            40.879
+          ]
+        },
+        {
+          "index": 2,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            39.098661388550546,
+            91.947
+          ],
+          "headTime": 0.1,
+          "segmentCount": 1,
+          "trailLength": 0.2716613885505481,
+          "tail": [
+            38.827,
+            91.947
+          ]
+        },
+        {
+          "index": 3,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            28.053,
+            39.5683215590743
+          ],
+          "headTime": 0.1,
+          "segmentCount": 1,
+          "trailLength": 0.2363215590742982,
+          "tail": [
+            28.053,
+            39.332
+          ]
+        },
+        {
+          "index": 4,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            78.90202801461632,
+            30
+          ],
+          "headTime": 0.1,
+          "segmentCount": 1,
+          "trailLength": 0.2369719853836756,
+          "tail": [
+            79.139,
+            30
+          ]
+        },
+        {
+          "index": 5,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            41.12440560292327,
+            90
+          ],
+          "headTime": 0.1,
+          "segmentCount": 1,
+          "trailLength": 0.23740560292326762,
+          "tail": [
+            40.887,
+            90
+          ]
+        },
+        {
+          "index": 6,
+          "team": 2,
+          "visible": true,
+          "alive": true,
+          "head": [
+            90,
+            79.33812180267965
+          ],
+          "headTime": 0.1,
+          "segmentCount": 1,
+          "trailLength": 0.2718781973203477,
+          "tail": [
+            90,
+            79.61
+          ]
+        },
+        {
+          "index": 7,
+          "team": 2,
+          "visible": true,
+          "alive": true,
+          "head": [
+            91.947,
+            81.46498903775884
+          ],
+          "headTime": 0.1,
+          "segmentCount": 1,
+          "trailLength": 0.09301096224116634,
+          "tail": [
+            91.947,
+            81.558
+          ]
+        }
+      ]
+    },
+    {
+      "time": 1.16886,
+      "zone": {
+        "x": 60,
+        "y": 60,
+        "radius": 49.41557
+      },
+      "riders": [
+        {
+          "index": 0,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            62.80193980582524,
+            29.991
+          ],
+          "headTime": 1.16886,
+          "segmentCount": 15,
+          "trailLength": 19.792060194174763,
+          "tail": [
+            80.656,
+            28.053
+          ]
+        },
+        {
+          "index": 1,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            48.82014368932039,
+            43.792
+          ],
+          "headTime": 1.16886,
+          "segmentCount": 13,
+          "trailLength": 21.733143689320393,
+          "tail": [
+            30,
+            40.879
+          ]
+        },
+        {
+          "index": 2,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            46.596836893203886,
+            89.278
+          ],
+          "headTime": 1.16886,
+          "segmentCount": 16,
+          "trailLength": 17.985163106796136,
+          "tail": [
+            38.827,
+            91.947
+          ]
+        },
+        {
+          "index": 3,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            18.343,
+            44.41882727272728
+          ],
+          "headTime": 1.16886,
+          "segmentCount": 17,
+          "trailLength": 18.680827272727278,
+          "tail": [
+            28.053,
+            39.332
+          ]
+        },
+        {
+          "index": 4,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            71.004,
+            43.59132427184466
+          ],
+          "headTime": 1.16886,
+          "segmentCount": 13,
+          "trailLength": 21.726324271844653,
+          "tail": [
+            79.139,
+            30
+          ]
+        },
+        {
+          "index": 5,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            46.56,
+            73.94185631067961
+          ],
+          "headTime": 1.16886,
+          "segmentCount": 14,
+          "trailLength": 21.73114368932039,
+          "tail": [
+            40.887,
+            90
+          ]
+        },
+        {
+          "index": 6,
+          "team": 2,
+          "visible": true,
+          "alive": true,
+          "head": [
+            79.65740485436893,
+            68.066
+          ],
+          "headTime": 1.16886,
+          "segmentCount": 13,
+          "trailLength": 21.886595145631063,
+          "tail": [
+            90,
+            79.61
+          ]
+        },
+        {
+          "index": 7,
+          "team": 2,
+          "visible": true,
+          "alive": true,
+          "head": [
+            90.01,
+            73.498
+          ],
+          "headTime": 1.0939,
+          "segmentCount": 14,
+          "trailLength": 16.593000000000004,
+          "tail": [
+            91.947,
+            81.558
+          ]
+        }
+      ]
+    },
+    {
+      "time": 1.16887,
+      "zone": {
+        "x": 60,
+        "y": 60,
+        "radius": 49.415565
+      },
+      "riders": [
+        {
+          "index": 0,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            62.80173155339806,
+            29.991
+          ],
+          "headTime": 1.16887,
+          "segmentCount": 15,
+          "trailLength": 19.79226844660195,
+          "tail": [
+            80.656,
+            28.053
+          ]
+        },
+        {
+          "index": 1,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            48.82035048543689,
+            43.792
+          ],
+          "headTime": 1.16887,
+          "segmentCount": 13,
+          "trailLength": 21.733350485436894,
+          "tail": [
+            30,
+            40.879
+          ]
+        },
+        {
+          "index": 2,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            46.59680485436893,
+            89.278
+          ],
+          "headTime": 1.16887,
+          "segmentCount": 16,
+          "trailLength": 17.98519514563109,
+          "tail": [
+            38.827,
+            91.947
+          ]
+        },
+        {
+          "index": 3,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            18.343,
+            44.41900492424243
+          ],
+          "headTime": 1.16887,
+          "segmentCount": 17,
+          "trailLength": 18.68100492424243,
+          "tail": [
+            28.053,
+            39.332
+          ]
+        },
+        {
+          "index": 4,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            71.004,
+            43.59153082524272
+          ],
+          "headTime": 1.16887,
+          "segmentCount": 13,
+          "trailLength": 21.726530825242712,
+          "tail": [
+            79.139,
+            30
+          ]
+        },
+        {
+          "index": 5,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            46.56,
+            73.9416495145631
+          ],
+          "headTime": 1.16887,
+          "segmentCount": 14,
+          "trailLength": 21.731350485436906,
+          "tail": [
+            40.887,
+            90
+          ]
+        },
+        {
+          "index": 6,
+          "team": 2,
+          "visible": true,
+          "alive": true,
+          "head": [
+            79.65719866504854,
+            68.066
+          ],
+          "headTime": 1.16887,
+          "segmentCount": 13,
+          "trailLength": 21.886801334951457,
+          "tail": [
+            90,
+            79.61
+          ]
+        },
+        {
+          "index": 7,
+          "team": 2,
+          "visible": true,
+          "alive": false,
+          "head": [
+            90.01,
+            73.498
+          ],
+          "headTime": 1.0939,
+          "segmentCount": 14,
+          "trailLength": 16.593000000000004,
+          "tail": [
+            91.947,
+            81.558
+          ]
+        }
+      ]
+    },
+    {
+      "time": 6,
+      "zone": {
+        "x": 60,
+        "y": 60,
+        "radius": 47
+      },
+      "riders": [
+        {
+          "index": 0,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            86.04647831184056,
+            55.408
+          ],
+          "headTime": 6,
+          "segmentCount": 79,
+          "trailLength": 127.93947831184052,
+          "tail": [
+            80.656,
+            28.053
+          ]
+        },
+        {
+          "index": 1,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            46.082,
+            85.68279249706916
+          ],
+          "headTime": 6,
+          "segmentCount": 80,
+          "trailLength": 122.27579249706915,
+          "tail": [
+            30,
+            40.879
+          ]
+        },
+        {
+          "index": 2,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            102.104,
+            70.22075381008207
+          ],
+          "headTime": 6,
+          "segmentCount": 82,
+          "trailLength": 117.80475381008212,
+          "tail": [
+            38.827,
+            91.947
+          ]
+        },
+        {
+          "index": 3,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            74.63313950762017,
+            92.642
+          ],
+          "headTime": 6,
+          "segmentCount": 75,
+          "trailLength": 123.19413950762015,
+          "tail": [
+            28.053,
+            39.332
+          ]
+        },
+        {
+          "index": 4,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            60.14174208675264,
+            56.766
+          ],
+          "headTime": 6,
+          "segmentCount": 83,
+          "trailLength": 118.57925791324735,
+          "tail": [
+            79.139,
+            30
+          ]
+        },
+        {
+          "index": 5,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            57.571350527549825,
+            84.771
+          ],
+          "headTime": 6,
+          "segmentCount": 82,
+          "trailLength": 120.47664947245022,
+          "tail": [
+            40.887,
+            90
+          ]
+        },
+        {
+          "index": 6,
+          "team": 2,
+          "visible": true,
+          "alive": true,
+          "head": [
+            88.39889331770223,
+            49.154
+          ],
+          "headTime": 6,
+          "segmentCount": 81,
+          "trailLength": 120.97510668229779,
+          "tail": [
+            90,
+            79.61
+          ]
+        },
+        {
+          "index": 7,
+          "team": 2,
+          "visible": true,
+          "alive": false,
+          "head": [
+            90.01,
+            73.498
+          ],
+          "headTime": 1.0939,
+          "segmentCount": 14,
+          "trailLength": 16.593000000000004,
+          "tail": [
+            91.947,
+            81.558
+          ]
+        }
+      ]
+    },
+    {
+      "time": 9.16887,
+      "zone": {
+        "x": 60,
+        "y": 60,
+        "radius": 45.415565
+      },
+      "riders": [
+        {
+          "index": 0,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            82.486,
+            31.74327826086956
+          ],
+          "headTime": 9.16887,
+          "segmentCount": 123,
+          "trailLength": 194.21572173913052,
+          "tail": [
+            80.656,
+            28.053
+          ]
+        },
+        {
+          "index": 1,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            44.14993675742576,
+            43.974
+          ],
+          "headTime": 9.16887,
+          "segmentCount": 121,
+          "trailLength": 197.44493675742564,
+          "tail": [
+            30,
+            40.879
+          ]
+        },
+        {
+          "index": 2,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            92.762,
+            65.07037301980199
+          ],
+          "headTime": 9.16887,
+          "segmentCount": 124,
+          "trailLength": 184.43037301980206,
+          "tail": [
+            38.827,
+            91.947
+          ]
+        },
+        {
+          "index": 3,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            93.128,
+            63.95187920792077
+          ],
+          "headTime": 9.16887,
+          "segmentCount": 118,
+          "trailLength": 197.49712079207913,
+          "tail": [
+            28.053,
+            39.332
+          ]
+        },
+        {
+          "index": 4,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            45.429,
+            35.505303465346515
+          ],
+          "headTime": 9.16887,
+          "segmentCount": 133,
+          "trailLength": 183.90069653465358,
+          "tail": [
+            79.139,
+            30
+          ]
+        },
+        {
+          "index": 5,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            52.690331435643586,
+            84.266
+          ],
+          "headTime": 9.16887,
+          "segmentCount": 124,
+          "trailLength": 190.76133143564354,
+          "tail": [
+            40.887,
+            90
+          ]
+        },
+        {
+          "index": 6,
+          "team": 2,
+          "visible": true,
+          "alive": true,
+          "head": [
+            62.4705675742574,
+            25.124
+          ],
+          "headTime": 9.16887,
+          "segmentCount": 125,
+          "trailLength": 184.21343242574267,
+          "tail": [
+            90,
+            79.61
+          ]
+        },
+        {
+          "index": 7,
+          "team": 2,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        }
+      ]
+    },
+    {
+      "time": 10,
+      "zone": {
+        "x": 60,
+        "y": 60,
+        "radius": 45
+      },
+      "riders": [
+        {
+          "index": 0,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            82.204,
+            44.51536028537454
+          ],
+          "headTime": 10,
+          "segmentCount": 137,
+          "trailLength": 212.24636028537464,
+          "tail": [
+            80.656,
+            28.053
+          ]
+        },
+        {
+          "index": 1,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            54.19648394768135,
+            44.301
+          ],
+          "headTime": 10,
+          "segmentCount": 134,
+          "trailLength": 218.2135160523186,
+          "tail": [
+            30,
+            40.879
+          ]
+        },
+        {
+          "index": 2,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            90.541,
+            54.603297265160535
+          ],
+          "headTime": 10,
+          "segmentCount": 136,
+          "trailLength": 203.10570273483955,
+          "tail": [
+            38.827,
+            91.947
+          ]
+        },
+        {
+          "index": 3,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            93.128,
+            43.11279072532701
+          ],
+          "headTime": 10,
+          "segmentCount": 128,
+          "trailLength": 218.33620927467288,
+          "tail": [
+            28.053,
+            39.332
+          ]
+        },
+        {
+          "index": 4,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            44.95,
+            38.91962663495837
+          ],
+          "headTime": 10,
+          "segmentCount": 147,
+          "trailLength": 201.1626266349585,
+          "tail": [
+            79.139,
+            30
+          ]
+        },
+        {
+          "index": 5,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            73.97406658739594,
+            84.266
+          ],
+          "headTime": 10,
+          "segmentCount": 134,
+          "trailLength": 212.0450665873959,
+          "tail": [
+            40.887,
+            90
+          ]
+        },
+        {
+          "index": 6,
+          "team": 2,
+          "visible": true,
+          "alive": true,
+          "head": [
+            44.41082282996434,
+            25.124
+          ],
+          "headTime": 10,
+          "segmentCount": 135,
+          "trailLength": 202.27317717003575,
+          "tail": [
+            90,
+            79.61
+          ]
+        },
+        {
+          "index": 7,
+          "team": 2,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        }
+      ]
+    },
+    {
+      "time": 20,
+      "zone": {
+        "x": 60,
+        "y": 60,
+        "radius": 40
+      },
+      "riders": [
+        {
+          "index": 0,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            90.056,
+            53.02790447400242
+          ],
+          "headTime": 20,
+          "segmentCount": 277,
+          "trailLength": 399.9999999999998,
+          "tail": [
+            66.098904474002,
+            29.991
+          ]
+        },
+        {
+          "index": 1,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            32.296,
+            81.268830713422
+          ],
+          "headTime": 20,
+          "segmentCount": 228,
+          "trailLength": 399.9999999999999,
+          "tail": [
+            55.09983071342199,
+            56.923
+          ]
+        },
+        {
+          "index": 2,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            75.714,
+            48.3218669891173
+          ],
+          "headTime": 20,
+          "segmentCount": 240,
+          "trailLength": 399.99999999999966,
+          "tail": [
+            71.56713301088297,
+            91.425
+          ]
+        },
+        {
+          "index": 3,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            21.033,
+            58.777943168077385
+          ],
+          "headTime": 20,
+          "segmentCount": 217,
+          "trailLength": 400.00000000000017,
+          "tail": [
+            18.343,
+            80.98605683192237
+          ]
+        },
+        {
+          "index": 4,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            61.722,
+            46.68043047158404
+          ],
+          "headTime": 20,
+          "segmentCount": 286,
+          "trailLength": 400.0000000000002,
+          "tail": [
+            71.004,
+            32.20556952841577
+          ]
+        },
+        {
+          "index": 5,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            49.19,
+            87.20673881499395
+          ],
+          "headTime": 20,
+          "segmentCount": 257,
+          "trailLength": 399.9999999999999,
+          "tail": [
+            47.589261185006045,
+            59.12
+          ]
+        },
+        {
+          "index": 6,
+          "team": 2,
+          "visible": true,
+          "alive": true,
+          "head": [
+            74.61511366384522,
+            31.67
+          ],
+          "headTime": 20,
+          "segmentCount": 264,
+          "trailLength": 399.9999999999999,
+          "tail": [
+            90,
+            68.71288633615472
+          ]
+        },
+        {
+          "index": 7,
+          "team": 2,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        }
+      ]
+    },
+    {
+      "time": 34.4022,
+      "zone": {
+        "x": 60,
+        "y": 60,
+        "radius": 32.7989
+      },
+      "riders": [
+        {
+          "index": 0,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            83.267,
+            66.08823507462685
+          ],
+          "headTime": 34.4022,
+          "segmentCount": 278,
+          "trailLength": 399.99999999999994,
+          "tail": [
+            76.456,
+            46.04276492537345
+          ]
+        },
+        {
+          "index": 1,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            34.071,
+            53.569159090909075
+          ],
+          "headTime": 34.4022,
+          "segmentCount": 256,
+          "trailLength": 399.99999999999994,
+          "tail": [
+            60.436,
+            49.70784090909102
+          ]
+        },
+        {
+          "index": 2,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            86.772,
+            62.56241791044777
+          ],
+          "headTime": 34.4022,
+          "segmentCount": 239,
+          "trailLength": 400.00000000000017,
+          "tail": [
+            76.8844179104478,
+            60.798
+          ]
+        },
+        {
+          "index": 3,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            66.03847388059701,
+            78.583
+          ],
+          "headTime": 34.4022,
+          "segmentCount": 204,
+          "trailLength": 400,
+          "tail": [
+            25.580473880596877,
+            94.853
+          ]
+        },
+        {
+          "index": 4,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            61.651,
+            52.810048507462696
+          ],
+          "headTime": 34.4022,
+          "segmentCount": 294,
+          "trailLength": 399.9999999999996,
+          "tail": [
+            73.541,
+            39.17804850746306
+          ]
+        },
+        {
+          "index": 5,
+          "team": 1,
+          "visible": true,
+          "alive": false,
+          "head": [
+            66.829,
+            81.739
+          ],
+          "headTime": 34.3443,
+          "segmentCount": 273,
+          "trailLength": 399.9999999999997,
+          "tail": [
+            46.443,
+            60.571000000000005
+          ]
+        },
+        {
+          "index": 6,
+          "team": 2,
+          "visible": true,
+          "alive": true,
+          "head": [
+            58.14225746268658,
+            29.61
+          ],
+          "headTime": 34.4022,
+          "segmentCount": 266,
+          "trailLength": 400.00000000000017,
+          "tail": [
+            22.944,
+            59.9902574626864
+          ]
+        },
+        {
+          "index": 7,
+          "team": 2,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        }
+      ]
+    },
+    {
+      "time": 35,
+      "zone": {
+        "x": 60,
+        "y": 60,
+        "radius": 32.5
+      },
+      "riders": [
+        {
+          "index": 0,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            83.022,
+            65.03558324265504
+          ],
+          "headTime": 35,
+          "segmentCount": 279,
+          "trailLength": 399.99999999999983,
+          "tail": [
+            77.72058324265532,
+            57.127
+          ]
+        },
+        {
+          "index": 1,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            34.071,
+            66.9156746463547
+          ],
+          "headTime": 35,
+          "segmentCount": 251,
+          "trailLength": 399.9999999999999,
+          "tail": [
+            51.77432535364537,
+            45.023
+          ]
+        },
+        {
+          "index": 2,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            86.01078775510203,
+            67.197
+          ],
+          "headTime": 35,
+          "segmentCount": 237,
+          "trailLength": 400,
+          "tail": [
+            74.16721224489783,
+            59.235
+          ]
+        },
+        {
+          "index": 3,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            54.816,
+            80.76431991294882
+          ],
+          "headTime": 35,
+          "segmentCount": 205,
+          "trailLength": 400,
+          "tail": [
+            21.033,
+            85.99668008705099
+          ]
+        },
+        {
+          "index": 4,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            55.414,
+            56.16712948857456
+          ],
+          "headTime": 35,
+          "segmentCount": 295,
+          "trailLength": 399.99999999999955,
+          "tail": [
+            73.541,
+            52.219870511425846
+          ]
+        },
+        {
+          "index": 5,
+          "team": 1,
+          "visible": true,
+          "alive": false,
+          "head": [
+            66.829,
+            81.739
+          ],
+          "headTime": 34.3443,
+          "segmentCount": 273,
+          "trailLength": 399.9999999999997,
+          "tail": [
+            46.443,
+            60.571000000000005
+          ]
+        },
+        {
+          "index": 6,
+          "team": 2,
+          "visible": true,
+          "alive": true,
+          "head": [
+            72.058,
+            29.712597388465696
+          ],
+          "headTime": 35,
+          "segmentCount": 266,
+          "trailLength": 399.9999999999997,
+          "tail": [
+            29.191,
+            59.500402611534234
+          ]
+        },
+        {
+          "index": 7,
+          "team": 2,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        }
+      ]
+    },
+    {
+      "time": 36,
+      "zone": {
+        "x": 60,
+        "y": 60,
+        "radius": 32
+      },
+      "riders": [
+        {
+          "index": 0,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            77.365,
+            58.978
+          ],
+          "headTime": 35.9317,
+          "segmentCount": 276,
+          "trailLength": 399.99999999999966,
+          "tail": [
+            81.178,
+            61.59099999999964
+          ]
+        },
+        {
+          "index": 1,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            36.477,
+            70.633
+          ],
+          "headTime": 35.9317,
+          "segmentCount": 248,
+          "trailLength": 399.9999999999999,
+          "tail": [
+            32.296,
+            47.868000000000066
+          ]
+        },
+        {
+          "index": 2,
+          "team": 1,
+          "visible": true,
+          "alive": true,
+          "head": [
+            86.423,
+            46.542
+          ],
+          "headTime": 35.9317,
+          "segmentCount": 234,
+          "trailLength": 399.9999999999999,
+          "tail": [
+            80.7320000000003,
+            68.263
+          ]
+        },
+        {
+          "index": 3,
+          "team": 3,
+          "visible": true,
+          "alive": true,
+          "head": [
+            53.353,
+            79.956
+          ],
+          "headTime": 35.9317,
+          "segmentCount": 207,
+          "trailLength": 400,
+          "tail": [
+            21.033,
+            65.8419999999999
+          ]
+        },
+        {
+          "index": 4,
+          "team": 0,
+          "visible": true,
+          "alive": true,
+          "head": [
+            59.035,
+            49.218
+          ],
+          "headTime": 35.9317,
+          "segmentCount": 293,
+          "trailLength": 399.9999999999996,
+          "tail": [
+            69.0719999999996,
+            51.463
+          ]
+        },
+        {
+          "index": 5,
+          "team": 1,
+          "visible": true,
+          "alive": false,
+          "head": [
+            66.829,
+            81.739
+          ],
+          "headTime": 34.3443,
+          "segmentCount": 273,
+          "trailLength": 399.9999999999997,
+          "tail": [
+            46.443,
+            60.571000000000005
+          ]
+        },
+        {
+          "index": 6,
+          "team": 2,
+          "visible": true,
+          "alive": true,
+          "head": [
+            74.818,
+            47.383
+          ],
+          "headTime": 35.9317,
+          "segmentCount": 266,
+          "trailLength": 400.0000000000001,
+          "tail": [
+            31.99799999999986,
+            41.877
+          ]
+        },
+        {
+          "index": 7,
+          "team": 2,
+          "visible": false,
+          "alive": false,
+          "head": null,
+          "headTime": null,
+          "segmentCount": 0,
+          "trailLength": 0,
+          "tail": null
+        }
+      ]
+    }
+  ],
+  "corners": [
+    {
+      "rider": 0,
+      "pointIndex": 4,
+      "corner": [
+        0.3674,
+        75.561,
+        28.053,
+        0
+      ],
+      "previous": [
+        0.3326,
+        76.234,
+        28.053,
+        0
+      ],
+      "next": [
+        0.4161,
+        75.561,
+        28.994,
+        0
+      ],
+      "epsilon": 0.0001,
+      "samples": [
+        {
+          "time": 0.3673,
+          "result": {
+            "index": 0,
+            "team": 0,
+            "visible": true,
+            "alive": true,
+            "head": [
+              75.56293390804598,
+              28.053
+            ],
+            "headTime": 0.3673,
+            "segmentCount": 4,
+            "trailLength": 5.093066091954029,
+            "tail": [
+              80.656,
+              28.053
+            ]
+          }
+        },
+        {
+          "time": 0.3674,
+          "result": {
+            "index": 0,
+            "team": 0,
+            "visible": true,
+            "alive": true,
+            "head": [
+              75.561,
+              28.053
+            ],
+            "headTime": 0.3674,
+            "segmentCount": 4,
+            "trailLength": 5.094999999999999,
+            "tail": [
+              80.656,
+              28.053
+            ]
+          }
+        },
+        {
+          "time": 0.3675,
+          "result": {
+            "index": 0,
+            "team": 0,
+            "visible": true,
+            "alive": true,
+            "head": [
+              75.561,
+              28.054932238193018
+            ],
+            "headTime": 0.3675,
+            "segmentCount": 5,
+            "trailLength": 5.096932238193016,
+            "tail": [
+              80.656,
+              28.053
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rider": 0,
+      "pointIndex": 291,
+      "corner": [
+        20.1749,
+        90.056,
+        49.273,
+        0
+      ],
+      "previous": [
+        20.094,
+        90.056,
+        51.018,
+        0
+      ],
+      "next": [
+        20.2599,
+        88.707,
+        49.273,
+        0
+      ],
+      "epsilon": 0.0001,
+      "samples": [
+        {
+          "time": 20.1748,
+          "result": {
+            "index": 0,
+            "team": 0,
+            "visible": true,
+            "alive": true,
+            "head": [
+              90.056,
+              49.27515698393078
+            ],
+            "headTime": 20.1748,
+            "segmentCount": 276,
+            "trailLength": 399.99999999999966,
+            "tail": [
+              62.34615698393032,
+              29.991
+            ]
+          }
+        },
+        {
+          "time": 20.1749,
+          "result": {
+            "index": 0,
+            "team": 0,
+            "visible": true,
+            "alive": true,
+            "head": [
+              90.056,
+              49.273
+            ],
+            "headTime": 20.1749,
+            "segmentCount": 276,
+            "trailLength": 399.9999999999998,
+            "tail": [
+              62.3439999999996,
+              29.991
+            ]
+          }
+        },
+        {
+          "time": 20.175,
+          "result": {
+            "index": 0,
+            "team": 0,
+            "visible": true,
+            "alive": true,
+            "head": [
+              90.05441294117647,
+              49.273
+            ],
+            "headTime": 20.175,
+            "segmentCount": 277,
+            "trailLength": 399.99999999999966,
+            "tail": [
+              62.342412941176015,
+              29.991
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rider": 1,
+      "pointIndex": 81,
+      "corner": [
+        6.1159,
+        46.082,
+        88.86,
+        0
+      ],
+      "previous": [
+        6.0535,
+        46.082,
+        86.919,
+        0
+      ],
+      "next": [
+        6.1341,
+        45.517,
+        88.86,
+        0
+      ],
+      "epsilon": 0.0001,
+      "samples": [
+        {
+          "time": 6.1158,
+          "result": {
+            "index": 1,
+            "team": 3,
+            "visible": true,
+            "alive": true,
+            "head": [
+              46.082,
+              88.85688942307694
+            ],
+            "headTime": 6.1158,
+            "segmentCount": 81,
+            "trailLength": 125.44988942307691,
+            "tail": [
+              30,
+              40.879
+            ]
+          }
+        },
+        {
+          "time": 6.1159,
+          "result": {
+            "index": 1,
+            "team": 3,
+            "visible": true,
+            "alive": true,
+            "head": [
+              46.082,
+              88.86
+            ],
+            "headTime": 6.1159,
+            "segmentCount": 81,
+            "trailLength": 125.45299999999997,
+            "tail": [
+              30,
+              40.879
+            ]
+          }
+        },
+        {
+          "time": 6.116,
+          "result": {
+            "index": 1,
+            "team": 3,
+            "visible": true,
+            "alive": true,
+            "head": [
+              46.07889560439561,
+              88.86
+            ],
+            "headTime": 6.116,
+            "segmentCount": 82,
+            "trailLength": 125.45610439560437,
+            "tail": [
+              30,
+              40.879
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rider": 3,
+      "pointIndex": 379,
+      "corner": [
+        30.0151,
+        31.488,
+        44.763,
+        0
+      ],
+      "previous": [
+        29.9893,
+        31.488,
+        44.162,
+        0
+      ],
+      "next": [
+        30.0796,
+        29.988,
+        44.763,
+        0
+      ],
+      "epsilon": 0.0001,
+      "samples": [
+        {
+          "time": 30.015,
+          "result": {
+            "index": 3,
+            "team": 3,
+            "visible": true,
+            "alive": true,
+            "head": [
+              31.488,
+              44.760670542635665
+            ],
+            "headTime": 30.015,
+            "segmentCount": 202,
+            "trailLength": 399.9999999999999,
+            "tail": [
+              36.001,
+              25.129670542635655
+            ]
+          }
+        },
+        {
+          "time": 30.0151,
+          "result": {
+            "index": 3,
+            "team": 3,
+            "visible": true,
+            "alive": true,
+            "head": [
+              31.488,
+              44.763
+            ],
+            "headTime": 30.0151,
+            "segmentCount": 202,
+            "trailLength": 399.9999999999999,
+            "tail": [
+              36.001,
+              25.131999999999994
+            ]
+          }
+        },
+        {
+          "time": 30.0152,
+          "result": {
+            "index": 3,
+            "team": 3,
+            "visible": true,
+            "alive": true,
+            "head": [
+              31.485674418604656,
+              44.763
+            ],
+            "headTime": 30.0152,
+            "segmentCount": 203,
+            "trailLength": 399.9999999999999,
+            "tail": [
+              36.001,
+              25.13432558139532
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rider": 5,
+      "pointIndex": 492,
+      "corner": [
+        34.1299,
+        66.733,
+        84.557,
+        0
+      ],
+      "previous": [
+        34.0894,
+        66.195,
+        84.557,
+        0
+      ],
+      "next": [
+        34.1744,
+        66.733,
+        83.967,
+        0
+      ],
+      "epsilon": 0.0001,
+      "samples": [
+        {
+          "time": 34.129799999999996,
+          "result": {
+            "index": 5,
+            "team": 1,
+            "visible": true,
+            "alive": true,
+            "head": [
+              66.73167160493823,
+              84.557
+            ],
+            "headTime": 34.129799999999996,
+            "segmentCount": 273,
+            "trailLength": 399.99999999999966,
+            "tail": [
+              47.7403283950618,
+              58.953
+            ]
+          }
+        },
+        {
+          "time": 34.1299,
+          "result": {
+            "index": 5,
+            "team": 1,
+            "visible": true,
+            "alive": true,
+            "head": [
+              66.733,
+              84.557
+            ],
+            "headTime": 34.1299,
+            "segmentCount": 273,
+            "trailLength": 399.99999999999966,
+            "tail": [
+              47.73899999999998,
+              58.953
+            ]
+          }
+        },
+        {
+          "time": 34.13,
+          "result": {
+            "index": 5,
+            "team": 1,
+            "visible": true,
+            "alive": true,
+            "head": [
+              66.733,
+              84.55567415730333
+            ],
+            "headTime": 34.13,
+            "segmentCount": 274,
+            "trailLength": 399.99999999999966,
+            "tail": [
+              47.73767415730328,
+              58.953
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rider": 6,
+      "pointIndex": 139,
+      "corner": [
+        10.3794,
+        36.541,
+        25.124,
+        0
+      ],
+      "previous": [
+        10.3388,
+        37.529,
+        25.124,
+        0
+      ],
+      "next": [
+        10.4192,
+        36.541,
+        26.094,
+        0
+      ],
+      "epsilon": 0.0001,
+      "samples": [
+        {
+          "time": 10.3793,
+          "result": {
+            "index": 6,
+            "team": 2,
+            "visible": true,
+            "alive": true,
+            "head": [
+              36.54343349753694,
+              25.124
+            ],
+            "headTime": 10.3793,
+            "segmentCount": 139,
+            "trailLength": 210.14056650246317,
+            "tail": [
+              90,
+              79.61
+            ]
+          }
+        },
+        {
+          "time": 10.3794,
+          "result": {
+            "index": 6,
+            "team": 2,
+            "visible": true,
+            "alive": true,
+            "head": [
+              36.541,
+              25.124
+            ],
+            "headTime": 10.3794,
+            "segmentCount": 139,
+            "trailLength": 210.14300000000014,
+            "tail": [
+              90,
+              79.61
+            ]
+          }
+        },
+        {
+          "time": 10.3795,
+          "result": {
+            "index": 6,
+            "team": 2,
+            "visible": true,
+            "alive": true,
+            "head": [
+              36.541,
+              25.126437185929642
+            ],
+            "headTime": 10.3795,
+            "segmentCount": 140,
+            "trailLength": 210.14543718592978,
+            "tail": [
+              90,
+              79.61
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rider": 7,
+      "pointIndex": 8,
+      "corner": [
+        0.7233,
+        91.947,
+        70.2,
+        0
+      ],
+      "previous": [
+        0.6616,
+        91.947,
+        71.211,
+        0
+      ],
+      "next": [
+        0.7538,
+        91.447,
+        70.2,
+        0
+      ],
+      "epsilon": 0.0001,
+      "samples": [
+        {
+          "time": 0.7232000000000001,
+          "result": {
+            "index": 7,
+            "team": 2,
+            "visible": true,
+            "alive": true,
+            "head": [
+              91.947,
+              70.20163857374392
+            ],
+            "headTime": 0.7232000000000001,
+            "segmentCount": 8,
+            "trailLength": 11.356361426256086,
+            "tail": [
+              91.947,
+              81.558
+            ]
+          }
+        },
+        {
+          "time": 0.7233,
+          "result": {
+            "index": 7,
+            "team": 2,
+            "visible": true,
+            "alive": true,
+            "head": [
+              91.947,
+              70.2
+            ],
+            "headTime": 0.7233,
+            "segmentCount": 8,
+            "trailLength": 11.358000000000004,
+            "tail": [
+              91.947,
+              81.558
+            ]
+          }
+        },
+        {
+          "time": 0.7234,
+          "result": {
+            "index": 7,
+            "team": 2,
+            "visible": true,
+            "alive": true,
+            "head": [
+              91.9453606557377,
+              70.2
+            ],
+            "headTime": 0.7234,
+            "segmentCount": 9,
+            "trailLength": 11.359639344262305,
+            "tail": [
+              91.947,
+              81.558
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

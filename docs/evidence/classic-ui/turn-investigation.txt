@@ -1,3 +1,6 @@
+Historical preview 17 investigation. Later live-trace findings and the local
+precision-retry correction are documented in ../../../HANDOFF.md.
+
 Queued-turn investigation, 2026-12-07
 
 Reported sequence

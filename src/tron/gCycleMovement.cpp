@@ -2632,8 +2632,25 @@ bool gCycleMovement::Timestep( REAL currentTime )
                 TimestepCore( nextTurn );
 
             //con << "Executing delayed turn at time " << lastTime << "\n";
-            Turn(pendingTurns.front());
-            pendingTurns.pop_front();
+            // A turn can still be refused after simulating to nextTurn: the
+            // recomputed deadline may move, or x87 may retain more precision
+            // than the stored timestep. DoTurn then queues the request again.
+            // Keep the original FIFO intact instead of rotating its front to
+            // the back (or cancelling a turn through the overflow rule).
+            const std::deque<int>::size_type pendingCount = pendingTurns.size();
+            const int previousBack = pendingTurns.back();
+            if ( Turn(pendingTurns.front()) )
+            {
+                pendingTurns.pop_front();
+            }
+            else if ( pendingTurns.size() > pendingCount )
+            {
+                pendingTurns.pop_back();
+            }
+            else if ( pendingTurns.size() < pendingCount )
+            {
+                pendingTurns.push_back(previousBack);
+            }
         }
     }
 

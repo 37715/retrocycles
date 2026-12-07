@@ -1,0 +1,5 @@
+previous turn float32=2.4504520893096924
+delay float32=0.10000000149011612
+x87 sum before float32 store=2.5504520907998085
+stored timestep float32=2.5504519939422607
+recomputed deadline exceeds stored timestep by 9.6857547760009766e-08 seconds

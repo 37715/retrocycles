@@ -1,0 +1,5 @@
+stock first: RLLLRLLR (7 refused exact-time retries)
+current first: RLLLRLLR (7 refused exact-time retries)
+stock queued second: RLLLLLRR (10 refused exact-time retries)
+current queued second: RLLLRLLR (11 refused exact-time retries)
+PASS: recorded examples preserve order; refused retries preserve FIFO; accepted retries consume one; normal overflow unchanged.

@@ -1,0 +1,2 @@
+359 byte-identical upstream files; 21 presentation integration files; 1 hash-pinned compatibility fixes; 0 unexpected mismatches
+PASS: pinned original source/assets with documented presentation integration and exact compatibility fix hashes

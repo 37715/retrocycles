@@ -7,3 +7,7 @@ models/** -text
 sound/** -text
 textures/** -text
 resource/** -text
+
+# Preserve exact website asset hashes and deterministic replay output.
+native/classic-ui/replay/leaderboard-replay-v1.json -text
+native/classic-ui/replay/data.inc -text

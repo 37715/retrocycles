@@ -1,0 +1,5 @@
+CHECKS max_segments=1821 capacity=3509
+PERF frames=1000 p50_us=18 p95_us=26 max_us=42 checksum=1336022
+PASS native replay contracts
+PASS 109 independent website samples, absolute tolerance 1e-7, largest numeric error 5.68e-14
+Timing is informational and has no machine-dependent pass threshold.

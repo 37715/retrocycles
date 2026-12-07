@@ -47,6 +47,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <vector>
 #include <set>
@@ -61,6 +62,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "tDirectories.h"
 #include "tConfiguration.h"
+#if defined(AA_TEST_DRIVER) && defined(AA_LIGHT_EDITION) && defined(_WIN32) && !defined(DEDICATED)
+#include <SDL_syswm.h>
+#endif
 
 int gServerBrowser::lowPort  = 4534;
 
@@ -516,6 +520,26 @@ static std::string sg_BrowserSearchText(tString const& text)
     return plain;
 }
 
+// Opt-in focus diagnostics. Record event classes and coordinates only, never
+// the query, server names, key symbols or typed character values.
+static bool sg_BrowserSearchTraceEnabled()
+{
+    static const bool enabled=[]() {
+        const char* value=std::getenv("RETROCYCLES_SEARCH_TRACE");
+        return value && *value && std::string(value)!="0";
+    }();
+    return enabled;
+}
+static void sg_BrowserSearchTrace(const std::string& message)
+{
+    if(!sg_BrowserSearchTraceEnabled())return;
+    const tString path=tDirectories::Var().GetWritePath("search-input-trace.txt");
+    if(FILE* output=std::fopen(static_cast<const char*>(path),"a")) {
+        std::fprintf(output,"%.6f %s\n",tRealSysTimeFloat(),message.c_str());
+        std::fclose(output);
+    }
+}
+
 void gServerMenu::InvalidateRows()
 {
     for(int i=0;i<items.Len();++i) items(i)->pointerValid=false;
@@ -563,6 +587,16 @@ void gServerMenu::HandleEvent( SDL_Event event )
             const REAL aspect=rTextField::AspectWidthMultiplier();
             const REAL x=(2.f*event.button.x/sr_screenWidth-1)/aspect;
             const REAL y=1-2.f*event.button.y/sr_screenHeight;
+            if(sg_BrowserSearchTraceEnabled()) {
+                int mouseX=0,mouseY=0;SDL_GetMouseState(&mouseX,&mouseY);
+                std::ostringstream trace;
+                trace<<"click event="<<event.button.x<<","<<event.button.y
+                     <<" current="<<mouseX<<","<<mouseY
+                     <<" screen="<<sr_screenWidth<<","<<sr_screenHeight<<" aspect="<<aspect
+                     <<" searchHit="<<(x>=-.925f && x<=.925f && y>=.61f && y<=.70f)
+                     <<" focusBefore="<<searchFocused_;
+                sg_BrowserSearchTrace(trace.str());
+            }
             if(y>=-.95f && y<=-.865f) {
                 if(x>=-.925f && x<=-.64f) {Exit();return;}
                 if(x>=.60f && x<=.925f) {ResetToTop();Refresh();Update();return;}
@@ -573,6 +607,7 @@ void gServerMenu::HandleEvent( SDL_Event event )
                 searchFocused_=true;
                 searchSelectAll_=false;
                 searchCursor_=search_.size();
+                sg_BrowserSearchTrace("focus acquired by click");
                 if(x>=.82f && !search_.empty()) {
                     search_.clear();searchCursor_=0;ResetToTop();Update();
                 }
@@ -612,6 +647,16 @@ void gServerMenu::HandleEvent( SDL_Event event )
     }
     if(event.type==SDL_KEYDOWN) {
         SDL_keysym const& key=event.key.keysym;
+        if(sg_BrowserSearchTraceEnabled()) {
+            std::ostringstream trace;
+            trace<<"key focus="<<searchFocused_
+                 <<" unicodePresent="<<(key.unicode!=0)
+                 <<" printable="<<(key.unicode>=32 && key.unicode!=127 && key.unicode<256)
+                 <<" ctrl="<<bool(key.mod & KMOD_CTRL)<<" alt="<<bool(key.mod & KMOD_ALT)
+                 <<" meta="<<bool(key.mod & KMOD_META)
+                 <<" focusShortcut="<<((key.sym==SDLK_f && (key.mod & KMOD_CTRL)) || key.sym==SDLK_TAB || (!searchFocused_ && key.sym==SDLK_SLASH));
+            sg_BrowserSearchTrace(trace.str());
+        }
         if((key.sym==SDLK_f && (key.mod & KMOD_CTRL)) || key.sym==SDLK_TAB ||
            (!searchFocused_ && key.sym==SDLK_SLASH)) {
             searchFocused_=!searchFocused_ || key.sym!=SDLK_TAB;
@@ -645,6 +690,11 @@ void gServerMenu::HandleEvent( SDL_Event event )
                 else if(key.sym==SDLK_DELETE && searchCursor_<search_.size()) search_.erase(searchCursor_,1);
                 if(insert && search_.size()<64) search_.insert(searchCursor_++,1,static_cast<char>(key.unicode));
                 ResetToTop();Update();
+                if(sg_BrowserSearchTraceEnabled()) {
+                    std::ostringstream trace;trace<<"edit insert="<<insert<<" erase="<<erase
+                        <<" length="<<search_.size()<<" visible="<<visibleServers_;
+                    sg_BrowserSearchTrace(trace.str());
+                }
             }
             return; // Search text must never trigger refresh, favorite, or connect shortcuts.
         }
@@ -1718,9 +1768,18 @@ void aaTestBrowser15() {
     {
         class DiscoveryMenu:public gServerMenu {
             int phase=0;
+            int checks=0;
             std::vector<std::unique_ptr<aaBrowserFixtureServer>> discovered;
             gServerInfo* chosen=nullptr;
-            void Check(bool value) {if(!value) {std::fprintf(stderr,"browser06 discovery phase %d failed\n",phase);std::abort();}}
+            void Check(bool value) {
+                ++checks;
+                if(!value) {
+                    int x=0,y=0;SDL_GetMouseState(&x,&y);
+                    std::fprintf(stderr,"browser06 discovery phase %d check %d failed: focus=%d search=%d visible=%d mouse=%d,%d appstate=%u\n",
+                        phase,checks,int(TestSearchFocused()),int(HasSearch()),TestVisible(),x,y,unsigned(SDL_GetAppState()));
+                    std::abort();
+                }
+            }
             void OnRender() override {
                 if(phase==0) {
                     for(int i=0;i<35;++i) discovered.emplace_back(new aaBrowserFixtureServer("discovering",i,30));
@@ -1748,6 +1807,35 @@ void aaTestBrowser15() {
                     SDL_Event letter={};letter.type=SDL_KEYDOWN;letter.key.state=SDL_PRESSED;
                     letter.key.keysym.sym=SDLK_z;Check(SDL_PushEvent(&letter)==0);
                     letter.type=SDL_KEYUP;letter.key.state=SDL_RELEASED;Check(SDL_PushEvent(&letter)==0);
+                } else if(phase==3) {
+                    Check(TestSearchFocused() && HasSearch() && TestVisible()==1);
+                    Check(static_cast<gServerMenuItem*>(Item(TestSelected()))->GetServer()==discovered.back().get());
+#if defined(_WIN32)
+                    // Repeat the focus handoff through Windows messages, not
+                    // SDL_PushEvent: this exercises SDL's native translation.
+                    SDL_Event escape={};escape.type=SDL_KEYDOWN;escape.key.keysym.sym=SDLK_ESCAPE;
+                    HandleEvent(escape);HandleEvent(escape);
+                    Check(!TestSearchFocused() && !HasSearch());
+                    SDL_SysWMinfo info={};SDL_VERSION(&info.version);
+                    Check(SDL_GetWMInfo(&info)>0 && info.window);
+                    // Windib samples position only with SDL_APPMOUSEFOCUS;
+                    // model the native mouse entry as well as the warp. Hidden
+                    // test windows otherwise never get that Windows message.
+                    const int targetX=sr_screenWidth/2,targetY=int(.1725f*sr_screenHeight);
+                    const LPARAM point=MAKELPARAM(targetX,targetY);
+                    SDL_WarpMouse(targetX,targetY);
+                    Check(PostMessageW(info.window,WM_MOUSEMOVE,0,point)!=FALSE);
+                    SDL_PumpEvents();
+                    int mouseX=0,mouseY=0;SDL_GetMouseState(&mouseX,&mouseY);
+                    Check(mouseX==targetX && mouseY==targetY);
+                    Check(PostMessageW(info.window,WM_LBUTTONDOWN,MK_LBUTTON,point)!=FALSE);
+                    Check(PostMessageW(info.window,WM_LBUTTONUP,0,point)!=FALSE);
+                    const LPARAM key=1 | (LPARAM(MapVirtualKeyW('Z',MAPVK_VK_TO_VSC))<<16);
+                    Check(PostMessageW(info.window,WM_KEYDOWN,'Z',key)!=FALSE);
+                    Check(PostMessageW(info.window,WM_KEYUP,'Z',key | LPARAM(0xc0000000u))!=FALSE);
+#else
+                    Exit();
+#endif
                 } else {
                     Check(TestSearchFocused() && HasSearch() && TestVisible()==1);
                     Check(static_cast<gServerMenuItem*>(Item(TestSelected()))->GetServer()==discovered.back().get());

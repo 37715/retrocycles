@@ -1,0 +1,1 @@
+PASS: recorded match frames, ring and loop captured; GL=0

@@ -19,6 +19,7 @@
 #include <string>
 extern uMenu* aa_testMenu;
 extern void aaTestBrowser15();
+extern void aaTestMenuReplayTime(double);
 extern void aaTestClassicTurnInput17();
 extern void aaTestTeamScoreboard();
 extern void aaTestServerPointer();
@@ -123,6 +124,17 @@ void aaTestPresentationFrame() {
     if(now-started>45)std::exit(93);
     const char* mode=std::getenv("RETROCYCLES_SMOKE");if(!mode)return;
     if(std::string(mode)!="hud-readouts" && std::string(mode)!="menus" && std::string(mode)!="preset-menus" && std::string(mode)!="capture-presets" && std::string(mode)!="camera-live" && std::string(mode)!="hud-menus" && std::string(mode)!="help-menus" && std::string(mode)!="font-menus" && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
+    if(std::string(mode)=="replay") {
+        const double times[]={6,20,35.5,38.8,.05};
+        const char* names[]={"replay-06","replay-20","replay-35","replay-fade","replay-start"};
+        if(step>0)frame(names[step-1]);
+        if(step==5) {
+            if(glGetError()!=GL_NO_ERROR)std::exit(120);
+            std::ofstream("replay-checks.txt")<<"PASS: recorded match frames, ring and loop captured; GL=0\n";
+            std::exit(0);
+        }
+        aaTestMenuReplayTime(times[step++]);return;
+    }
     if(std::string(mode)=="brand") {
         // Read the actual backbuffer at the home title and loading label.
         auto lime=[](float left,float bottom,float right,float top) {

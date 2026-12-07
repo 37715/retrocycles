@@ -406,5 +406,12 @@
     "textures/shadow.png": "d297a74dba85c0998ffb325ec2527e10600716026b744e9b963f203a22cf3ba7",
     "textures/sky.png": "c50379b6da3ef3e85f66be7dd52df2eb36563b21b47ba6cb3d2ecb0c22784758",
     "textures/title.jpg": "ff1fd27b497833fc53928e7e60dbe791ea9987ff19339523c079ce6edc9a60d3"
+  },
+  "compatibility_fixes": {
+    "src/tron/gCycleMovement.cpp": {
+      "sha256": "3231f813447cd6654d7a1101769b79da4b922f18d741922c1f438d0edabeff51",
+      "reason": "Preserve pending turn FIFO when a precision-sensitive deadline retry is refused; turn delays, direct-input overflow and all other movement code remain stock.",
+      "regression": "native/classic-ui/tests/turn_precision.py"
+    }
   }
 }

@@ -1,0 +1,6 @@
+all pending: LRLRL -> LRL
+all pending: LLLLR -> LLL
+all pending: RRRRL -> RRR
+all pending: RLLLRLLR -> RLLL
+first R immediate, remainder pending: RLLLRLLR -> RLLL
+PASS: movement outside pending-turn drain is stock; <=4 pending turns preserve FIFO; stock enqueue overflow unchanged.

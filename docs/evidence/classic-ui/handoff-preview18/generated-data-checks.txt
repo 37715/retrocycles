@@ -1,0 +1,9 @@
+Verified data.inc: 8 riders, 3501 points, SHA-256 6aec8a2384f6e3f36046b5b05e7632500376b7d0e3517c69948ee5d07fcd6c0c
+rider 0: team 0, 520 points, breaks [0], equal-time points [], stationary segments []
+rider 1: team 3, 500 points, breaks [0], equal-time points [277], stationary segments []
+rider 2: team 1, 488 points, breaks [0], equal-time points [], stationary segments []
+rider 3: team 3, 458 points, breaks [0], equal-time points [], stationary segments []
+rider 4: team 0, 531 points, breaks [0], equal-time points [], stationary segments []
+rider 5: team 1, 496 points, breaks [0], equal-time points [], stationary segments []
+rider 6: team 2, 493 points, breaks [0], equal-time points [], stationary segments []
+rider 7: team 2, 15 points, breaks [0], equal-time points [], stationary segments []

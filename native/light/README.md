@@ -1,5 +1,7 @@
 # retrocycles competitive - original game, modern interface
 
+> **WIP / NOT A RELEASE.** Handoff: see [AGENTS.md](../../AGENTS.md), [BUILD.md](../../BUILD.md) and [HANDOFF.md](../../HANDOFF.md). Preview 17 is the last published build. This branch includes unfinished preview 18 code; search is unresolved and the turn correction needs an online playtest.
+
 This branch uses official Armagetron Advanced **0.2.9.3.1**, commit
 `a59ab0cda54b8eb06fddbcd567824555812ca252`.
 

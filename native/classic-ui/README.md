@@ -1,5 +1,7 @@
 # retrocycles competitive - original game, modern interface
 
+> **WIP / NOT A RELEASE.** Handoff: see [AGENTS.md](../../AGENTS.md), [BUILD.md](../../BUILD.md) and [HANDOFF.md](../../HANDOFF.md). Preview 17 is the last published build. This branch includes unfinished preview 18 code; search is unresolved and the turn correction needs an online playtest.
+
 This branch uses official Armagetron Advanced **0.2.9.3.1**, commit
 `a59ab0cda54b8eb06fddbcd567824555812ca252`.
 
@@ -19,9 +21,11 @@ There are no host/LAN, multiple-player or duplicate legacy menu routes.
 
 ## Run
 
-The menus use flat maze drawings inspired by https://hub.retrocyclesleague.com.
-Thin trails and small moving tips sit within the background, with a brighter
-maze on home/play and a quiet treatment behind settings. Yellow-green marks
+The menu background plays the actual public match replay from
+https://hub.retrocyclesleague.com: eight riders, recorded turns and deaths,
+400-unit trails, and the shrinking ring. Trails build behind each moving rider;
+there are no pre-drawn routes or looping short tails. Playback is cached at
+24 Hz and runs at the website speed, with a quiet treatment behind settings. Yellow-green marks
 selected controls, active search and sorting. The same right-angle trail
 language continues in connecting and the menu focus marker. Windows menu
 animation preferences control motion. No logo badge or projected crest is
@@ -31,17 +35,22 @@ The executable uses the RCL crest. The running window shows the crest for 6.4 se
 then animates the trail for 6.4 seconds and repeats. Windows may keep the static
 icon for pinned shortcuts or grouped taskbar buttons.
 
-Extract `retrocycles-classic-ui-preview-17.zip` into a fresh folder and run
+Extract `retrocycles-classic-ui-preview-18.zip` into a fresh folder and run
 `Launch.cmd`. Settings are isolated in its `profile` folder. Start with this
 fresh profile to get the original defaults and first-run keyboard setup.
 The earlier preview is preserved on GitHub main and tag detached-preview-30.
 
 ## Turn diagnostics
 
-A reported queued-turn discrepancy against Steam is still under investigation.
-No turn-buffer rules or gameplay defaults have been changed. To capture a
-reproduction, run Diagnose-turns.cmd, choose the same launch method you usually
-use, reproduce the issue, then quit normally. The command shows the trace
+A narrow queue-retry correction preserves input order if floating-point
+precision causes an exact-deadline turn to be refused. The native regression
+replays the two recorded attempts: the second sequence changes from the broken
+RLLLLLRR back to RLLLRLLR. Turn delays, direct-input overflow and gameplay
+defaults remain unchanged. This compatibility fix is explicitly hash-pinned
+separately from UI integration in upstream.json.
+
+For further diagnosis, run Diagnose-turns.cmd, choose the same launch method
+you usually use, reproduce the issue, then quit normally. The command shows the trace
 location afterward. It keeps only the last 2048 turn events in memory and saves
 them on exit. Ordinary launches do not enable tracing.
 
@@ -152,7 +161,7 @@ Sort and search changes return to the top. Back and refresh stay visible.
 
 ## Build
 
-The matching `retrocycles-classic-ui-source-17.zip` includes native sources,
+The matching `retrocycles-classic-ui-source-18.zip` includes native sources,
 assets and pinned dependency sources. Install Python 3 and Git. From
 `retrocycles-source/armagetronad`, run in PowerShell:
 
@@ -170,7 +179,8 @@ pinned in `native/light/toolchain-lock.json`.
     ./native/light/package.ps1 -Variant Light -Destination C:/path/to/output
 
 The upstream verifier checks every pinned source and asset outside the explicit
-UI integration list, and rejects unexpected additions to those trees. The full
+UI integration list and the exact queue-retry fix hash. It rejects other
+movement edits and unexpected additions to those trees. The full
 executable differs because menus, font and HUD code have changed. See
 `docs/evidence/classic-ui/acceptance.txt` for validation and limitations.
 

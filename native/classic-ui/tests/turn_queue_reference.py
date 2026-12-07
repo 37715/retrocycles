@@ -1,8 +1,9 @@
 """Document stock queue overflow; this is a model, not a live gameplay test.
 
 The native aaTestClassicTurnInput17 probe separately tests actual SDL dispatch.
-This check first proves the entire movement implementation is still stock, then
-shows what its pending-turn branch does when no pending turn has time to drain.
+This check proves movement outside the pending-turn drain is still stock, then
+shows what its enqueue branch does when no pending turn has time to drain.
+The changed drain is covered by the compiled turn_precision.py regression.
 """
 from itertools import product
 from pathlib import Path
@@ -14,7 +15,13 @@ BASE = "a59ab0cda54b8eb06fddbcd567824555812ca252"
 SOURCE = "src/tron/gCycleMovement.cpp"
 stock = subprocess.check_output(["git", "show", f"{BASE}:{SOURCE}"], cwd=ROOT).decode()
 current = (ROOT / SOURCE).read_text()
-assert current == stock, "movement source differs from the pinned stock release"
+def without_drain(source):
+    start = source.index("    // simulate exactly to the time of the next turn")
+    end = source.index("    // do the rest of the timestep", start)
+    return source[:start] + source[end:]
+
+
+assert without_drain(current) == without_drain(stock), "movement outside pending-turn drain differs from stock"
 memory = int(re.search(r"sg_cycleTurnMemory\s*=\s*(\d+)", stock).group(1))
 assert memory == 3
 assert "if (size <= maxPendingTurns)" in stock
@@ -46,4 +53,4 @@ for sequence, expected in examples.items():
 sequence = "RLLLRLLR"
 assert sequence[:1] + pending(sequence[1:]) == "RLLL"
 print("first R immediate, remainder pending: RLLLRLLR -> RLLL")
-print("PASS: stock/current movement source identical; <=4 pending turns preserve FIFO; stock overflow cancels opposing turns.")
+print("PASS: movement outside pending-turn drain is stock; <=4 pending turns preserve FIFO; stock enqueue overflow unchanged.")
