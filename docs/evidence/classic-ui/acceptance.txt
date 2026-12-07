@@ -1,4 +1,4 @@
-retrocycles competitive - classic UI preview 11
+retrocycles competitive - classic UI preview 12
 Windows icon and release verified 2026-12-07 on Windows, native x86 SDL 1.2/OpenGL build.
 
 BASELINE

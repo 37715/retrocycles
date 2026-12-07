@@ -48,6 +48,9 @@ sizes=[blob[6+16*i] or 256 for i in range(count)]
 assert {16,20,24,32,40,48,64,128,256}.issubset(sizes)
 for size in sizes:
     expected=extract(art,size)
+    alpha=expected[2][3::4]
+    assert len(alpha)==size*size and max(alpha)==255, f'No opaque icon pixels at {size}px'
+    assert all(alpha[i]==0 for i in (0,size-1,-size,-1)), f'Background tile detected at {size}px'
     assert expected[:2]==(size,size) and any(expected[2]) and extract(exe,size)==expected, f'Icon mismatch at {size}px'
 print('PASS: executable matches the ICO at all sizes:',sizes)
 if len(sys.argv)>2:
