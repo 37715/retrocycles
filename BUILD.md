@@ -99,8 +99,8 @@ GitHub Actions token; it needs no RCL production credentials. Signing, automatic
 updates and release promotion are separate work.
 
 Hosted release builds and packaging now pass. The personal-menu navigation and
-800x600 / 1920x1080 captures passed at `20f9ccf2`; see
-[verification evidence](docs/evidence/classic-ui/personal-hub/README.md). The smoke
+800x600 / 1920x1080 captures and pointer-hover layout checks passed at
+`6fcf2e10`; see [verification evidence](docs/evidence/classic-ui/personal-hub-polish/README.md). The smoke
 job installs SHA256-pinned Mesa llvmpipe in its own directory for reliable hosted
 OpenGL captures. These test DLLs are never added to the release ZIP.
 

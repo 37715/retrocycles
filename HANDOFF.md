@@ -85,12 +85,18 @@ smoke driver now checks control bounds, overlap and pointer hover alignment
 alongside its existing navigation/screenshots. This is synthetic pointer coverage,
 not physical Windows mouse acceptance.
 
-Passed locally: release and smoke menu C++ syntax checks, upstream source/assets
-boundary, native personal protocol and seven packaging regressions. The new
-Windows build, rendered screenshots at 800×600 and 1920×1080, and release ZIP
-are **pending**. Previous screenshots describe the previous revision; do not
-present them as evidence for this follow-up. Push requires explicit user approval
-under the workspace's commit-before-deploy rule.
+Passed: Windows release build/package, source/asset boundary, turn/replay,
+native protocol and seven packaging regressions. Actual native captures and
+navigation, control bounds, overlap and pointer-hover alignment passed at
+800×600 and 1920×1080 with GL=0. The new captures were visually inspected.
+The downloaded package's digest, clean/non-smoke manifest and executable hash
+were independently checked. Tested source: `6fcf2e10`; the original local
+`9778a49d` has the identical tree and is preserved on `rcl/polish-local-9778a49d`.
+PR #5's fork branch now includes this follow-up with explicit user push approval.
+
+[Run, current screenshots and test package](docs/evidence/classic-ui/personal-hub-polish/README.md).
+Physical Windows mouse input, real browser approval and existing gameplay
+acceptance remain manual. This is a verified test build, not an approved release.
 
 ## 1. Queued turns — reproduced, local correction, online confirmation pending
 
