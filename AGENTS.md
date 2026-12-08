@@ -23,6 +23,7 @@ This is the native Windows competitive client, branded **retrocycles** with a sm
 | Settings screens | `src/render/rClassic{Camera,HUD,Graphics,Presets,Import,Help,Audio}.cpp`; `src/ui/uLegacyImport.*`: settings, previews, imports and audio selection |
 | HUD and score observation | `src/tron/gLightHUD.*`, `gLightStats.h`, `gClassicKillPatterns.h`: presentation-only stats, team scoreboard and server-notice matching |
 | Menu replay | `src/render/rClassicMenuReplay.h` and `native/classic-ui/replay/`: recorded website data and cached sampling; never live gameplay simulation |
+| Personal hub | `native/classic-ui/personal/`: home/profile/history/leaderboards, bounded read-only API protocol, browser approval and Windows Credential Manager; no queue or game-server authentication |
 | Build and evidence | `native/light/`: compiler/dependency lock, build/package scripts; `native/classic-ui/`: assets, provenance, tests and upstream boundary; `docs/evidence/classic-ui/`: validation history |
 
 Native stack: C++, 32-bit MinGW GCC, SDL 1.2, compatibility OpenGL, SDL_image and SDL_mixer. Historical browser/WASM directories remain in Git; they are not this branch's supported delivery target.
@@ -41,7 +42,9 @@ Native stack: C++, 32-bit MinGW GCC, SDL 1.2, compatibility OpenGL, SDL_image an
 ## UI and design decisions to retain
 
 - Lowercase interface labels, Manrope, compact **row gaps**, consistent font sizing with an explicit small/normal option. Preserve server/player text casing. No slogans, redundant routes or duplicate actions.
-- Home: play, settings, how to play, quit. Play: online and practice. Pause title: menu; one team menu; leave match last. No exposed host/LAN, multiple-player setup or duplicate disconnect.
+- Preserve the original native home renderer, wordmark, replay background, compact rows and subtle focus. Add a quiet top-right account control using the website Nav SVG with antialiasing and square pixel-aligned rendering. Profile, match history and leaderboards open distinct menu screens with native Back navigation; no dashboard sidebar or mode tabs on the home page. Play remains online and practice. Pause title: menu; one team menu; leave match last. No exposed host/LAN, multiple-player setup or duplicate disconnect.
+- Personal detail screens use bounded content width and pixel-sized typography, controls and rank artwork. Keep secondary actions quiet, rank labels and units lowercase, and identity/event/server casing intact. Avoid viewport-sized buttons and saturated rank-card surfaces.
+- Personal data must use the existing RCL account's verified identities and canonical public rankings. Never invent results or expose private Fort balancing tiers. Preserve missing values distinctly from zero; unsupported histories must say so. Account tokens belong only in Windows Credential Manager, never game config, logs, URLs or packages. Requests/rendering are driven from the main menu, not the driving loop.
 - Visuals groups **display**, **camera setup**, **graphics**, **import settings**. Display contains resolution/VSync/frame limit. Camera includes axes indicator and HUD options.
 - Preserve live FOV changes from sliders, typed values, imports and applied presets. Browse previews without modifying settings; distinguish current, pending and applied. Preload comparable renders to avoid menu stalls.
 - Wall names: legacy, glass, smooth, neon. Camera names: legacy, balanced, elevated, fixed, adaptive. Floor: clear or textured grid. Preserve source credits even though display names are neutral.

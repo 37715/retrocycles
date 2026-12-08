@@ -55,6 +55,8 @@ def build_project(name, variant, debug=False, smoke=False):
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/render/rClassicPresets.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/ui/uLegacyImport.cpp'))
             ET.SubElement(project,'Unit',filename=str(ROOT/'src/tron/gLightHUD.cpp'))
+            for personal in ('service.cpp', 'menu.cpp'):
+                ET.SubElement(project,'Unit',filename=str(ROOT/'native/classic-ui/personal'/personal))
         if smoke and name == 'Armagetron':
             ET.SubElement(project, 'Unit', filename=str(ROOT / 'native/classic-ui/smoke.cpp'))
             ET.SubElement(project, 'Unit', filename=str(ROOT / 'native/classic-ui/preset_capture.cpp'))
@@ -87,7 +89,7 @@ def build_project(name, variant, debug=False, smoke=False):
         includes += ['-I' + str(ROOT / 'src/thirdparty/particles')]
     objects = []
     jobs = []
-    newest_header = max((p.stat().st_mtime for base in (ROOT / 'src', PROJECTS, WORK / 'winlibs') for p in base.rglob('*.h')), default=0)
+    newest_header = max((p.stat().st_mtime for base in (ROOT / 'src', ROOT / 'native/classic-ui/personal', PROJECTS, WORK / 'winlibs') for p in base.rglob('*.h')), default=0)
     for unit in project.findall('Unit'):
         source = resolve(unit.get('filename'))
         if source.suffix.lower() not in ('.c', '.cpp', '.cc', '.cxx'):
@@ -136,7 +138,7 @@ def build_project(name, variant, debug=False, smoke=False):
         elif name == 'Armagetron':
             cmd += ['-mwindows']
         cmd += libraries
-        if name == 'Armagetron' and variant == 'Light': cmd += ['-ldwrite','-lole32','-luuid','-ladvapi32']
+        if name == 'Armagetron' and variant == 'Light': cmd += ['-ldwrite','-lole32','-luuid','-ladvapi32','-lwinhttp']
     run(cmd, obj_dir / 'link.log')
     print(f'Built {output}', flush=True)
     return output
@@ -178,6 +180,7 @@ def stage(output, variant):
         if presets.exists(): shutil.rmtree(presets)
         shutil.copytree(ROOT / 'native/classic-ui/presets', presets)
         shutil.copytree(ROOT / 'native/classic-ui/audio', output / 'classic-audio', dirs_exist_ok=True)
+        shutil.copytree(ROOT / 'native/classic-ui/personal/ranks', output / 'personal-ranks', dirs_exist_ok=True)
     (output / 'profile').mkdir(exist_ok=True)
     program='retrocycles.exe' if variant=='Light' else 'armagetronad.exe'
     (output / 'Launch.cmd').write_text('@echo off\ncd /d "%~dp0"\nstart "" '+program+' --datadir . --userdatadir profile --userconfigdir profile\n')

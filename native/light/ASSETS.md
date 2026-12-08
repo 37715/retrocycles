@@ -37,6 +37,12 @@ at 10 fps, with the original loop duration preserved. The native resources in
 native/classic-ui/branding are ready to build. To regenerate them on Windows
 run make-icons.ps1 -Gif <path-to-original-gif> from that folder.
 
+Personal-menu rank badges are exact copies of the RCL dashboard's existing
+Bronze–Legend PNGs. Source paths and SHA256 values are recorded in
+native/classic-ui/personal/ranks/provenance.json; the runtime stages them under
+personal-ranks/. These are presentation assets, not gameplay textures. Existing
+ownership and licensing apply; the code's GPL notice does not relicense them.
+
 The menu maze artwork is drawn as native vector paths. It requires no texture
 atlas, runtime image decoding, shader or world simulation. The historical menu
 atlas conversion remains in the source tree but is not shipped or loaded.
