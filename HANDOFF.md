@@ -66,6 +66,32 @@ Fortress history remains unsupported; recent histories contain up to twelve
 matches per supported mode. Font coverage remains Latin-1. The earlier gameplay,
 search and replay acceptance gates below still apply.
 
+## Personal hub visual refinement — 8 December 2026 (RCL-491)
+
+User feedback: the detailed client screens still feel oversized and less clean
+than the website, particularly capitalization, buttons, type and rank emblems.
+
+The local follow-up bounds detail-page content to 1200 pixels wide and an
+840-pixel vertical layout. Manrope has an explicit 11–26 pixel hierarchy,
+responsive small-window sizing and the existing small/normal preference. Profile
+rank cards are shorter, leaderboard surfaces are neutral, and secondary actions
+are text-sized 30-pixel controls. Rank artwork is 24 pixels in standings and
+40–44 pixels in profiles/performance; medals and flags are also bounded. Rank
+labels and units are lowercase while player, server, team and event names retain
+their supplied casing. Original home rendering and the account icon are intact.
+
+Pointer coordinates use the same content transform as rendering. The Windows
+smoke driver now checks control bounds, overlap and pointer hover alignment
+alongside its existing navigation/screenshots. This is synthetic pointer coverage,
+not physical Windows mouse acceptance.
+
+Passed locally: release and smoke menu C++ syntax checks, upstream source/assets
+boundary, native personal protocol and seven packaging regressions. The new
+Windows build, rendered screenshots at 800×600 and 1920×1080, and release ZIP
+are **pending**. Previous screenshots describe the previous revision; do not
+present them as evidence for this follow-up. Push requires explicit user approval
+under the workspace's commit-before-deploy rule.
+
 ## 1. Queued turns — reproduced, local correction, online confirmation pending
 
 The user compares against **Retrocycles through Steam**. Reproduction on a mazing server: right, triple-left, right, double-left, right (`RLLLRLLR`). Their first spaced attempt completed the shape; starting the second square while previous turns were pending spiralled into self-death.

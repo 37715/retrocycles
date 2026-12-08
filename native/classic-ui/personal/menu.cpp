@@ -21,6 +21,27 @@ namespace {
 using namespace rclPersonal;
 const char* modes[]={"tst","sumobar","fortress"};
 const char* labels[]={"team sumo","sumobar","fortress"};
+// Keep detail pages at a readable desktop measure instead of enlarging every
+// control with the window. The original home menu uses its own coordinates.
+float contentScaleX() {return std::min(1.f,1200.f/(.87f*sr_screenWidth));}
+float contentScaleY() {return std::min(1.f,840.f/sr_screenHeight);}
+float contentX(float x) {return x*contentScaleX();}
+float contentY(float y) {return y*contentScaleY();}
+float pixelHeight(float pixels) {return 2.f*pixels/sr_screenHeight;}
+float textHeight(float requested) {
+    // DirectWrite uses 80% of the engine's line height. Use a small, explicit
+    // type hierarchy, including the existing small/normal preference.
+    const float pixels=requested>=.075f?26.f:requested>=.050f?18.f:requested>=.042f?14.f:requested>=.035f?13.f:11.f;
+    const float responsive=std::max(.85f,std::min(1.f,sr_screenHeight/840.f));
+    const float scale=responsive*(sr_ClassicMenuTextHeight()<.06f?.9f:1.f);
+    return pixelHeight(std::max(11.f,pixels*scale))/.8f;
+}
+std::string interfaceLabel(std::string value) {
+    // Rank names and units are interface copy; never apply this to identities,
+    // server names, tournament names or request parameters.
+    for(char& c:value)if(c>='A'&&c<='Z')c+=('a'-'A');
+    return value;
+}
 struct RankArt {
     rSurface pixels;rSurfaceTexture texture;
     explicit RankArt(const char* path):pixels(path),texture(rTextureGroups::TEX_FONT,pixels,false,false,true) {}
@@ -36,7 +57,8 @@ void prepareRanks() {
         images[tier]=std::unique_ptr<RankArt>(new RankArt(path.c_str()));
     }
 }
-void rankBadge(const std::string& tier,float x,float y,float height=.16f) {
+void rankBadge(const std::string& tier,float x,float y,float pixels=32.f) {
+    x=contentX(x);y=contentY(y);const float height=pixelHeight(pixels);
     const auto found=rankArt().find(tier);if(found==rankArt().end()||!found->second->pixels.GetSurface())return;
     const float width=height*sr_screenHeight/sr_screenWidth;
     // Match the website's correction for transparent padding in the rank PNGs.
@@ -92,15 +114,15 @@ tColor tierColor(const std::string& tier) {
 }
 const tColor green(.31f,.91f,.61f),red(1,.33f,.44f),muted(.52f,.59f,.65f),white(.91f,.94f,.96f);
 void ink(float x,float y,float height,std::string value,float width,const tColor& c=white) {
-    height=std::max(height,28.f/sr_screenHeight);
+    height=textHeight(height);x=contentX(x);y=contentY(y);width*=contentScaleX();
     value=display(value);sr_LightFitText(value.c_str(),height,width);rTextField::SetDefaultColor(c);
     rTextField::SetBlendColor(tColor(1,1,1,1));DisplayTextAutoWidth(x,y,value.c_str(),height,-1);RenderEnd(true);
 }
-void fill(float l,float b,float r,float t,const tColor& c,float alpha=1) {aaLightRect(l,b,r,t,c.r_,c.g_,c.b_,alpha);}
-void panel(float l,float b,float r,float t,const tColor& c=tColor(.20f,.24f,.28f),bool focused=false) {
-    const float px=2.f/sr_screenWidth,py=2.f/sr_screenHeight;
-    fill(l,b,r,t,focused?sr_ClassicAccent():c,focused?.7f:.6f);
-    fill(l+px,b+py,r-px,t-py,tColor(.045f+c.r_*.07f,.055f+c.g_*.07f,.065f+c.b_*.07f));
+void fill(float l,float b,float r,float t,const tColor& c,float alpha=1) {aaLightRect(contentX(l),contentY(b),contentX(r),contentY(t),c.r_,c.g_,c.b_,alpha);}
+void panel(float l,float b,float r,float t,bool focused=false) {
+    const float px=2.f/(sr_screenWidth*contentScaleX()),py=2.f/(sr_screenHeight*contentScaleY());
+    fill(l,b,r,t,focused?sr_ClassicAccent():tColor(.22f,.25f,.28f),focused?.55f:.30f);
+    fill(l+px,b+py,r-px,t-py,tColor(.055f,.064f,.073f));
 }
 std::string fmt(const std::string& raw,int decimals=0,const std::string& suffix="") {
     if(raw.empty())return "--";
@@ -108,7 +130,8 @@ std::string fmt(const std::string& raw,int decimals=0,const std::string& suffix=
 }
 std::string signedValue(double value,int decimals=0) {return (value>0?"+":"")+fmt(std::to_string(value),decimals);}
 tColor deltaColor(double value) {return value>0?green:value<0?red:muted;}
-void flag(const std::string& code,float x,float y,float height=.045f) {
+void flag(const std::string& code,float x,float y,float pixels=14.f) {
+    x=contentX(x);y=contentY(y);const float height=pixelHeight(pixels);
     if(code.empty()||code.size()>8||!std::all_of(code.begin(),code.end(),[](char c){return (c>='A'&&c<='Z')||c=='-';}))return;
     auto& images=rankArt();const std::string key="flag-"+code;
     if(!images.count(key))images[key]=std::unique_ptr<RankArt>(new RankArt(("personal-ranks/flags/"+code+".png").c_str()));
@@ -119,7 +142,8 @@ void flag(const std::string& code,float x,float y,float height=.045f) {
     BeginQuads();glTexCoord2f(0,0);glVertex2f(x,y+height/2);glTexCoord2f(1,0);glVertex2f(x+width,y+height/2);
     glTexCoord2f(1,1);glVertex2f(x+width,y-height/2);glTexCoord2f(0,1);glVertex2f(x,y-height/2);RenderEnd(true);glPopAttrib();
 }
-void medal(const std::string& series,float x,float y,float height) {
+void medal(const std::string& series,float x,float y,float pixels) {
+    x=contentX(x);y=contentY(y);const float height=pixelHeight(pixels);
     const std::vector<std::string> allowed={"sbt","tst","wst","ladle","shovel","dalryo","ctf","dft","underdog","fort4all","custom"};
     const std::string name=std::find(allowed.begin(),allowed.end(),series)==allowed.end()?"custom":series;
     auto& images=rankArt();const std::string key="medal-"+name;
@@ -216,13 +240,17 @@ class PersonalMenu:public uMenu {
         buttons.push_back({l,b,r,t,std::move(action)});return focused;
     }
     void button(float x,float y,float width,const std::string& label,std::function<void()> action,bool primary=false) {
-        const float halfHeight=std::max(.045f,32.f/sr_screenHeight);
+        const float halfHeight=30.f/(sr_screenHeight*contentScaleY());
+        const float inset=20.f/(sr_screenWidth*contentScaleX());
+        const float labelWidth=sr_LightTextWidth(display(label).c_str(),textHeight(.039f))/contentScaleX();
+        width=std::min(width,labelWidth+2*inset);
         const bool focused=hit(x,y-halfHeight,x+width,y+halfHeight,std::move(action));
-        panel(x,y-halfHeight,x+width,y+halfHeight,primary?sr_ClassicAccent():tColor(.24f,.29f,.33f),focused);
-        ink(x+.025f,y,.039f,label,width-.07f,focused||primary?sr_ClassicAccent():white);
+        // Quiet text controls; only focus or the sign-in action needs a surface.
+        if(focused||primary)panel(x,y-halfHeight,x+width,y+halfHeight,focused);
+        ink(x+inset,y,.039f,label,width-2*inset,focused||primary?sr_ClassicAccent():muted);
     }
     void heading(const std::string& title,const std::string& sub) {
-        ink(-.87f,.84f,.085f,title,1.40f);
+        ink(-.87f,.84f,.085f,title,1.48f);
         ink(-.87f,.73f,.038f,sub,1.70f,muted);
         fill(-.87f,.67f,.87f,.67f+2.f/sr_screenHeight,muted,.25f);
     }
@@ -238,11 +266,11 @@ class PersonalMenu:public uMenu {
         ink(x,y,.033f,label,width,muted);ink(x,y-.07f,.060f,value,width,color);
     }
     void signInPanel() {
-        heading("my profile","RCL account");
+        heading("my profile","rcl account");
         panel(-.65f,-.35f,.65f,.48f);
-        accountIcon(0,.34f,true);
+        accountIcon(0,contentY(.34f),true);
         const bool loading=data.profileLoading;
-        ink(-.55f,.19f,.063f,loading?"loading your profile":data.connecting?"connect your account":"sign in with RCL",1.10f);
+        ink(-.55f,.19f,.063f,loading?"loading your profile":data.connecting?"connect your account":"sign in with rcl",1.10f);
         ink(-.55f,.07f,.040f,data.connecting?"approve the matching code in your browser":"ranks, performance, match history and honours",1.10f,muted);
         if(data.connecting) {
             ink(-.55f,-.07f,.100f,data.code.empty()?"opening...":data.code,1.10f,sr_ClassicAccent());
@@ -253,40 +281,39 @@ class PersonalMenu:public uMenu {
     void rankCards() {
         for(int i=0;i<3;++i) {
             const float x=-.87f+i*.59f,w=.56f;const auto r=rating(i);const auto s=stats(i);const auto c=tierColor(r.tier);
-            const bool focused=hit(x,-.07f,x+w,.60f,[this,i]{openPage(Performance,i,slug);});
-            panel(x,-.07f,x+w,.60f,c,focused);
-            fill(x,.592f,x+w,.60f,c,.85f);
-            ink(x+.03f,.54f,.038f,labels[i],w-.06f,white);
-            rankBadge(r.tier,x+w-.10f,.38f,.24f);
-            ink(x+.03f,.40f,.052f,r.state=="ready"?r.label:"unavailable",w-.18f,c);
-            ink(x+.03f,.28f,.085f,fmt(r.rating),w-.18f);
-            ink(x+.03f,.19f,.031f,"rank points"+(r.position.empty()?std::string():"  /  #"+r.position),w-.06f,muted);
-            distribution(s,x+.03f,.13f,w-.06f);
-            ink(x+.03f,.063f,.036f,fmt(r.matches)+" matches",w*.49f,muted);
-            ink(x+w*.54f,.063f,.036f,fmt(s.winRate,1,"%")+" wins",w*.43f,green);
-            ink(x+.03f,-.021f,.031f,"performance  >",w-.06f,focused?sr_ClassicAccent():c);
+            const bool focused=hit(x,.12f,x+w,.60f,[this,i]{openPage(Performance,i,slug);});
+            panel(x,.12f,x+w,.60f,focused);
+            ink(x+.03f,.54f,.038f,labels[i],w-.10f,muted);
+            ink(x+w-.055f,.54f,.031f,">",.025f,focused?sr_ClassicAccent():muted);
+            rankBadge(r.tier,x+w-.075f,.40f,40.f);
+            ink(x+.03f,.43f,.042f,r.state=="ready"?interfaceLabel(r.label):"unavailable",w-.16f,c);
+            ink(x+.03f,.32f,.075f,fmt(r.rating),w*.25f);
+            ink(x+w*.30f,.32f,.031f,"rp"+(r.position.empty()?std::string():"  /  #"+r.position),w*.48f,muted);
+            distribution(s,x+.03f,.245f,w-.06f,.010f);
+            ink(x+.03f,.19f,.031f,fmt(r.matches)+" matches",w*.49f,muted);
+            ink(x+w*.54f,.19f,.031f,fmt(s.winRate,1,"%")+" wins",w*.43f,muted);
         }
     }
     void overview() {
         heading(profile().name,"player profile  /  "+(profile().year?std::to_string(profile().year):"current")+" season");
-        flag(profile().flag,.72f,.84f,.067f);
+        flag(profile().flag,.79f,.84f,18.f);
         rankCards();
-        section(-.87f,-.17f,"recent results / team sumo",1.08f);
+        section(-.87f,-.01f,"recent results / team sumo",1.08f);
         std::vector<Match> rows;for(const auto& match:profile().matches)if(match.mode=="tst")rows.push_back(match);
-        for(int i=0;i<std::min(3,int(rows.size()));++i)matchCard(rows[i],-.29f-i*.13f,-.87f,1.08f,true);
-        if(rows.empty())ink(-.84f,-.31f,.040f,profile().history["tst"]=="unavailable"?"results temporarily unavailable":"no recorded team sumo matches",1.02f,muted);
-        section(.28f,-.17f,"tournament honours",.59f);
-        ink(.30f,-.29f,.083f,profile().honoursState=="ready"?std::to_string(profile().honourCount):"--",.50f,tierColor("gold"));
+        for(int i=0;i<std::min(3,int(rows.size()));++i)matchCard(rows[i],-.14f-i*.14f,-.87f,1.08f,true);
+        if(rows.empty())ink(-.84f,-.14f,.040f,profile().history["tst"]=="unavailable"?"results temporarily unavailable":"no recorded team sumo matches",1.02f,muted);
+        section(.28f,-.01f,"tournament honours",.59f);
+        ink(.30f,-.14f,.075f,profile().honoursState=="ready"?std::to_string(profile().honourCount):"--",.50f,tierColor("gold"));
         if(!profile().honours.empty()) {
-            medal(profile().honours.front().series,.77f,-.29f,.18f);
-            ink(.30f,-.39f,.040f,profile().honours.front().title,.53f);
-            ink(.30f,-.46f,.032f,profile().honours.front().date,.53f,muted);
-        } else ink(.30f,-.40f,.034f,profile().honoursState=="ready"?"no recorded titles":"honours unavailable",.53f,muted);
-        button(.28f,-.56f,.59f,"view honours  >",[this]{openPage(Honours,0,slug);});
-        button(-.87f,-.73f,.42f,"match history",[this]{chooseMode(History,slug);});
-        button(-.41f,-.73f,.40f,"leaderboards",[]{chooseMode(Leaderboard);});
-        button(.03f,-.73f,.40f,"website profile",[this]{if(!openProfileWebsite(profile().slug))data.message="could not open your browser.";});
-        if(slug.empty())button(.47f,-.73f,.40f,"sign out",[this]{data.signOut();});
+            medal(profile().honours.front().series,.80f,-.14f,36.f);
+            ink(.30f,-.25f,.040f,profile().honours.front().title,.53f);
+            ink(.30f,-.32f,.032f,profile().honours.front().date,.53f,muted);
+        } else ink(.30f,-.25f,.034f,profile().honoursState=="ready"?"no recorded titles":"honours unavailable",.53f,muted);
+        button(.28f,-.43f,.59f,"view honours  >",[this]{openPage(Honours,0,slug);});
+        button(-.87f,-.66f,.30f,"match history",[this]{chooseMode(History,slug);});
+        button(-.52f,-.66f,.30f,"leaderboards",[]{chooseMode(Leaderboard);});
+        button(-.17f,-.66f,.34f,"website profile",[this]{if(!openProfileWebsite(profile().slug))data.message="could not open your browser.";});
+        if(slug.empty())button(.60f,-.66f,.27f,"sign out",[this]{data.signOut();});
     }
     void matchCard(const Match& match,float y,float x,float width,bool compact=false) {
         const bool won=match.place=="1";
@@ -295,8 +322,8 @@ class PersonalMenu:public uMenu {
         ink(x+.027f,y+.017f,.039f,match.place.empty()?"pending":won?"win":"#"+match.place,width*.18f,outcome);
         ink(x+width*.19f,y+.017f,.034f,match.date.substr(0,10),width*.30f,white);
         ink(x+width*.53f,y+.017f,.034f,match.score.empty()?"-- pts":fmt(match.score)+" pts",width*.20f,muted);
-        ink(x+width*.78f,y+.017f,.043f,match.delta.empty()?"-- RP":signedValue(number(match.delta))+" RP",width*.20f,match.delta.empty()?muted:deltaColor(number(match.delta)));
-        ink(x+.027f,y-.027f,.029f,(match.server.empty()?labels[selectedMode]:match.server)+(compact||match.rank.empty()?"":"  /  "+match.rank),width-.05f,muted);
+        ink(x+width*.78f,y+.017f,.043f,match.delta.empty()?"-- rp":signedValue(number(match.delta))+" rp",width*.20f,match.delta.empty()?muted:deltaColor(number(match.delta)));
+        ink(x+.027f,y-.027f,.029f,(match.server.empty()?labels[selectedMode]:match.server)+(compact||match.rank.empty()?"":"  /  "+interfaceLabel(match.rank)),width-.05f,muted);
     }
     void historyView() {
         heading("match history",profile().name+"  /  "+labels[selectedMode]+"  /  recent matches");
@@ -313,16 +340,16 @@ class PersonalMenu:public uMenu {
     void performance() {
         const auto r=rating(selectedMode);const auto s=stats(selectedMode);const auto c=tierColor(r.tier);
         heading(labels[selectedMode],profile().name+"  /  season performance");
-        panel(-.87f,.25f,-.30f,.60f,c);rankBadge(r.tier,-.74f,.44f,.29f);
-        ink(-.59f,.52f,.047f,r.label,.26f,c);ink(-.59f,.40f,.085f,fmt(r.rating),.25f);
-        ink(-.59f,.30f,.031f,"rp / "+(r.position.empty()?"unranked":"#"+r.position),.26f,muted);
+        panel(-.87f,.25f,-.30f,.60f);rankBadge(r.tier,-.76f,.44f,44.f);
+        ink(-.65f,.52f,.042f,interfaceLabel(r.label),.26f,c);ink(-.65f,.40f,.075f,fmt(r.rating),.25f);
+        ink(-.65f,.30f,.031f,"rp / "+(r.position.empty()?"unranked":"#"+r.position),.26f,muted);
         metric(-.24f,.53f,.34f,"matches",fmt(r.matches));metric(.14f,.53f,.34f,"win rate",fmt(s.winRate,1,"%"),green);
         metric(.52f,.53f,.34f,"kill / death",fmt(s.kd,2),s.kd.empty()?muted:number(s.kd)>=1?green:red);
         ink(-.24f,.29f,.033f,"last played  "+(s.last.empty()?"--":s.last.substr(0,10)),1.08f,muted);
         section(-.87f,.15f,"recent rank-point changes",1.05f);
         formBars(s.form,-.83f,-.045f,.97f,.23f);
         const double change=std::accumulate(s.form.begin(),s.form.end(),0.0);
-        ink(-.83f,-.20f,.036f,s.form.empty()?"no recorded rating changes":signedValue(change)+" RP across "+std::to_string(s.form.size())+" recorded changes",1.01f,s.form.empty()?muted:deltaColor(change));
+        ink(-.83f,-.20f,.036f,s.form.empty()?"no recorded rating changes":signedValue(change)+" rp across "+std::to_string(s.form.size())+" recorded changes",1.01f,s.form.empty()?muted:deltaColor(change));
         section(.26f,.15f,"results distribution",.61f);
         distribution(s,.28f,.015f,.57f,.035f);
         if(s.places.size()>=4) {
@@ -349,10 +376,10 @@ class PersonalMenu:public uMenu {
         const int limit=6,offset=historyPage*limit;
         for(int i=0;i<limit&&offset+i<int(profile().honours.size());++i) {
             const auto& award=profile().honours[offset+i];const float y=.52f-i*.19f;
-            panel(-.87f,y-.075f,.87f,y+.075f,tierColor("gold"));
-            medal(award.series,-.76f,y,.15f);
-            ink(-.65f,y+.025f,.045f,award.title,1.06f);
-            ink(-.65f,y-.033f,.032f,award.team.empty()?"tournament winner":award.team,1.06f,muted);
+            panel(-.87f,y-.075f,.87f,y+.075f);
+            medal(award.series,-.79f,y,32.f);
+            ink(-.70f,y+.025f,.042f,award.title,1.06f);
+            ink(-.70f,y-.033f,.032f,award.team.empty()?"tournament winner":award.team,1.06f,muted);
             ink(.48f,y,.036f,award.date,.35f,muted);
         }
         if(historyPage>0)button(-.87f,-.73f,.32f,"< previous",[this]{--historyPage;});
@@ -382,18 +409,18 @@ class PersonalMenu:public uMenu {
             const auto& s=player.stats;const auto c=tierColor(s.tier);
             const bool own=data.connected&&player.slug==data.profile.slug;
             const bool focused=hit(-.87f,y-.048f,.87f,y+.048f,[this,player]{openPage(Profile,selectedMode,player.slug);});
-            // As on the hub, colour lives in the surface and rank artwork;
+            // As on the hub, colour is reserved for rank artwork and data;
             // reserve an outline for the row that actually has input focus.
-            if(focused)panel(-.87f,y-.048f,.87f,y+.048f,c,true);
-            else fill(-.87f,y-.048f,.87f,y+.048f,tColor(.045f+c.r_*.07f,.055f+c.g_*.07f,.065f+c.b_*.07f));
-            fill(-.87f,y-.048f,-.864f,y+.048f,c,.8f);
+            if(focused)panel(-.87f,y-.048f,.87f,y+.048f,true);
+            else fill(-.87f,y-.048f,.87f,y+.048f,tColor(.055f,.064f,.073f),i%2?.65f:1.f);
+            fill(-.87f,y-.048f,-.867f,y+.048f,c,.55f);
             ink(-.845f,y,.044f,player.position,.10f,!player.position.empty()&&number(player.position)<=3?tierColor(number(player.position)==1?"gold":number(player.position)==2?"silver":"bronze"):muted);
-            rankBadge(s.tier,-.69f,y,.105f);
-            flag(s.flag,-.605f,y+.012f,.040f);
-            const float nameX=s.flag.empty()?-.605f:-.55f;
-            ink(nameX,y+.017f,.042f,player.name,.46f-(nameX+.605f),own?sr_ClassicAccent():white);
-            ink(-.605f,y-.024f,.028f,player.rank+(own?" / you":""),.50f,c);
-            ink(-.04f,y,.047f,fmt(player.rating,0),.15f,c);
+            rankBadge(s.tier,-.73f,y,24.f);
+            flag(s.flag,-.655f,y+.019f,12.f);
+            const float nameX=s.flag.empty()?-.655f:-.59f;
+            ink(nameX,y+.017f,.042f,player.name,.53f-(nameX+.655f),own?sr_ClassicAccent():white);
+            ink(nameX,y-.025f,.028f,interfaceLabel(player.rank)+(own?" / you":""),.50f,muted);
+            ink(-.04f,y,.042f,fmt(player.rating,0),.15f,white);
             ink(.14f,y,.038f,fmt(s.kd,2),.15f,s.kd.empty()?muted:number(s.kd)>=1?green:red);
             ink(.32f,y+.012f,.038f,fmt(s.winRate,1,"%"),.18f);
             distribution(s,.32f,y-.030f,.16f,.010f);
@@ -440,7 +467,7 @@ class PersonalMenu:public uMenu {
                 if(SDL_GetWMInfo(&info)>0&&GetCursorPos(&point)&&ScreenToClient(info.window,&point)) {px=point.x;py=point.y;}
             }
 #endif
-            const float x=2.f*px/sr_screenWidth-1,y=1-2.f*py/sr_screenHeight;
+            const float x=(2.f*px/sr_screenWidth-1)/contentScaleX(),y=(1-2.f*py/sr_screenHeight)/contentScaleY();
             for(size_t i=0;i<buttons.size();++i) {const auto& b=buttons[i];if(x>=b.left&&x<=b.right&&y>=b.bottom&&y<=b.top) {
                 focus=int(i);
                 if(event.type==SDL_MOUSEBUTTONDOWN) {SDL_Event enter={};enter.type=SDL_KEYDOWN;enter.key.keysym.sym=SDLK_RETURN;uMenu::HandleEvent(enter);}
@@ -466,6 +493,28 @@ class PersonalMenu:public uMenu {
         if(key==SDLK_RETURN||key==SDLK_KP_ENTER||key==SDLK_SPACE)uMenu::HandleEvent(event);
     }
 public:
+#ifdef AA_TEST_DRIVER
+    void VerifyLayout() {
+        const int previous=focus;
+        for(size_t i=0;i<buttons.size();++i) {
+            const auto& b=buttons[i];
+            const float l=contentX(b.left),r=contentX(b.right),top=contentY(b.top),bottom=contentY(b.bottom);
+            if(l<-1||r>1||bottom<-1||top>1||(r-l)*sr_screenWidth/2<24||(top-bottom)*sr_screenHeight/2<24)
+                throw std::runtime_error("personal control is outside the viewport or too small");
+            for(size_t j=0;j<i;++j) {
+                const auto& other=buttons[j];
+                if(std::min(b.right,other.right)>std::max(b.left,other.left)&&std::min(b.top,other.top)>std::max(b.bottom,other.bottom))
+                    throw std::runtime_error("personal controls overlap");
+            }
+            SDL_Event motion={};motion.type=SDL_MOUSEMOTION;
+            motion.motion.x=Uint16(std::round((1+(l+r)/2)*sr_screenWidth/2));
+            motion.motion.y=Uint16(std::round((1-(top+bottom)/2)*sr_screenHeight/2));
+            HandleEvent(motion);
+            if(focus!=int(i))throw std::runtime_error("personal pointer focus does not match rendered control");
+        }
+        focus=previous;
+    }
+#endif
     PersonalMenu(Page target,int mode,const std::string& player):uMenu(tOutput("personal"),false),page(target),slug(player),selectedMode(mode) {
         SetCustomChrome();SetPlainBackground();
         if(page==Leaderboard)data.requestBoard(modes[selectedMode],0);
@@ -524,6 +573,11 @@ public:
     void RenderBackground() override {uMenuItem::RenderBackground();home.overlay();}
 };
 }
+#ifdef AA_TEST_DRIVER
+void aaTestPersonalLayout(uMenu* menu) {
+    if(auto* personal=dynamic_cast<PersonalMenu*>(menu))personal->VerifyLayout();
+}
+#endif
 void sr_ClassicPersonalHome(void(*play)(),void(*settings)(),void(*help)()) {
     HomeMenu menu;
     HomeRow quit(menu,"quit",[&menu]{menu.Exit();},"close retrocycles.");

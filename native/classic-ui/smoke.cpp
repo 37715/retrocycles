@@ -14,6 +14,7 @@
 #include "tString.h"
 #include "tSysTime.h"
 #include "personal/service.h"
+void aaTestPersonalLayout(uMenu* menu);
 #include <fstream>
 #include <vector>
 #include <cstdlib>
@@ -127,6 +128,7 @@ void aaTestPresentationFrame() {
     if(std::string(mode)!="personal" && std::string(mode)!="hud-readouts" && std::string(mode)!="menus" && std::string(mode)!="preset-menus" && std::string(mode)!="capture-presets" && std::string(mode)!="camera-live" && std::string(mode)!="hud-menus" && std::string(mode)!="help-menus" && std::string(mode)!="font-menus" && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
     if(std::string(mode)=="personal") {
         if(step==0 && (!uMenu::MenuActive() || !aa_testMenu || tString(aa_testMenu->title)!="retrocycles"))return;
+        aaTestPersonalLayout(aa_testMenu);
         const GLenum personalError=glGetError();
         std::ofstream("personal-gl-checks.txt",std::ios::app)<<"step="<<step<<" GL="<<personalError<<"\n";
         if(step>0 && personalError && !firstError)firstError=personalError;
@@ -190,7 +192,7 @@ void aaTestPresentationFrame() {
         case 24:require("personal",1);key(SDLK_ESCAPE);break;
         case 25:require("retrocycles",6);
             if(firstError || glGetError()!=GL_NO_ERROR)std::exit(120);
-            std::ofstream("personal-checks.txt")<<"PASS: original home, sign-in, rich leaderboard, public and own profiles, performance, honours, filled/empty history and nested keyboard Back; GL=0\n";
+            std::ofstream("personal-checks.txt")<<"PASS: original home, sign-in, rich leaderboard, public and own profiles, performance, honours, filled/empty history nested keyboard Back, control bounds and pointer focus; GL=0\n";
             std::exit(0);
         }
         return;
