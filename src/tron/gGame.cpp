@@ -2814,6 +2814,7 @@ public:
     }
 };
 extern void sr_ClassicHelpMenu();
+extern void sr_ClassicPersonalHome(void(*)(),void(*)(),void(*)());
 static void sg_LightHelp() {sr_ClassicHelpMenu();}
 
 class sg_LightLoginItem : public uMenuItemFunction {
@@ -2892,12 +2893,7 @@ void MainMenu(bool ingame) {
         menu.SetSelected(resume.GetID());menu.Enter();
         sg_IngameMenu=NULL;sr_con.SetHeight(7);
     } else {
-        uMenuItemExit quit(&menu,tOutput("quit"),tOutput("close retrocycles."));
-        uMenuItemFunction help(&menu,tOutput("how to play"),tOutput("read the rules and default controls."),sg_LightHelp);
-        uMenuItemFunction settings(&menu,tOutput("settings"),tOutput("change player, display and audio settings."),sg_LightSettings);
-        uMenuItemFunction play(&menu,tOutput("play"),tOutput("choose online or practice."),sg_LightPlay);
-        menu.SetGroupGapBefore(quit.GetID(),.04f);
-        menu.Enter();
+        sr_ClassicPersonalHome(sg_LightPlay,sg_LightSettings,sg_LightHelp);
     }
 #else
     LegacyMainMenu(ingame);

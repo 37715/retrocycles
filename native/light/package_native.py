@@ -5,7 +5,29 @@ from build_native import ROOT, WORK, BIN, stage
 
 SYSTEM={'kernel32.dll','user32.dll','gdi32.dll','shell32.dll','winmm.dll','advapi32.dll',
         'msvcrt.dll','ole32.dll','oleaut32.dll','imm32.dll','version.dll','wsock32.dll',
-        'ws2_32.dll','opengl32.dll','glu32.dll','comdlg32.dll','comctl32.dll','setupapi.dll','dwrite.dll'}
+        'ws2_32.dll','opengl32.dll','glu32.dll','comdlg32.dll','comctl32.dll','setupapi.dll','dwrite.dll','winhttp.dll'}
+
+def validate_release(build, variant, source_root=ROOT):
+    """Bind the packaged executable and assets to one clean source revision."""
+    manifest=json.loads((build/'build-manifest.json').read_text())
+    expected={'variant':variant, 'configuration':'Release', 'architecture':'x86',
+              'smoke_driver':False, 'modified_source':False,
+              'executable':'retrocycles.exe' if variant=='Light' else 'armagetronad.exe'}
+    for key,value in expected.items():
+        if type(manifest.get(key)) is not type(value) or manifest[key]!=value:
+            raise RuntimeError('Not a clean release build: '+key)
+    revision=subprocess.check_output(['git','-C',str(source_root),'rev-parse','HEAD'],text=True).strip()
+    if manifest.get('source_revision')!=revision:
+        raise RuntimeError('Build is stale: rebuild the current source revision before packaging')
+    if subprocess.check_output(['git','-C',str(source_root),'status','--porcelain','--untracked-files=all'],text=True).strip():
+        raise RuntimeError('Source has uncommitted changes: commit and rebuild before packaging')
+    lock=json.loads((source_root/'native/light/toolchain-lock.json').read_text())
+    for key,locked in [('upstream_commit','source_base'),('build_codeblocks','build_codeblocks'),('winlibs','winlibs')]:
+        if manifest.get(key)!=lock[locked]:
+            raise RuntimeError('Build dependency differs from current lock: '+key)
+    if hashlib.sha256((build/manifest['executable']).read_bytes()).hexdigest()!=manifest.get('sha256'):
+        raise RuntimeError('Executable SHA256 differs from build manifest')
+    return manifest
 
 def validate_dlls(folder, executable):
     files={p.name.lower():p for p in folder.iterdir() if p.is_file()}
@@ -34,12 +56,11 @@ def main():
     ap.add_argument('--destination',required=True);args=ap.parse_args()
     destination=Path(args.destination).resolve();destination.mkdir(parents=True,exist_ok=True)
     build=WORK/'native-build'/(args.variant+'Release')
-    manifest=json.loads((build/'build-manifest.json').read_text())
-    assert not manifest['smoke_driver'], 'Never distribute the test driver'
+    manifest=validate_release(build,args.variant)
     if args.variant=='Light':
         subprocess.run([os.sys.executable,str(ROOT/'native/classic-ui/verify_windows_icon.py'),
                         str(build/manifest['executable'])],check=True)
-    program=manifest['executable'];assert hashlib.sha256((build/program).read_bytes()).hexdigest()==manifest['sha256']
+    program=manifest['executable']
     subprocess.run([os.sys.executable,str(ROOT/'native/classic-ui/verify_upstream.py')],check=True)
     name='retrocycles-classic-ui-preview-18' if args.variant=='Light' else 'Armagetron-Classic'
     # Fresh generation, never copy a developer/user profile into the deliverable.

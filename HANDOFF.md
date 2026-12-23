@@ -10,6 +10,94 @@ The user is transferring the project to an agent with more knowledge of the game
 - Before this handoff commit, a dirty release build compiled successfully; it was **not packaged/published**. Its manifest names the preview 17 source revision with `modified_source: true`. Rebuild from the handoff commit before testing its exact source. Packaging filenames and some draft docs already say 18; that does not mean 18 shipped.
 - Read AGENTS.md for product constraints and BUILD.md for reproducible commands. Existing acceptance/investigation files include historical preview 17 results; this document distinguishes the newer findings.
 
+## Windows build workflow follow-up — RCL-490
+
+The RCL workspace checkout is `/data/rcl/retrocycles`; build workflow work is on
+`rcl/windows-build-workflow`. See [RCL-490](https://linear.app/retrocyclesleague/issue/RCL-490).
+
+- Added a Windows CI job for the native branch, with pinned compiler/dependencies,
+  existing turn/replay checks, release packaging, artifact hashes and failure logs.
+- A fresh clone revealed that the turn regressions' upstream baseline is absent
+  from this repository's history. Bootstrap now fetches the official annotated
+  `v0.2.9.3.1` tag from GitLab and checks its exact object ID against the lock file.
+- Packaging now rejects dirty or stale source, smoke/debug builds, wrong target
+  metadata, mismatched dependency pins and an altered executable.
+- Passed locally on Linux: seven packaging regression tests; upstream source/asset
+  boundary; generated kill patterns and replay data; stock turn-queue reference;
+  native replay sampler contracts and 109 independent reference samples; actionlint
+  1.7.7 workflow validation; whitespace checks. Existing file line endings retained.
+- **Not yet verified:** the first hosted Windows build, bootstrap/build/package
+  execution on Windows, the x87 regression with the pinned Windows compiler,
+  physical search clicks, online turns and replay appearance. This was the initial
+  workflow-setup state; the subsequent hosted build and personal-menu checks
+  below passed, and PR #5 publishes the branch through the connected fork.
+
+The preview 18 gameplay/UI acceptance gates below still apply unchanged.
+
+## Personal hub revision — RCL-491
+
+PR: https://github.com/37715/retrocycles/pull/5 (fork branch `rcl/personal-hub`).
+The first Windows CI build of commit `3dc2fab3` passed. User acceptance rejected
+that version's sidebar, tabs and hand-drawn account icon, and found live API 404s.
+
+The revision restores the original `uMenu` home renderer, Manrope wordmark,
+replay artwork, row sizing and subtle focus. Profile, leaderboard mode selection,
+each leaderboard, history mode selection and each history are distinct menus
+with nested Back navigation. The account icon uses the exact website Nav SVG,
+rasterized with CairoSVG at 96px, tinted and snapped to a square device-pixel
+rectangle. Rank artwork remains the canonical dashboard assets.
+
+The companion backend is live at dashboard revision `cc4e2392`; all three public
+boards, sign-in start/pending and the browser login redirect passed live checks.
+Deployment details are recorded in `docs/CLIENT_PERSONAL_HUB.md`. Browser approval grants
+only read-only personal access, persisted in Windows Credential Manager. Neither
+queue membership nor gameplay/server authentication is changed.
+
+Passed: Windows release build/package, native protocol, seven packaging tests,
+upstream boundary, turn/replay checks, and actual menu captures at 800x600 and
+1920x1080 with nested Back navigation and GL state assertions. Tested code:
+`a4590922`; [run and captures](docs/evidence/classic-ui/personal-hub/README.md).
+The capture runner uses pinned Mesa llvmpipe only in the smoke directory to avoid
+hosted GDI OpenGL limitations; release packages retain the normal renderer.
+Twenty backend tests and live endpoint checks passed. Synthetic keyboard checks
+do not establish physical mouse behaviour or real user browser approval.
+
+Fortress history remains unsupported; recent histories contain up to twelve
+matches per supported mode. Font coverage remains Latin-1. The earlier gameplay,
+search and replay acceptance gates below still apply.
+
+## Personal hub visual refinement — 8 December 2026 (RCL-491)
+
+User feedback: the detailed client screens still feel oversized and less clean
+than the website, particularly capitalization, buttons, type and rank emblems.
+
+The local follow-up bounds detail-page content to 1200 pixels wide and an
+840-pixel vertical layout. Manrope has an explicit 11–26 pixel hierarchy,
+responsive small-window sizing and the existing small/normal preference. Profile
+rank cards are shorter, leaderboard surfaces are neutral, and secondary actions
+are text-sized 30-pixel controls. Rank artwork is 24 pixels in standings and
+40–44 pixels in profiles/performance; medals and flags are also bounded. Rank
+labels and units are lowercase while player, server, team and event names retain
+their supplied casing. Original home rendering and the account icon are intact.
+
+Pointer coordinates use the same content transform as rendering. The Windows
+smoke driver now checks control bounds, overlap and pointer hover alignment
+alongside its existing navigation/screenshots. This is synthetic pointer coverage,
+not physical Windows mouse acceptance.
+
+Passed: Windows release build/package, source/asset boundary, turn/replay,
+native protocol and seven packaging regressions. Actual native captures and
+navigation, control bounds, overlap and pointer-hover alignment passed at
+800×600 and 1920×1080 with GL=0. The new captures were visually inspected.
+The downloaded package's digest, clean/non-smoke manifest and executable hash
+were independently checked. Tested source: `6fcf2e10`; the original local
+`9778a49d` has the identical tree and is preserved on `rcl/polish-local-9778a49d`.
+PR #5's fork branch now includes this follow-up with explicit user push approval.
+
+[Run, current screenshots and test package](docs/evidence/classic-ui/personal-hub-polish/README.md).
+Physical Windows mouse input, real browser approval and existing gameplay
+acceptance remain manual. This is a verified test build, not an approved release.
+
 ## 1. Queued turns — reproduced, local correction, online confirmation pending
 
 The user compares against **Retrocycles through Steam**. Reproduction on a mazing server: right, triple-left, right, double-left, right (`RLLLRLLR`). Their first spaced attempt completed the shape; starting the second square while previous turns were pending spiralled into self-death.
@@ -87,3 +175,22 @@ The GitHub snapshot includes [portable handoff evidence](docs/evidence/classic-u
 3. Check replay appearance at normal/small resolutions and normal menu navigation.
 4. Update draft acceptance honestly, commit the intended changes, rebuild release, package and verify the extracted files.
 5. Deliver one current build containing all accepted work. The user explicitly does not want to test obsolete or partial builds.
+
+## Hub detail follow-up — RCL-491
+
+The next client revision expands the separate personal screens with coloured
+rank artwork, country flags, season metrics, placement distributions, recent RP
+form, searchable/clickable public standings, dedicated performance pages,
+Fortress recent history and canonical tournament honours. The restored home is
+unchanged. Buttons share aligned hit areas, restrained surfaces and explicit
+hover/keyboard focus. Art comes from the actual hub; provenance is packaged.
+
+Read-only v2 presentation endpoints keep v1 installations compatible. Account
+approval, token storage, revocation and gameplay remain unchanged. Missing
+statistics stay missing. Form charts show recorded RP changes, not fabricated
+absolute progression. Recent histories remain bounded (12; Fortress feed 10);
+honours expose the latest 60 with the full recorded count. Physical input still
+requires Windows user acceptance. Windows release/package and native navigation/capture checks passed for
+`20f9ccf2` at both resolutions. See the updated [evidence](docs/evidence/classic-ui/personal-hub/README.md).
+The detailed backend is deployed at `85956055`; live verification is recorded
+in the dashboard runbook.
